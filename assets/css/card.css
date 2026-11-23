@@ -1,7 +1,3 @@
-/* -----------------------------------------------------------
-   1. PRODUCT CARD (Ana Konteyner)
-   ----------------------------------------------------------- */
-
 .product-card {
     position: relative;
     background: #fff;
@@ -13,20 +9,15 @@
     height: 100%; /* Grid hizalama için */
 }
 
-/* -----------------------------------------------------------
-   2. IMAGE BOX - 1200x1800 (2:3) Oranına Göre Ayarlandı
-   ----------------------------------------------------------- */
-
 .image-box {
     background: #f5f5f5;
-    aspect-ratio: 2 / 3;        /* DÜZELTİLDİ: 1/1.35 -> 2/3 (0.6667) */
+    aspect-ratio: 2 / 3;
     position: relative;
     overflow: hidden;
     width: 100%;
-    flex-shrink: 0;             /* EKLENDİ: Boyutun küçülmesini engelle */
+    flex-shrink: 0;
 }
 
-/* Shimmer placeholder - resim yüklenene kadar */
 .image-box::before {
     content: '';
     position: absolute;
@@ -41,14 +32,12 @@
     opacity: 1;
 }
 
-/* Resim yüklendiğinde placeholder'i gizle */
 .image-box.img-loaded::before {
     opacity: 0;
     animation: none;
     transition: opacity 0.3s ease;
 }
 
-/* Resim kendisi - başlangıçta görünmez */
 .image-box img {
     width: 100%;
     height: 100%;
@@ -60,12 +49,10 @@
     z-index: 2;
 }
 
-/* Resim yüklendiğinde smooth görün */
 .image-box img.loaded {
     opacity: 1;
 }
 
-/* Hata durumunda */
 .image-box.error-state::before {
     animation: none;
     background: #f5f5f5;
@@ -86,12 +73,6 @@
     opacity: 0.5;
 }
 
-
-/* -----------------------------------------------------------
-   3. WISHLIST (Kalp) BUTONU
-   ----------------------------------------------------------- */
-
-/* === MASAUSTU: Hover ile gorunur === */
 .wishlist-btn {
     position: absolute;
     top: 10px;
@@ -110,14 +91,12 @@
     transition: opacity 0.25s ease, visibility 0.25s ease, transform 0.25s ease;
 }
 
-/* Kart uzerine gelince ikonu goster */
 .product-card:hover .wishlist-btn {
     opacity: 1;
     visibility: visible;
     transform: scale(1);
 }
 
-/* Ikon rengi - siyah belirgin */
 .wishlist-btn .heart-icon {
     width: 20px;
     height: 20px;
@@ -125,7 +104,6 @@
     transition: all 0.2s ease;
 }
 
-/* Hover durumunda - hafif buyut, arka plan YOK */
 .wishlist-btn:hover {
     background: transparent !important;
     transform: scale(1.15);
@@ -136,7 +114,6 @@
     color: #111;
 }
 
-/* Aktif (favoride) - kirmizi, arka plan YOK */
 .wishlist-btn.active {
     opacity: 1;
     visibility: visible;
@@ -150,25 +127,17 @@
     stroke: #D30000;
 }
 
-/* Aktif hover - arka plan YOK */
 .wishlist-btn.active:hover {
     transform: scale(1.15);
     background: transparent !important;
     box-shadow: none;
 }
 
-
-/* -----------------------------------------------------------
-   WISHLIST EFEKT & ANİMASYONLARI (Burst & Pop)
-   ----------------------------------------------------------- */
-
 .wishlist-btn {
     position: absolute;
-    /* Taşan baloncukların görünmesi için overflow visible olmalı */
     overflow: visible !important; 
 }
 
-/* Kalp Zıplama Animasyonu */
 .wishlist-btn.animating .heart-icon {
     animation: heartPop 0.35s cubic-bezier(0.17, 0.89, 0.32, 1.49) forwards;
 }
@@ -178,17 +147,16 @@
         transform: scale(1);
     }
     30% {
-        transform: scale(0.75); /* Önce hafif içe çöker */
+        transform: scale(0.75);
     }
     70% {
-        transform: scale(1.35); /* Sonra dışarı patlar */
+        transform: scale(1.35);
     }
     100% {
         transform: scale(1);
     }
 }
 
-/* Baloncuk / Parçacık Konfeti Katmanı */
 .heart-burst {
     position: absolute;
     top: 50%;
@@ -208,12 +176,10 @@
     transform: translate(-50%, -50%) scale(0);
 }
 
-/* Sadece animating sınıfı geldiğinde patlasın */
 .wishlist-btn.animating .heart-burst .dot {
     animation: burstParticle 0.38s ease-out forwards;
 }
 
-/* Parçacıkların 6 farklı yöne dağılımı */
 .heart-burst .d1 { --tx: 0px;   --ty: -18px; animation-delay: 0.02s; }
 .heart-burst .d2 { --tx: 16px;  --ty: -8px;  animation-delay: 0.04s; }
 .heart-burst .d3 { --tx: 16px;  --ty: 10px;  animation-delay: 0.02s; }
@@ -236,7 +202,6 @@
     }
 }
 
-/* === MOBIL/TABLET: Her zaman görünür wishlist butonu === */
 @media (max-width: 1023px) {
     .wishlist-btn {
         opacity: 1;
@@ -250,7 +215,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: transparent !important; /* EKLENDI */
+        background: transparent !important;
     }
 
     .wishlist-btn .heart-icon {
@@ -273,15 +238,6 @@
         height: 20px;
     }
 }
-
-
-
-
-
-
-/* -----------------------------------------------------------
-   4. BADGES (Rozetler)
-   ----------------------------------------------------------- */
 
 .rea-badge, .out-of-stock-badge, .image-bottom-badge {
     position: absolute;
@@ -328,28 +284,23 @@
     pointer-events: none;
 }
 
-
-/* -----------------------------------------------------------
-   5. PRODUCT INFO - DÜZELTİLMİŞ (Esnek Yükseklik)
-   ----------------------------------------------------------- */
 .product-info {
     padding: 12px 5px;
-    /* DÜZELTİLDİ: min-height kaldırıldı, flex-grow eklendi */
     display: flex;
     flex-direction: column;
-    flex-grow: 1;               /* EKLENDİ: Kartı doldur */
-    justify-content: flex-start; /* EKLENDİ: Üstten hizala */
+    flex-grow: 1;
+    justify-content: flex-start;
 }
 
 
 
 .product-title {
     font-size: 15px;
-    font-weight: 500;
-    color: var(--dk-primary, #666);
+    font-weight: 550;
+    color: var(--dk-primary, #111);
     margin-bottom: -3px;
+    letter-spacing: 0.01em;
     
-    /* Taşmayı önle - tek satır sabit */
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -357,17 +308,13 @@
     max-height: 1.3em;
 }
 
-/* -----------------------------------------------------------
-   7. PRODUCT PRICE
-   ----------------------------------------------------------- */
-
 .product-card .product-price {
     display: flex;
     align-items: center;
     gap: 8px;
     margin-bottom: 4px;
     flex-wrap: wrap;
-    margin-top: 2px;           /* EKLENDİ: Fiyatı alta it */
+    margin-top: 2px;
 }
 
 .price-container {
@@ -405,11 +352,6 @@
     line-height: 1;
 }
 
-
-/* -----------------------------------------------------------
-   8. PRODUCT VARIANTS - DÜZELTILMIŞ
-   ----------------------------------------------------------- */
-
 .product-variants-row {
     margin: 0 0 5px 0;
     min-height: 20px;
@@ -423,7 +365,6 @@
     flex-wrap: wrap;
 }
 
-/* Ölçü metni - 80 x 150 cm */
 .product-variants .variant-main {
     color: #111;
     font-weight: 500;
@@ -432,7 +373,6 @@
     line-height: 1.3;
 }
 
-/* Tekli varyant */
 .product-variants .variant-single {
     color: #666;
     font-weight: 600;
@@ -440,30 +380,22 @@
     white-space: nowrap;
 }
 
-/* +3 storlekar badge - ARTIK GÖRÜNÜR */
 .product-variants .variant-extra-badge {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
-    color: #555;                  /* DEĞIŞTI: #333 -> #555 (daha soft) */
+    color: #666;
     transition: all 0.2s ease;
     white-space: nowrap;
     line-height: 1.3;
+    padding: 2px 8px;
 }
-
-
-
-
-
-/* -----------------------------------------------------------
-   9. PRODUCT COLOR SWATCHES
-   ----------------------------------------------------------- */
 
 .product-colors-wrapper {
     display: flex;
     align-items: center;
     gap: 8px;
     margin-top: 2px;
-    margin-top: auto;           /* EKLENDİ: Renkleri alta it */
+    margin-top: 6px;
 }
 
 .product-colors-swatches {
@@ -488,15 +420,11 @@
 }
 
 .color-count-text {
-    font-size: 11px;
-    color: #888;
+    font-size: 12px;
+    color: #000;
     font-weight: 500;
+    line-height: 1;
 }
-
-
-/* ============================================================
-   10. SKELETON LOADER
-   ============================================================ */
 
 .skeleton-card {
     width: 100%;
@@ -506,7 +434,7 @@
 
 .skeleton-image {
     width: 100%;
-    aspect-ratio: 2 / 3;        /* DÜZELTİLDİ: 1/1.35 -> 2/3 */
+    aspect-ratio: 2 / 3;
     background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%);
     background-size: 200% 100%;
     animation: skeleton-shimmer 1.5s infinite ease-in-out;
@@ -540,11 +468,6 @@
 .skeleton-line:nth-child(2) { animation-delay: 0.15s; }
 .skeleton-line:nth-child(3) { animation-delay: 0.3s; }
 
-
-/* ============================================================
-   11. KEYFRAMES
-   ============================================================ */
-
 @keyframes shimmer {
     0% { background-position: 200% 0; }
     100% { background-position: -200% 0; }
@@ -555,12 +478,6 @@
     100% { background-position: -200% 0; }
 }
 
-
-/* ============================================================
-   12. MOBILE RESPONSIVE (Kart Özel) - DÜZELTILMIŞ
-   ============================================================ */
-
-/* === TABLET (768px - 1023px) === */
 @media (max-width: 1023px) {
     .product-card {
         width: 100%;
@@ -568,18 +485,17 @@
     }
 
     .image-box {
-        aspect-ratio: 2 / 3;    /* DÜZELTİLDİ: 1/1.35 -> 2/3 */
+        aspect-ratio: 2 / 3;
     }
 
     .product-info {
         padding: 10px 4px;
-        /* DÜZELTİLDİ: min-height kaldırıldı */
     }
 
     .product-title {
         font-size: 14px;
          color: #111;
-        font-weight: 500;
+        font-weight: 550;
         margin-bottom: 0px;
         line-height: 1.25;
     }
@@ -620,7 +536,7 @@
     }
 
     .product-variants .variant-main {
-        font-size: 14px;           /* DÜZELTILDI: 12px -> 14px */
+        font-size: 14px;
     }
 
     .product-variants .variant-single {
@@ -628,8 +544,8 @@
     }
 
     .product-variants .variant-extra-badge {
-        font-size: 11px;           /* DÜZELTILDI: 10px -> 11px */
-        padding: 2px 8px;          /* EKLENDI */
+        font-size: 12px;
+        padding: 2px 8px;
     }
 
     .swatch-circle {
@@ -638,7 +554,7 @@
     }
 
     .color-count-text {
-        font-size: 10px;
+        font-size: 11px;
     }
 
     .rea-badge,
@@ -664,21 +580,19 @@
     }
 }
 
-/* === MOBIL (480px - 767px) === */
 @media (max-width: 767px) {
     .image-box {
-        aspect-ratio: 2 / 3;    /* DÜZELTİLDİ: 1/1.35 -> 2/3 */
+        aspect-ratio: 2 / 3;
     }
 
     .product-info {
         padding: 8px 3px;
-        /* DÜZELTİLDİ: min-height kaldırıldı */
     }
 
     .product-title {
         font-size: 14px;
          color: #111;
-        font-weight: 500;
+        font-weight: 550;
         margin-bottom: 0px;
         line-height: 1.2;
     }
@@ -719,7 +633,7 @@
     }
 
     .product-variants .variant-main {
-        font-size: 13px;           /* DÜZELTILDI: 11px -> 13px */
+        font-size: 13px;
     }
 
     .product-variants .variant-single {
@@ -727,8 +641,8 @@
     }
 
     .product-variants .variant-extra-badge {
-        font-size: 10px;           /* DÜZELTILDI: 9px -> 10px */
-        padding: 2px 6px;          /* EKLENDI */
+        font-size: 11px;
+        padding: 2px 6px;
     }
 
     .swatch-circle {
@@ -737,7 +651,7 @@
     }
 
     .color-count-text {
-        font-size: 9px;
+        font-size: 11px;
     }
 
     .rea-badge,
@@ -762,21 +676,19 @@
     }
 }
 
-/* === KUCUK MOBIL (479px ve alti) === */
 @media (max-width: 479px) {
     .image-box {
-        aspect-ratio: 2 / 3;    /* DÜZELTİLDİ: 1/1.35 -> 2/3 */
+        aspect-ratio: 2 / 3;
     }
 
     .product-info {
-        padding: 6px 3px;       /* DÜZELTİLDİ: 2px -> 6px (çok yapışık duruyordu) */
-        /* DÜZELTİLDİ: min-height kaldırıldı */
+        padding: 6px 3px;
     }
 
     .product-title {
-        font-size: 13px;        /* DÜZELTİLDİ: 18px -> 13px (mobilde dev duruyordu) */
+        font-size: 13px;
         color: #111;
-        font-weight: 500;
+        font-weight: 550;
         margin-bottom: 0px;
         line-height: 1.2;
     }
@@ -817,7 +729,7 @@
     }
 
     .product-variants .variant-main {
-        font-size: 12px;           /* DÜZELTILDI: 14px -> 12px */
+        font-size: 12px;
     }
 
     .product-variants .variant-single {
@@ -825,8 +737,8 @@
     }
 
     .product-variants .variant-extra-badge {
-        font-size: 9px;            /* DÜZELTILDI: 12px -> 9px */
-        padding: 1px 5px;          /* EKLENDI */
+        font-size: 12px;
+        padding: 1px 5px;
     }
 
     .swatch-circle {
@@ -835,7 +747,7 @@
     }
 
     .color-count-text {
-        font-size: 8px;
+        font-size:9px;
     }
 
     .rea-badge,
@@ -860,31 +772,22 @@
     }
 }
 
-/* ==========================================
-   BADGE WRAPPER — Sol Altta, Kartın Parçası Gibi
-   ========================================== */
-
 .card-badges-wrapper {
     position: absolute;
     bottom: 10px;
-    left: 0;                    /* ← tam sola yapıştır */
+    left: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;                   /* badge'ler arası ince boşluk */
+    gap: 4px;
     z-index: 100;
     pointer-events: none;
     align-items: center;
-    
-    /* ← Sol tarafa kalın border, kartın bir parçası gibi */
     border-left: 3px solid var(--dk-accent, #c9a96e);
-    padding-left: 2px;          /* border ile badge arası nefes */
-    
-    /* Hafif iç padding üst/alt, tam yapışık görünmesin */
+    padding-left: 2px;
     padding-top: 2px;
     padding-bottom: 2px;
 }
 
-/* Birincil badge */
 .card-corner-badge {
     display: inline-block;
     background: #fff;
@@ -894,10 +797,7 @@
     font-weight: 500;
     letter-spacing: 0.8px;
     
-    
-    /* ← Sol taraf düz, sağ taraf yuvarlak (karttan çıkıyor efekti) */
     border-radius: 0 3px 3px 0;
-    
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     backdrop-filter: blur(4px);
     border: 1px solid rgba(0, 0, 0, 0.06);
@@ -905,7 +805,6 @@
     white-space: nowrap;
 }
 
-/* İkincil badge */
 .card-corner-badge-secondary {
     display: inline-block;
     background: #fff;
@@ -914,9 +813,6 @@
     font-size: 13px;
     font-weight: 500;
     letter-spacing: 0.8px;
-    
-    
-    /* ← Sol taraf düz, sağ taraf yuvarlak */
     border-radius: 0 3px 3px 0;
     
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
@@ -924,12 +820,11 @@
     white-space: nowrap;
 }
 
-/* Mobil */
 @media (max-width: 767px) {
     .card-badges-wrapper {
         bottom: 8px;
         gap: 3px;
-        border-left-width: 2px;  /* mobilde biraz ince */
+        border-left-width: 2px;
         padding-left: 6px;
     }
     

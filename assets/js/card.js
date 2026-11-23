@@ -1,6 +1,6 @@
 // ==========================================
-// CARD.JS v1.0 - DEKORIST Ürün Kartı Modülü
-// Ortak: category.js + index.js
+// CARD.JS v1.1 - DEKORIST Ürün Kartı Modülü
+// Ortak: category.js + index.js (SV/EN i18n destekli)
 // ==========================================
 
 // ===== RENK EŞLEŞTİRME - İsveççe -> CSS =====
@@ -29,17 +29,37 @@ const COLOR_MAP = {
     'vinröd': '#722F37', 'bordo': '#722F37', 'burgundy': '#722F37',
     'taupe': '#483C32',
     'mullvad': '#8B7355',
-    'flerfargad': 'linear-gradient(135deg, #FF6B6B, #4ECDC4, #45B7D1, #96CEB4)', 
+    'flerfargad': 'linear-gradient(135deg, #FF6B6B, #4ECDC4, #45B7D1, #96CEB4)',
     'flerfärgad': 'linear-gradient(135deg, #FF6B6B, #4ECDC4, #45B7D1, #96CEB4)',
     'multicolor': 'linear-gradient(135deg, #FF6B6B, #4ECDC4, #45B7D1, #96CEB4)',
     'randig': 'repeating-linear-gradient(90deg, #fff 0px, #fff 10px, #333 10px, #333 20px)',
     'striped': 'repeating-linear-gradient(90deg, #fff 0px, #fff 10px, #333 10px, #333 20px)',
-    'prickig': 'radial-gradient(circle, #333 2px, transparent 2px)', 
+    'prickig': 'radial-gradient(circle, #333 2px, transparent 2px)',
     'dotted': 'radial-gradient(circle, #333 2px, transparent 2px)',
-    'blommig': 'linear-gradient(45deg, #FFB6C1, #FFF0F5)', 
+    'blommig': 'linear-gradient(45deg, #FFB6C1, #FFF0F5)',
     'floral': 'linear-gradient(45deg, #FFB6C1, #FFF0F5)',
     'transparent': 'rgba(200,200,200,0.3)',
 };
+
+// Ürün objelerini ID ile saklayalım ki dil değişince kartlar yeniden çizilebilsin
+const __productRegistry = new Map();
+
+function getCardLang() {
+    const l = window.DekoristLang?.getLang?.() || document.documentElement.lang || 'sv';
+    return String(l).toLowerCase().startsWith('en') ? 'en' : 'sv';
+}
+
+function cardText(key, vars = {}, fallbackSv = '', fallbackEn = '') {
+    if (window.DekoristLang?.t) {
+        const translated = window.DekoristLang.t(key, vars);
+        if (translated && translated !== key) return translated;
+    }
+    let raw = getCardLang() === 'en' ? fallbackEn : fallbackSv;
+    Object.keys(vars).forEach(k => {
+        raw = raw.replace(`{${k}}`, String(vars[k]));
+    });
+    return raw;
+}
 
 function getColorStyle(colorName) {
     if (!colorName) return '#ccc';
@@ -57,46 +77,74 @@ function getDisplayPrice(product) {
     return product.discount_price || product.base_price || 0;
 }
 
+function normalizeVariantSizeList(rawList, formatter) {
+    if (!Array.isArray(rawList)) return [];
+    const seen = new Set();
+    const cleaned = [];
+
+    rawList.forEach(item => {
+        const formatted = formatter ? formatter(item) : String(item || '').trim();
+        const normalized = formatted.replace(/\s+/g, ' ').trim();
+        if (!normalized) return;
+        if (normalized.toLowerCase() === 'standard') return;
+
+        const key = normalized.toLowerCase();
+        if (!seen.has(key)) {
+            seen.add(key);
+            cleaned.push(normalized);
+        }
+    });
+
+    return cleaned;
+}
+
+function formatExtraSizeBadge(extraCount) {
+    if (!extraCount || extraCount <= 0) return '';
+    const label = extraCount === 1
+        ? cardText('card.other_size', {}, '(1 storlekar)', '(1 other size)')
+        : cardText('card.more_sizes', { count: extraCount }, `${extraCount} fler storlekar`, `${extraCount} more sizes`);
+    return `<span class="variant-extra-badge">  ${escapeHtml(label)}</span>`;
+}
+
 // ===== VARYANT METNİ =====
 function getVariantDisplayText(product) {
-    const m2Widths = product.m2_available_widths || [];
+    if (!product) return '';
+
+    const m2Widths = normalizeVariantSizeList(
+        product.m2_available_widths,
+        w => (w != null && String(w).trim() !== '' ? `${String(w).trim()} cm` : '')
+    );
     if (product.m2_calculator_active && m2Widths.length > 0) {
-        const firstWidth = m2Widths[0];
-        const extraCount = m2Widths.length - 1;
-        if (m2Widths.length === 1) {
-            return `<span class="variant-main">${firstWidth} cm</span>`;
-        }
-        return `<span class="variant-main">${firstWidth} cm</span><span class="variant-extra-badge">(${extraCount} storlekar)</span>`;
+        const extraHtml = formatExtraSizeBadge(m2Widths.length - 1);
+        return `<span class="variant-main">${escapeHtml(m2Widths[0])}</span>${extraHtml}`;
     }
 
-    const gardinMeasurements = product.gardin_measurements || [];
+    const gardinMeasurements = normalizeVariantSizeList(
+        product.gardin_measurements,
+        m => (m ? `${String(m).replace('x', '×')} cm` : '')
+    );
     if (product.gardin_calculator_active && gardinMeasurements.length > 0) {
-        const firstMeasurement = gardinMeasurements[0].replace('x', '×');
-        const extraCount = gardinMeasurements.length - 1;
-        if (gardinMeasurements.length === 1) {
-            return `<span class="variant-main">${firstMeasurement} cm</span>`;
-        }
-        return `<span class="variant-main">${firstMeasurement} cm</span><span class="variant-extra-badge">(${extraCount} storlekar)</span>`;
+        const extraHtml = formatExtraSizeBadge(gardinMeasurements.length - 1);
+        return `<span class="variant-main">${escapeHtml(gardinMeasurements[0])}</span>${extraHtml}`;
     }
 
-    const measurements = product.measurements || [];
+    const measurements = normalizeVariantSizeList(
+        product.measurements,
+        m => String(m || '')
+    );
     if (measurements.length > 0) {
-        const firstMeasurement = measurements[0];
-        const extraCount = measurements.length - 1;
-        if (measurements.length === 1) {
-            return `<span class="variant-main">${firstMeasurement}</span>`;
-        }
-        return `<span class="variant-main">${firstMeasurement}</span><span class="variant-extra-badge">(${extraCount} storlekar)</span>`;
+        const extraHtml = formatExtraSizeBadge(measurements.length - 1);
+        return `<span class="variant-main">${escapeHtml(measurements[0])}</span>${extraHtml}`;
     }
 
-    const variants = product.variants || [];
+    const variants = normalizeVariantSizeList(
+        product.variants,
+        v => (v && typeof v === 'object' ? v.size : v)
+    );
     if (variants.length === 0) return '';
-    const firstSize = variants[0].size || '';
-    const extraCount = variants.length - 1;
-    if (variants.length === 1) {
-        return `<span class="variant-main">${firstSize}</span>`;
-    }
-    return `<span class="variant-main">${firstSize}</span><span class="variant-extra-badge">(${extraCount} storlekar)</span>`;
+
+    const extraHtml = formatExtraSizeBadge(variants.length - 1);
+    return `<span class="variant-main">${escapeHtml(variants[0])}</span>${extraHtml}`;
 }
 
 // ===== HTML ESCAPE =====
@@ -130,7 +178,7 @@ function updateWishlistBadge() {
     }
 }
 
-  function toggleWishlistItem(productId, name, price, image) {
+function toggleWishlistItem(productId, name, price, image) {
     let wishlist = JSON.parse(localStorage.getItem('wishlistItems')) || [];
     const index = wishlist.findIndex(item => (typeof item === 'string' ? item : String(item.id)) === String(productId));
 
@@ -138,26 +186,25 @@ function updateWishlistBadge() {
 
     if (index > -1) {
         wishlist.splice(index, 1);
-        console.log('Favorilerden kaldirildi:', name);
     } else {
         wishlist.push({ id: productId, name: name, price: price, image: image });
-        console.log('Favorilere eklendi:', name);
     }
 
     localStorage.setItem('wishlistItems', JSON.stringify(wishlist));
     updateWishlistBadge();
 
-    // Tüm butonları güncelle
+    const addLabel = cardText('wishlist.add', {}, 'Lägg till favoriter', 'Add to wishlist');
+    const removeLabel = cardText('wishlist.remove', {}, 'Ta bort från favoriter', 'Remove from wishlist');
+
     document.querySelectorAll(`[data-product-id="${productId}"] .wishlist-btn, .wishlist-btn[data-product-id="${productId}"]`).forEach(btn => {
         btn.classList.toggle('active', isAdding);
-        
-        // Sadece ekleme yapıldığında animasyon sınıfını tetikle
+        btn.setAttribute('aria-label', isAdding ? removeLabel : addLabel);
+
         if (isAdding) {
             btn.classList.remove('animating');
-            // DOM reflow için küçük bir hack
-            void btn.offsetWidth; 
+            void btn.offsetWidth;
             btn.classList.add('animating');
-            
+
             setTimeout(() => {
                 btn.classList.remove('animating');
             }, 400);
@@ -165,15 +212,16 @@ function updateWishlistBadge() {
 
         const icon = btn.querySelector('.heart-icon');
         if (icon) {
-            icon.style.fill = isAdding ? 'currentColor' : 'none';
-            icon.style.stroke = 'currentColor';
+            icon.style.fill = isAdding ? '#D30000' : 'none';
+            icon.style.stroke = isAdding ? '#D30000' : '#111';
         }
     });
 }
 
 // ===== ÜRÜN KARTI OLUŞTURMA =====
 function truncateWords(text, maxWords) {
-    if (!text) return 'Produkt';
+    const fallbackName = cardText('card.product_fallback', {}, 'Produkt', 'Product');
+    if (!text) return fallbackName;
     const words = text.trim().split(/\s+/);
     if (words.length <= maxWords) return text;
     return words.slice(0, maxWords).join(' ') + '...';
@@ -185,75 +233,91 @@ function getMaxWords() {
 }
 
 function createProductCard(product, isWishlisted) {
+    if (product && product.id != null) {
+        __productRegistry.set(String(product.id), product);
+    }
+
+    const resolvedWishlisted = typeof isWishlisted === 'boolean'
+        ? isWishlisted
+        : isInWishlist(product.id);
+
     const hasDiscount = product.discount_price && product.discount_price < product.base_price;
     const price = getDisplayPrice(product);
 
-    const priceHTML = hasDiscount 
+    const priceHTML = hasDiscount
         ? `<span class="current-price price-discount">${price.toLocaleString('sv-SE')} Kr</span>
            <span class="original-price">${(product.base_price || 0).toLocaleString('sv-SE')} Kr</span>`
         : `<span class="current-price">${price.toLocaleString('sv-SE')} Kr</span>`;
 
     const variantText = getVariantDisplayText(product);
 
-        const cornerBadgeHTML = product.card_badge 
-    ? `<span class="card-corner-badge">${escapeHtml(product.card_badge)}</span>` 
-    : '';
+    const cornerBadgeHTML = product.card_badge
+        ? `<span class="card-corner-badge">${escapeHtml(product.card_badge)}</span>`
+        : '';
 
-const secondaryBadgeHTML = product.card_badge_secondary 
-    ? `<span class="card-corner-badge-secondary">${escapeHtml(product.card_badge_secondary)}</span>` 
-    : '';
+    const secondaryBadgeHTML = product.card_badge_secondary
+        ? `<span class="card-corner-badge-secondary">${escapeHtml(product.card_badge_secondary)}</span>`
+        : '';
 
-const badgesWrapperHTML = (product.card_badge || product.card_badge_secondary)
-    ? `<div class="card-badges-wrapper">${cornerBadgeHTML}${secondaryBadgeHTML}</div>`
-    : '';
+    const badgesWrapperHTML = (product.card_badge || product.card_badge_secondary)
+        ? `<div class="card-badges-wrapper">${cornerBadgeHTML}${secondaryBadgeHTML}</div>`
+        : '';
 
     const productUrl = product.slug
         ? '/produkt/' + encodeURIComponent(String(product.slug).trim())
         : '/produkt/index.html?id=' + encodeURIComponent(String(product.id));
 
     const colors = product.colors || [];
+    const extraColorCount = Math.max(0, colors.length - 5);
+    const colorsSuffix = cardText('card.colors_suffix', {}, 'färger', 'colors');
+
     const colorsHTML = colors.length > 0 ? `
         <div class="product-colors-wrapper">
             <div class="product-colors-swatches">
                 ${colors.slice(0, 5).map(color => `
-                    <span class="swatch-circle" 
+                    <span class="swatch-circle"
                           style="background: ${getColorStyle(color)};"
                           title="${escapeHtml(color)}"></span>
                 `).join('')}
             </div>
-            ${colors.length > 5 ? `<span class="color-count-text">+${colors.length - 5} färger</span>` : ''}
+            ${extraColorCount > 0 ? `<span class="color-count-text">${extraColorCount} ${escapeHtml(colorsSuffix)}</span>` : ''}
         </div>
     ` : '';
+
+    const dealLabel = cardText('card.deal', {}, 'Deal', 'Deal');
+    const wishlistAriaLabel = resolvedWishlisted
+        ? cardText('wishlist.remove', {}, 'Ta bort från favoriter', 'Remove from wishlist')
+        : cardText('wishlist.add', {}, 'Lägg till favoriter', 'Add to wishlist');
 
     return `<div class="product-card" data-product-id="${String(product.id)}" data-id="${String(product.id)}">
         <div class="image-box">
             <a href="${productUrl}">
-                <img 
-                    data-src="${product.image}" 
+                <img
+                    data-src="${escapeHtml(product.image || '')}"
                     alt="${escapeHtml(product.name || '')}"
                     class="product-img"
                     loading="lazy"
                     onerror="this.style.display='none'"
                 >
             </a>
-            ${hasDiscount ? '<span class="discount-badge">Deal</span>' : ''}
-             ${badgesWrapperHTML}
-              <button class="wishlist-btn ${isWishlisted ? 'active' : ''}" 
-        data-product-id="${String(product.id)}"
-        aria-label="${isWishlisted ? 'Ta bort från favoriter' : 'Lägg till favoriter'}"
-        onclick="event.preventDefault(); event.stopPropagation(); toggleWishlistItem('${String(product.id)}', '${escapeHtml(product.name || '')}', ${price}, '${escapeHtml(product.image || '')}')">
-    <svg class="heart-icon" viewBox="0 0 24 24" fill="${isWishlisted ? '#D30000' : 'none'}" stroke="${isWishlisted ? '#D30000' : '#111'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path class="heart-path" d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-    </svg>
-    <span class="heart-burst">
-        <span class="dot d1"></span>
-        <span class="dot d2"></span>
-        <span class="dot d3"></span>
-        <span class="dot d4"></span>
-        <span class="dot d5"></span>
-        <span class="dot d6"></span>
-    </span>
-</button>
+            ${hasDiscount ? `<span class="discount-badge">${escapeHtml(dealLabel)}</span>` : ''}
+            ${badgesWrapperHTML}
+            <button class="wishlist-btn ${resolvedWishlisted ? 'active' : ''}"
+                    data-product-id="${String(product.id)}"
+                    aria-label="${escapeHtml(wishlistAriaLabel)}"
+                    onclick="event.preventDefault(); event.stopPropagation(); toggleWishlistItem('${String(product.id)}', '${escapeHtml(product.name || '')}', ${price}, '${escapeHtml(product.image || '')}')">
+                <svg class="heart-icon" viewBox="0 0 24 24" fill="${resolvedWishlisted ? '#D30000' : 'none'}" stroke="${resolvedWishlisted ? '#D30000' : '#111'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path class="heart-path" d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
+                <span class="heart-burst">
+                    <span class="dot d1"></span>
+                    <span class="dot d2"></span>
+                    <span class="dot d3"></span>
+                    <span class="dot d4"></span>
+                    <span class="dot d5"></span>
+                    <span class="dot d6"></span>
+                </span>
+            </button>
         </div>
         <div class="product-info">
             <h3 class="product-title">${escapeHtml(truncateWords(product.name, getMaxWords()))}</h3>
@@ -267,6 +331,39 @@ const badgesWrapperHTML = (product.card_badge || product.card_badge_secondary)
         </div>
     </div>`;
 }
+
+// Dil değiştiğinde ekranda kayıtlı ürün kartlarını tazele
+function refreshRenderedCards() {
+    document.querySelectorAll('.product-card[data-product-id]').forEach(cardEl => {
+        const pid = cardEl.getAttribute('data-product-id');
+        const product = pid ? __productRegistry.get(String(pid)) : null;
+        if (!product) return;
+
+        const temp = document.createElement('div');
+        temp.innerHTML = createProductCard(product, isInWishlist(product.id)).trim();
+        const freshCard = temp.firstElementChild;
+        if (!freshCard) return;
+
+        // Zaten yüklenmiş görsel varsa src'yi koruyalım ki yeniden yüklenmesin
+        const oldImg = cardEl.querySelector('img.product-img');
+        const newImg = freshCard.querySelector('img.product-img');
+        if (oldImg && newImg && (oldImg.classList.contains('loaded') || oldImg.src)) {
+            newImg.src = oldImg.src;
+            if (oldImg.classList.contains('loaded')) {
+                newImg.classList.add('loaded');
+                freshCard.querySelector('.image-box')?.classList.add('img-loaded');
+            }
+        }
+
+        cardEl.replaceWith(freshCard);
+    });
+
+    initLazyImages();
+}
+
+window.addEventListener('dekorist:lang-change', () => {
+    refreshRenderedCards();
+});
 
 // ===== LAZY LOADING (Profesyonel Resim Yükleme) =====
 let imageObserver = null;
@@ -283,7 +380,7 @@ function initLazyImages() {
                 const src = img.getAttribute('data-src');
 
                 if (src) {
-                    img.onload = function() {
+                    img.onload = function () {
                         img.classList.add('loaded');
                         const imageBox = img.closest('.image-box');
                         if (imageBox) {
@@ -291,7 +388,7 @@ function initLazyImages() {
                         }
                     };
 
-                    img.onerror = function() {
+                    img.onerror = function () {
                         img.classList.add('error');
                         const imageBox = img.closest('.image-box');
                         if (imageBox) {
@@ -320,7 +417,6 @@ function attachWishlistEvents(containerSelector) {
     const container = document.querySelector(containerSelector || '#product-grid');
     if (!container) return;
 
-    // Önceki listener'ı kaldır (varsa)
     container.removeEventListener('click', handleWishlistClick);
     container.addEventListener('click', handleWishlistClick);
 }
@@ -334,7 +430,6 @@ function handleWishlistClick(e) {
     const productId = btn.dataset.productId;
     if (!productId) return;
 
-    // Ürün bilgilerini karttan al
     const card = btn.closest('.product-card');
     const nameEl = card?.querySelector('.product-title');
     const priceEl = card?.querySelector('.current-price');
@@ -359,6 +454,7 @@ window.CardModule = {
     updateWishlistBadge,
     toggleWishlistItem,
     createProductCard,
+    refreshRenderedCards,
     initLazyImages,
     attachWishlistEvents,
     handleWishlistClick

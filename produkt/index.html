@@ -82,14 +82,14 @@ if (window.location.hash && window.location.hash.includes('/produkt/')) {
             </button>
             <a href="/" class="logo">DEKORIST</a>
         </div>
-
-            <nav class="desktop-nav">
-            <ul class="nav-list">
+        
+            <nav class="desktop-nav" aria-label="Huvudmeny">
+            <ul class="nav-list" id="desktop-nav-list">
                 <li><a href="/mattor/">Mattor</a></li>
                 <li><a href="/metervara/">Metervara</a></li>
                 <li><a href="/gangmattor/">Gångmattor</a></li>
                 <li><a href="/badrumsmattor/">Badrumsmattor</a></li>
-                <li><a href="/gardiner/">gardiner</a></li>
+                <li><a href="/gardiner/">Gardiner</a></li>
                 <li><a href="/rea/" class="nav-sale">REA</a></li>
             </ul>
         </nav>
@@ -108,6 +108,7 @@ if (window.location.hash && window.location.hash.includes('/produkt/')) {
             </button>
         </div>
     </div>
+<div class="mega-menu-panel" id="mega-menu-panel" aria-hidden="true"></div>
 </header>
 
 <!-- ========== SEARCH POPUP ========== -->
@@ -655,6 +656,7 @@ if (window.location.hash && window.location.hash.includes('/produkt/')) {
     </div>
 
     <script src="/assets/js/config.js"></script>
+    <script src="/assets/js/mega-menu.js"></script>
     <script src="/assets/js/common.js"></script>
      <script src="/assets/js/card.js"></script>
     <script src="/assets/js/product-calculator.js"></script>

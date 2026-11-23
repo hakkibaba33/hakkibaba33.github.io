@@ -71,8 +71,9 @@
             <a href="/" class="logo">DEKORIST</a>
         </div>
 
-        <nav class="desktop-nav">
-            <ul class="nav-list">
+        
+<nav class="desktop-nav" aria-label="Huvudmeny">
+            <ul class="nav-list" id="desktop-nav-list">
                 <li><a href="/mattor/">Mattor</a></li>
                 <li><a href="/metervara/">Metervara</a></li>
                 <li><a href="/gangmattor/">Gångmattor</a></li>
@@ -96,6 +97,8 @@
             </button>
         </div>
     </div>
+
+<div class="mega-menu-panel" id="mega-menu-panel" aria-hidden="true"></div>
 </header>
 
 <!-- ========== SEARCH POPUP ========== -->
@@ -267,7 +270,7 @@
                     </div>
                 </div>
                 <div class="cat-card fade-in">
-                    <div class="cat-card-img" style="background-image: url('assets/images/cat-orientaliska.webp');"></div>
+                    <div class="cat-card-img" style="background-image: url('assets/images/soffor.webp');"></div>
                     <div class="cat-card-bg"></div>
                     <div class="cat-card-content">
                         <h3>Orientaliska Mattor</h3>
@@ -655,6 +658,7 @@
 
 <!-- Scripts -->
 <script src="assets/js/config.js"></script>
+<script src="assets/js/mega-menu.js"></script>
 <script src="assets/js/common.js"></script>
 <script src="assets/js/card.js"></script>
 <script src="assets/js/index.js"></script>
@@ -675,13 +679,13 @@ document.addEventListener('DOMContentLoaded', () => {
 document.addEventListener('DOMContentLoaded', function() {
     const bar = document.getElementById('announcement-bar');
     const closeBtn = document.getElementById('announcement-close');
-    
-    // Eğer kullanıcı son 24 saat içinde kapattıysa gösterme
+    if (!bar || !closeBtn) return;
+
     const closedAt = localStorage.getItem('announcementClosedAt');
-    if (closedAt && (Date.now() - parseInt(closedAt)) < 24 * 60 * 60 * 1000) {
+    if (closedAt && (Date.now() - parseInt(closedAt, 10)) < 24 * 60 * 60 * 1000) {
         bar.style.display = 'none';
     }
-    
+
     closeBtn.addEventListener('click', function() {
         bar.style.display = 'none';
         localStorage.setItem('announcementClosedAt', Date.now().toString());

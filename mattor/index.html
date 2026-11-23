@@ -59,7 +59,7 @@
     </div>
 </div>
 
-<!-- ========== MAIN HEADER ========== -->
+            <!-- ========== MAIN HEADER ========== -->
 <header class="main-header" id="main-header">
     <div class="header-main">
         <div class="header-left">
@@ -71,13 +71,13 @@
             <a href="/" class="logo">DEKORIST</a>
         </div>
         
-            <nav class="desktop-nav">
-            <ul class="nav-list">
+            <nav class="desktop-nav" aria-label="Huvudmeny">
+            <ul class="nav-list" id="desktop-nav-list">
                 <li><a href="/mattor/">Mattor</a></li>
                 <li><a href="/metervara/">Metervara</a></li>
                 <li><a href="/gangmattor/">Gångmattor</a></li>
                 <li><a href="/badrumsmattor/">Badrumsmattor</a></li>
-                <li><a href="/gardiner/">gardiner</a></li>
+                <li><a href="/gardiner/">Gardiner</a></li>
                 <li><a href="/rea/" class="nav-sale">REA</a></li>
             </ul>
         </nav>
@@ -96,6 +96,7 @@
             </button>
         </div>
     </div>
+<div class="mega-menu-panel" id="mega-menu-panel" aria-hidden="true"></div>
 </header>
 
 <!-- ========== SEARCH POPUP ========== -->
@@ -200,7 +201,7 @@
                     <!-- Filtre butonu -->
                     <button class="filter-trigger-main" id="open-filter-sidebar">
                         <i class="fa-solid fa-sliders"></i> 
-                        <span>Filtrera</span>
+                        <span>Filter</span>
                         <span class="filter-badge" style="display:none;">0</span>
                     </button>
 
@@ -208,7 +209,7 @@
                     <div class="sort-dropdown">
                         <button class="sort-trigger" id="sort-menu-btn">
                             <i class="fa-solid fa-arrow-down-wide-short"></i> 
-                            <span>Sortera</span>
+                            <span>Relevans</span>
                         </button>
                     </div>
 
@@ -496,6 +497,7 @@
 
 
     <script src="/assets/js/config.js"></script>
+    <script src="/assets/js/mega-menu.js"></script>
     <script src="/assets/js/common.js"></script>
     <script src="/assets/js/card.js"></script>      <!-- ← YENİ: Önce yükle! -->
     <script src="/assets/js/category.js"></script>

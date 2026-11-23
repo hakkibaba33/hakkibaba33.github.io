@@ -34,6 +34,8 @@ const titleMap = {
     'gangmattor': 'Gångmattor',
     'badrumsmattor': 'Badrumsmattor',
     'gardiner': 'Gardiner',
+    'soffor': 'Soffor',
+    'bord-stolar': 'Bord & Stolar',
     'rea': 'REA',
     'kontakt': 'Kontakt'
 };
@@ -821,6 +823,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         setupFilterEvents();
     }
 
+
+       const urlSizeParam = new URLSearchParams(window.location.search).get('size');
+if (urlSizeParam) {
+    const normalizedParam = urlSizeParam.trim().toLowerCase();
+    document.querySelectorAll('input[data-type="size"]').forEach(input => {
+        if (input.value.trim().toLowerCase() === normalizedParam) {
+            input.checked = true;
+        }
+    });
+    updateFilterState();
+    applyFilters();
+    updateClearButtonVisibility();
+    updateFilterPreview();
+}
+
+
+
     function setupFilterEvents() {
         document.querySelectorAll('.filter-menu-item').forEach(item => {
             item.addEventListener('click', () => {
@@ -909,26 +928,29 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function applyFilters() {
-        const checkedColors = filterState.colors;
-        const checkedSizes = filterState.sizes;
-        const checkedWidths = filterState.widths;
+    const checkedColors = filterState.colors.map(c => String(c).toLowerCase());
+    const checkedSizes = filterState.sizes.map(s => String(s).toLowerCase());
+    const checkedWidths = filterState.widths.map(w => String(w));
 
-        filteredProducts = allProducts.filter(product => {
-            const colorMatch = checkedColors.length === 0 || product.colors.some(c => checkedColors.includes(c));
-            const sizeMatch = checkedSizes.length === 0 || product.sizes.some(s => checkedSizes.includes(s));
-            const widthMatch = checkedWidths.length === 0 || (
-                product.m2_calculator_active && 
-                product.m2_available_widths && 
-                product.m2_available_widths.some(w => checkedWidths.includes(String(w)))
-            );
-            return colorMatch && sizeMatch && widthMatch;
-        });
+    filteredProducts = allProducts.filter(product => {
+        const productColors = (product.colors || []).map(c => String(c).toLowerCase());
+        const productSizes = (product.sizes || []).filter(Boolean).map(s => String(s).toLowerCase());
 
-        currentPage = 0;
-        renderProducts();
-        updateProgress();
-        updateFilterBadge(checkedColors.length + checkedSizes.length + checkedWidths.length);
-    }
+        const colorMatch = checkedColors.length === 0 || productColors.some(c => checkedColors.includes(c));
+        const sizeMatch = checkedSizes.length === 0 || productSizes.some(s => checkedSizes.includes(s));
+        const widthMatch = checkedWidths.length === 0 || (
+            product.m2_calculator_active &&
+            product.m2_available_widths &&
+            product.m2_available_widths.some(w => checkedWidths.includes(String(w)))
+        );
+        return colorMatch && sizeMatch && widthMatch;
+    });
+
+    currentPage = 0;
+    renderProducts();
+    updateProgress();
+    updateFilterBadge(checkedColors.length + checkedSizes.length + checkedWidths.length);
+}
 
     function updateFilterBadge(count) {
         const badge = document.querySelector('.filter-badge');
