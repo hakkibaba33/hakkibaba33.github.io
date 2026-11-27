@@ -479,8 +479,15 @@ if (window.__productPageInitialized) {
 
             if (!isMobile && typeof setupLightbox === 'function') setupLightbox();
 
-            const isM2Product = currentProduct.product_type === 'm2_calculator' || currentProduct.m2_calculator_active === true;
-            const isGardinProduct = currentProduct.gardin_calculator_active === true;
+            const isSimpleProduct = currentProduct.product_type === 'simple';
+const isVariableProduct = currentProduct.product_type === 'variable';
+
+const isM2Product = !isSimpleProduct && !isVariableProduct && (
+    currentProduct.product_type === 'm2_calculator' || currentProduct.m2_calculator_active === true
+);
+const isGardinProduct = !isSimpleProduct && !isVariableProduct && (
+    currentProduct.gardin_calculator_active === true
+);
 
             if (currentVariants.length === 0) {
                 const priceEl = document.getElementById('product-price');
@@ -535,7 +542,7 @@ if (window.__productPageInitialized) {
                 }
             }
 
-            if (isM2Product || isGardinProduct) {
+          if (isM2Product || isGardinProduct) {
                 const variantAccordion = document.getElementById('variant-accordion-wrapper');
                 const colorSelector = document.getElementById('color-selector');
 
@@ -560,7 +567,10 @@ if (window.__productPageInitialized) {
                 }
             } else {
                 const calcContainer = document.getElementById('calculator-insertion-point');
-                if (calcContainer) calcContainer.style.display = 'none';
+                if (calcContainer) {
+                    calcContainer.innerHTML = '';
+                    calcContainer.style.display = 'none';
+                }
             }
 
             if (typeof setupAccordions === 'function') setupAccordions();
