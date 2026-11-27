@@ -1689,15 +1689,18 @@ window.selectMainImage = function(index) {
             }
 
             if (!selectedVariant) {
-                alert('Välj storlek först');
-                return;
-            }
+    const isSimpleNoVariant = currentProduct.product_type === 'simple' && (!currentVariants || currentVariants.length === 0);
+    if (!isSimpleNoVariant) {
+        alert('Välj storlek först');
+        return;
+    }
+}
 
-            const displayPrice = getDisplayPrice(currentProduct, selectedVariant);
-            const originalPrice = getOriginalPrice(currentProduct, selectedVariant);
-            const variantLabel = selectedVariant.size;
-            const colorName = selectedVariant.color || selectedColor || 'Standard';
-            const activeImgs = getActiveCartImages();
+           const displayPrice = getDisplayPrice(currentProduct, selectedVariant);
+const originalPrice = getOriginalPrice(currentProduct, selectedVariant);
+const variantLabel = (selectedVariant && selectedVariant.size) || currentProduct.simple_size || 'Standard';
+const colorName = (selectedVariant && selectedVariant.color) || currentProduct.simple_color || selectedColor || 'Standard';
+const activeImgs = getActiveCartImages();;
 
             const cartItemId = String(currentProduct.id) + '_' + variantLabel + '_' + colorName;
 
