@@ -2235,3 +2235,61 @@ svg[fill="currentColor"] {
     top: 12px;
     right: 12px;
 }
+
+
+
+
+
+
+
+.product-accordion-content .accordion-kv-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 4px 0 8px;
+}
+
+.product-accordion-content .accordion-kv-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding: 8px 0;
+    border-bottom: 1px solid #efefef;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.product-accordion-content .accordion-kv-row:last-child {
+    border-bottom: none;
+}
+
+.product-accordion-content .accordion-kv-key {
+    color: #666;
+    font-weight: 500;
+}
+
+.product-accordion-content .accordion-kv-val {
+    color: #1a1a1a;
+    font-weight: 600;
+    text-align: right;
+}
+
+.product-accordion-content .accordion-styled-list {
+    margin: 6px 0 10px;
+    padding-left: 18px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #333;
+}
+
+.product-accordion-content .accordion-styled-list li {
+    margin-bottom: 6px;
+}
+
+.product-accordion-content .accordion-styled-p {
+    margin: 0 0 10px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #333;
+}
