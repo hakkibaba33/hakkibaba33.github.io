@@ -345,13 +345,12 @@ if (window.__productPageInitialized) {
         return div.innerHTML;
     }
 
-    function formatAccordionText(text) {
+   function formatAccordionText(text) {
         if (!text) return '<p>Ingen beskrivning tillgänglig.</p>';
 
         const blocks = text.split(/\n\s*\n/).filter(b => b.trim());
 
         return blocks.map(block => {
-            block = block.trim();
             const lines = block.split('\n').map(l => l.trim()).filter(l => l);
             const isList = lines.every(l => l.startsWith('- ') || l.startsWith('• '));
 
@@ -360,11 +359,27 @@ if (window.__productPageInitialized) {
                     const clean = line.replace(/^[-•]\s*/, '');
                     return `<li>${escapeHtml(clean)}</li>`;
                 }).join('');
-                return `<ul>${items}</ul>`;
+                return `<ul class="accordion-styled-list">${items}</ul>`;
+            }
+
+            const isKeyValueBlock = lines.length > 0 && lines.every(l => /^[^:]{2,35}:\s+.+$/.test(l));
+            if (isKeyValueBlock) {
+                const rows = lines.map(line => {
+                    const colonIndex = line.indexOf(':');
+                    const key = line.slice(0, colonIndex).trim();
+                    const val = line.slice(colonIndex + 1).trim();
+                    return `
+                        <div class="accordion-kv-row">
+                            <span class="accordion-kv-key">${escapeHtml(key)}</span>
+                            <span class="accordion-kv-val">${escapeHtml(val)}</span>
+                        </div>
+                    `;
+                }).join('');
+                return `<div class="accordion-kv-list">${rows}</div>`;
             }
 
             const withBreaks = block.replace(/\n/g, '<br>');
-            return `<p>${withBreaks}</p>`;
+            return `<p class="accordion-styled-p">${withBreaks}</p>`;
         }).join('');
     }
 
@@ -450,7 +465,12 @@ if (window.__productPageInitialized) {
 
             setHTML('product-specs', f.Product_info ? formatAccordionText(f.Product_info) : '<div class="specs-content-placeholder"><p>Material, skötselråd och övrig produktinformation visas här.</p></div>');
 
-            setHTML('product-delivery', f.Delivery_return ? '<div class="delivery-content-placeholder">' + f.Delivery_return.split('\n').join('<br>') + '</div>' : '...');
+            setHTML(
+        'product-delivery',
+        f.Delivery_return
+            ? formatAccordionText(f.Delivery_return)
+            : '<div class="delivery-content-placeholder"><p>Leverans- och returvillkor visas här.</p></div>'
+    );
 
             if (typeof setupSizeDrawer === 'function') setupSizeDrawer(f.Size_tooltip, f.Variants);
 
