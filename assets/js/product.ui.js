@@ -454,6 +454,49 @@ if (window.__productPageInitialized) {
             setText('breadcrumb-product-name', f.Name);
             setText('product-main-name-desktop', f.Name);
 
+           const CATEGORY_TITLE_MAP = {
+    'mattor': 'Mattor',
+    'metervara': 'Metervara',
+    'gangmattor': 'Gångmattor',
+    'badrumsmattor': 'Badrumsmattor',
+    'gardiner': 'Gardiner',
+    'soffor': 'Soffor',
+    'bord-stolar': 'Bord & Stolar',
+    'rea': 'REA'
+};
+
+function updateProductBreadcrumb(product) {
+    if (!product) return;
+
+    let cats = product.categories;
+    if (typeof cats === 'string') {
+        try {
+            cats = JSON.parse(cats);
+        } catch (e) {
+            cats = cats ? [cats] : [];
+        }
+    }
+
+    const primarySlug = Array.isArray(cats) && cats.length > 0 ? String(cats[0]).trim() : '';
+    if (!primarySlug) return;
+
+    const categoryLabel = CATEGORY_TITLE_MAP[primarySlug] || primarySlug;
+    const categoryHref = `/${primarySlug}/`;
+
+    // Varsa #breadcrumb-category veya breadcrumb içindeki ilk kategori linkini güncelle
+    const catEl = document.getElementById('breadcrumb-category')
+        || document.querySelector('.breadcrumb-nav a[href*="/mattor"], .breadcrumb-nav a[data-breadcrumb-category]');
+
+    if (catEl) {
+        catEl.textContent = categoryLabel;
+        if (catEl.tagName === 'A') {
+            catEl.setAttribute('href', categoryHref);
+        }
+    }
+}
+
+            
+
             const sizeDisplayEl = document.getElementById('selected-size-display-desktop');
             const sizeValueEl = document.getElementById('selected-size-value');
             if (sizeDisplayEl) sizeDisplayEl.style.display = 'none';
