@@ -385,7 +385,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
- function renderChips(categories, subCategories) {
+function renderChips(categories, subCategories) {
     const chipsContainer = document.getElementById('category-chips-list');
     const chipsWrapper = document.querySelector('.category-chips-wrapper');
     if (!chipsContainer) return;
@@ -394,51 +394,47 @@ document.addEventListener('DOMContentLoaded', async () => {
     const urlParams = new URLSearchParams(window.location.search);
     const currentSubCategory = urlParams.get('kategori');
 
-    // Önceki chip'leri kontrol et
     const existingChips = chipsContainer.querySelectorAll('.category-chip');
     const existingSlugs = Array.from(existingChips).map(c => c.dataset.chip).join(',');
 
     let chipsHTML = '';
-    const category = categories.find(c => c.slug === currentCategory);
-    
+    const category = (categories || []).find(c => c.slug === currentCategory);
+
     if (category && Array.isArray(subCategories)) {
-        const catId = parseInt(category.id);
         const categorySubs = subCategories.filter(s => {
-            return s && parseInt(s.category_id) === catId && s.active !== false;
+            return s && String(s.category_id) === String(category.id) && s.active !== false;
         });
 
-        console.log('Chips render - Kategori:', currentCategory, 'ID:', catId, 'Alt kategori sayisi:', categorySubs.length);
+        console.log('Chips render - Kategori:', currentCategory, 'ID:', category.id, 'Alt kategori sayisi:', categorySubs.length);
 
-        // YENI: Eger alt kategori yoksa container'i gizle
         if (categorySubs.length === 0) {
             if (chipsWrapper) chipsWrapper.style.display = 'none';
             chipsContainer.innerHTML = '';
             return;
         }
 
+        if (chipsWrapper) chipsWrapper.style.display = '';
+
         categorySubs.forEach(sub => {
             const isActive = currentSubCategory === sub.slug;
-            chipsHTML += `<a href="/${currentCategory}/?kategori=${sub.slug}" class="category-chip ${isActive ? 'active' : ''}" data-chip="${sub.slug}">${sub.name}</a>`;
+            const safeSlug = encodeURIComponent(sub.slug);
+            chipsHTML += `<a href="/${currentCategory}/?kategori=${safeSlug}" class="category-chip ${isActive ? 'active' : ''}" data-chip="${sub.slug}">${sub.name}</a>`;
         });
     } else {
-        // Kategori bulunamadiysa da gizle
         if (chipsWrapper) chipsWrapper.style.display = 'none';
         chipsContainer.innerHTML = '';
         return;
     }
 
-    // Yeni chip'lerin slug'larını al
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = chipsHTML;
     const newSlugs = Array.from(tempDiv.querySelectorAll('.category-chip')).map(c => c.dataset.chip).join(',');
 
-    // Eğer aynıysa sadece active state güncelle
     if (existingSlugs === newSlugs && existingChips.length > 0) {
         updateChipsActiveState();
         return;
     }
 
-    // Değiştiyse opacity ile smooth geçiş
     chipsContainer.style.opacity = '0';
     setTimeout(() => {
         chipsContainer.innerHTML = chipsHTML;
