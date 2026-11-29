@@ -211,28 +211,6 @@ if (window.__productPageInitialized) {
         }
     }
 
-    function syncDesktopGalleryIndexes(startIndex = 0) {
-        const cols = document.querySelectorAll('#desktop-gallery .main-image-column');
-        if (!cols.length || !currentImages.length) return;
-
-        cols.forEach((col, slotIdx) => {
-            const imgIdx = (startIndex + slotIdx) % currentImages.length;
-            const img = col.querySelector('img.main-image');
-            col.setAttribute('data-index', imgIdx);
-
-            if (img) {
-                img.src = currentImages[imgIdx];
-                img.alt = `${currentProduct?.name || 'Produkt'} - ${selectedColor || ''} - ${imgIdx + 1}`;
-                img.setAttribute('data-lightbox-index', imgIdx);
-                img.onclick = () => openLightbox(imgIdx);
-            }
-        });
-
-        document.querySelectorAll('#gallery-thumbnail-list .thumbnail-item').forEach((thumb, i) => {
-            thumb.classList.toggle('selected', i === startIndex);
-        });
-    }
-
     function renderColorSwatches(variants, initialVariant = null) {
         const container = document.getElementById('color-selector');
         const swatchesContainer = document.getElementById('color-swatches');
@@ -384,12 +362,12 @@ if (window.__productPageInitialized) {
     }
 
     function formatAccordionText(text) {
-    if (!text) return '<p>Ingen beskrivning tillgänglig.</p>';
+        if (!text) return '<p>Ingen beskrivning tillgänglig.</p>';
 
-    const trimmed = String(text).trim();
-    if (/<(p|div|h[1-6]|ul|ol|li|strong|b|em|i|a|br|table|section|article)\b/i.test(trimmed)) {
-        return trimmed;
-    }
+        const trimmed = String(text).trim();
+        if (/<(p|div|h[1-6]|ul|ol|li|strong|b|em|i|a|br|table|section|article)\b/i.test(trimmed)) {
+            return trimmed;
+        }
 
         const blocks = text.split(/\n\s*\n/).filter(b => b.trim());
 
@@ -1763,9 +1741,40 @@ if (window.__productPageInitialized) {
         return productImages || [];
     }
 
+    function resolveProductShippingClass(product = {}) {
+        if (
+            product.shipping_class === 'furniture_lg' ||
+            product.shipping_class === 'oversized' ||
+            product.shipping_class === 'furniture_md' ||
+            product.shipping_class === 'standard_99' ||
+            product.shipping_class === 'free_shipping'
+        ) {
+            return product.shipping_class;
+        }
+
+        const lengthCm = parseFloat(product.pkg_length ?? product.length_cm) || 0;
+        const widthCm = parseFloat(product.pkg_width ?? product.width_cm) || 0;
+        const heightCm = parseFloat(product.pkg_height ?? product.height_cm) || 0;
+        const weightKg = parseFloat(product.weight) || 0;
+        const maxSide = Math.max(lengthCm, widthCm, heightCm);
+        const volumeCm3 = (lengthCm > 0 && widthCm > 0 && heightCm > 0)
+            ? (lengthCm * widthCm * heightCm)
+            : 0;
+
+        if (maxSide >= 140 || weightKg >= 25 || volumeCm3 >= 220000) {
+            return 'furniture_lg';
+        }
+        if (maxSide >= 55 || weightKg >= 8 || volumeCm3 >= 55000) {
+            return 'furniture_md';
+        }
+        return 'standard_99';
+    }
+
     function setupAddToCart(fields) {
         const btn = document.getElementById('add-to-cart-btn');
         if (!btn) return;
+
+        const productShippingClass = resolveProductShippingClass(currentProduct);
 
         btn.addEventListener('click', (e) => {
             e.preventDefault();
@@ -1774,13 +1783,27 @@ if (window.__productPageInitialized) {
             if (typeof ProductCalculator !== 'undefined' && ProductCalculator.isReady && ProductCalculator.isReady()) {
                 const calcItem = ProductCalculator.getCartItem();
                 if (calcItem) {
+                    const enrichedCalcItem = {
+                        ...calcItem,
+                        shipping_class: calcItem.shipping_class || productShippingClass,
+                        weight: calcItem.weight ?? currentProduct.weight ?? null,
+                        pkg_length: calcItem.pkg_length ?? currentProduct.pkg_length ?? null,
+                        pkg_width: calcItem.pkg_width ?? currentProduct.pkg_width ?? null,
+                        pkg_height: calcItem.pkg_height ?? currentProduct.pkg_height ?? null
+                    };
+
                     let cart = JSON.parse(localStorage.getItem('siteCartItems')) || [];
 
-                    const existing = cart.find(item => item.cartItemId === calcItem.cartItemId);
+                    const existing = cart.find(item => item.cartItemId === enrichedCalcItem.cartItemId);
                     if (existing) {
-                        existing.quantity = (existing.quantity || 1) + calcItem.quantity;
+                        existing.quantity = (existing.quantity || 1) + enrichedCalcItem.quantity;
+                        existing.shipping_class = existing.shipping_class || enrichedCalcItem.shipping_class;
+                        existing.weight = existing.weight ?? enrichedCalcItem.weight;
+                        existing.pkg_length = existing.pkg_length ?? enrichedCalcItem.pkg_length;
+                        existing.pkg_width = existing.pkg_width ?? enrichedCalcItem.pkg_width;
+                        existing.pkg_height = existing.pkg_height ?? enrichedCalcItem.pkg_height;
                     } else {
-                        cart.push(calcItem);
+                        cart.push(enrichedCalcItem);
                     }
 
                     localStorage.setItem('siteCartItems', JSON.stringify(cart));
@@ -1822,6 +1845,11 @@ if (window.__productPageInitialized) {
                 image: activeImgs.length > 0 ? activeImgs[0] : '',
                 variants: variantLabel,
                 color: colorName,
+                shipping_class: productShippingClass,
+                weight: currentProduct.weight ?? null,
+                pkg_length: currentProduct.pkg_length ?? null,
+                pkg_width: currentProduct.pkg_width ?? null,
+                pkg_height: currentProduct.pkg_height ?? null,
                 delivery: fields.Delivery_time || '3-7 arbetsdagar',
                 quantity: 1
             };
@@ -1831,6 +1859,11 @@ if (window.__productPageInitialized) {
 
             if (existing) {
                 existing.quantity = (existing.quantity || 1) + 1;
+                existing.shipping_class = productShippingClass;
+                existing.weight = cartItem.weight;
+                existing.pkg_length = cartItem.pkg_length;
+                existing.pkg_width = cartItem.pkg_width;
+                existing.pkg_height = cartItem.pkg_height;
             } else {
                 cart.push(cartItem);
             }

@@ -1435,7 +1435,6 @@ body.drawer-open {
    FAVORİ / WISHLIST — ÜRÜN SAYFASI
    ========================================== */
 
-/* Buton kutusu: sepete ekle butonunun yanında inline durur */
 .ana-urun-favori-buton {
     position: relative !important;
     top: auto !important;
@@ -1453,54 +1452,54 @@ body.drawer-open {
     padding: 0 !important;
     vertical-align: middle;
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease !important;
-    overflow: visible !important; /* Kalp patlama animasyonu için */
+    overflow: visible !important;
 }
 
+/* Hover: badge rengine yumuşak geçiş */
 .ana-urun-favori-buton:hover {
-    border-color: var(--dk-primary) !important;
-    background-color: var(--dk-white) !important;
-    box-shadow: 0 0 0 1px var(--dk-primary) !important;
+    border-color: var(--dk-accent) !important;
+    background-color: var(--dk-secondary) !important;
+    box-shadow: 0 0 0 1px var(--dk-accent) !important;
+}
+
+/* Aktif (favoride): header'daki .icon-badge ile aynı vurgu */
+.ana-urun-favori-buton.active {
+    border-color: var(--dk-accent-hover) !important;
+    background-color: var(--dk-secondary) !important;
 }
 
 /* ==========================================
-   KALP İKONU — Karttaki ile aynı stil
+   KALP İKONU
    ========================================== */
 
 .ana-urun-favori-buton svg,
 .ana-urun-favori-buton .heart-icon {
     width: 22px;
     height: 22px;
-     color: #111;
-    transition: color 0.2s ease;
+    color: var(--dk-primary);
+    stroke: currentColor;
+    fill: none;
+    transition: color 0.2s ease, fill 0.2s ease, stroke 0.2s ease;
     display: block;
 }
 
-/* Hover & Active — Karttaki ile birebir aynı */
 .ana-urun-favori-buton:hover svg,
-.ana-urun-favori-buton.active svg,
-.ana-urun-favori-buton:hover .heart-icon,
-.ana-urun-favori-buton.active .heart-icon {
-    color: #D30000;
+.ana-urun-favori-buton:hover .heart-icon {
+    color: var(--dk-accent-hover);
+    stroke: var(--dk-accent-hover);
 }
 
-/* Eğer kartta fill/stroke da varsa ürün sayfasında da ekle */
 .ana-urun-favori-buton.active svg,
 .ana-urun-favori-buton.active .heart-icon {
-    fill: #D30000;
-    stroke: #D30000;
+    color: var(--dk-accent);
+    fill: var(--dk-accent);
+    stroke: var(--dk-accent);
 }
 
 /* ==========================================
-   KALP PATLAMA ANİMASYONU — Ürün Sayfası
+   KALP PATLAMA ANİMASYONU
    ========================================== */
 
-.ana-urun-favori-buton {
-    /* Taşan parçacıkların görünmesi için */
-    overflow: visible !important;
-    position: relative;
-}
-
-/* Kalp zıplama */
 .ana-urun-favori-buton.animating svg {
     animation: heartPop 0.35s cubic-bezier(0.17, 0.89, 0.32, 1.49) forwards;
 }
@@ -1512,7 +1511,6 @@ body.drawer-open {
     100% { transform: scale(1); }
 }
 
-/* Konfeti / Baloncuk konteyneri */
 .ana-urun-favori-buton .heart-burst {
     position: absolute;
     top: 50%;
@@ -1527,17 +1525,15 @@ body.drawer-open {
     width: 5px;
     height: 5px;
     border-radius: 50%;
-    background-color: #D30000;
+    background-color: var(--dk-accent);
     opacity: 0;
     transform: translate(-50%, -50%) scale(0);
 }
 
-/* Sadece animating class'ı geldiğinde patlasın */
 .ana-urun-favori-buton.animating .heart-burst .dot {
     animation: burstParticle 0.38s ease-out forwards;
 }
 
-/* 6 farklı yöne dağılım */
 .ana-urun-favori-buton .heart-burst .d1 { --tx: 0px;   --ty: -18px; animation-delay: 0.02s; }
 .ana-urun-favori-buton .heart-burst .d2 { --tx: 16px;  --ty: -8px;  animation-delay: 0.04s; }
 .ana-urun-favori-buton .heart-burst .d3 { --tx: 16px;  --ty: 10px;  animation-delay: 0.02s; }
@@ -1559,9 +1555,6 @@ body.drawer-open {
         transform: translate(calc(-50% + var(--tx) * 1.2), calc(-50% + var(--ty) * 1.2)) scale(0);
     }
 }
-
-
-
 
 
 /* ==========================================

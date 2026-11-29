@@ -35,6 +35,7 @@ const titleMap = {
     'badrumsmattor': 'Badrumsmattor',
     'gardiner': 'Gardiner',
     'soffor': 'Soffor',
+    'tv-bank': 'tv-bank',
     'bord-stolar': 'Bord & Stolar',
     'rea': 'REA',
     'kontakt': 'Kontakt'

@@ -212,8 +212,8 @@ function toggleWishlistItem(productId, name, price, image) {
 
         const icon = btn.querySelector('.heart-icon');
         if (icon) {
-            icon.style.fill = isAdding ? '#D30000' : 'none';
-            icon.style.stroke = isAdding ? '#D30000' : '#111';
+            icon.style.fill = isAdding ? '#b1996c' : 'none';
+            icon.style.stroke = isAdding ? '#b1996c' : 'var(--dk-primary, #1a1a1a)';
         }
     });
 }
@@ -306,7 +306,7 @@ function createProductCard(product, isWishlisted) {
                     data-product-id="${String(product.id)}"
                     aria-label="${escapeHtml(wishlistAriaLabel)}"
                     onclick="event.preventDefault(); event.stopPropagation(); toggleWishlistItem('${String(product.id)}', '${escapeHtml(product.name || '')}', ${price}, '${escapeHtml(product.image || '')}')">
-                <svg class="heart-icon" viewBox="0 0 24 24" fill="${resolvedWishlisted ? '#D30000' : 'none'}" stroke="${resolvedWishlisted ? '#D30000' : '#111'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg class="heart-icon" viewBox="0 0 24 24" fill="${resolvedWishlisted ? '#b1996c' : 'none'}" stroke="${resolvedWishlisted ? '#b1996c' : 'var(--dk-primary, #1a1a1a)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path class="heart-path" d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
                 </svg>
                 <span class="heart-burst">
