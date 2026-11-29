@@ -2174,16 +2174,6 @@ svg[fill="currentColor"] {
     display: block;
 }
 
-
-
-
-
-
-
-
-
-
-
 /* Ürün sayfası galeri rozetleri — resmi aşağı itmeden resmin içine al */
 .desktop-gallery .main-image-column,
 .mobile-gallery-slide {
@@ -2238,3 +2228,245 @@ svg[fill="currentColor"] {
 
 
 
+
+
+
+.shipping-subnote {
+    flex-basis: 100%;
+    font-size: 14px;
+    color: #9b9b9b;
+    margin-top: 2px;
+    line-height: 1.4;
+}
+
+.klarna-banner-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 14px;
+    padding: 11px 16px;
+    border-radius: 10px;
+    border: 1px solid #e7e4dd;
+    background-color: #f5f0eb;
+    box-sizing: border-box;
+}
+
+.klarna-banner-prefix {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1a1a1a;
+    letter-spacing: 0.01em;
+}
+
+.klarna-wordmark-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 12px;
+    border-radius: 6px;
+    background-color: #FFB3C7;
+    color: #0A0B09;
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+}
+
+
+
+
+
+#shipping-note-inline.shipping-subnote {
+    flex-basis: 100%;
+    font-size: 14px;
+    font-weight: 600;
+    color: #5e5e5e;
+    opacity: 1;
+    margin-top: 3px;
+    line-height: 1.4;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* Tooltip çekmecesi düz metin düzeni */
+#drawer-panel #drawer-body {
+    padding: 20px 24px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #2c2c2c;
+}
+
+#drawer-panel #drawer-body p,
+#drawer-panel #drawer-body .accordion-styled-p {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #333333;
+    margin-bottom: 12px;
+}
+
+#drawer-panel #drawer-body p:first-child,
+#drawer-panel #drawer-body .accordion-styled-p:first-child {
+    font-weight: 600;
+    color: #161616;
+}
+
+#drawer-panel #drawer-body .accordion-kv-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    background: #faf9f7;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    font-size: 13.5px;
+}
+
+
+
+
+
+
+
+
+
+
+/* Düz metin akordiyon ve tooltip görünümlerini zenginleştirme */
+.product-accordion-wrapper .product-accordion-content p,
+.product-accordion-wrapper .product-accordion-content .accordion-styled-p {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #2f2f2f;
+    margin-bottom: 12px;
+}
+
+.product-accordion-wrapper .product-accordion-content p:first-child,
+.product-accordion-wrapper .product-accordion-content .accordion-styled-p:first-child {
+    font-weight: 500;
+    color: #181818;
+}
+
+.product-accordion-wrapper .product-accordion-content .accordion-kv-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 8px 0 12px;
+}
+
+.product-accordion-wrapper .product-accordion-content .accordion-kv-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 14px;
+    padding: 8px 12px;
+    background: #faf9f7;
+    border: 1px solid #ece9e2;
+    border-radius: 6px;
+    font-size: 13.5px;
+}
+
+.product-accordion-wrapper .product-accordion-content .accordion-kv-key {
+    font-weight: 600;
+    color: #181818;
+}
+
+.product-accordion-wrapper .product-accordion-content .accordion-kv-val {
+    color: #3d3d3d;
+    text-align: right;
+}
+
+/* Tooltip çekmecesi düz metin düzeni */
+#drawer-panel #drawer-body {
+    padding: 20px 24px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #2c2c2c;
+}
+
+#drawer-panel #drawer-body p,
+#drawer-panel #drawer-body .accordion-styled-p {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #333333;
+    margin-bottom: 12px;
+}
+
+#drawer-panel #drawer-body p:first-child,
+#drawer-panel #drawer-body .accordion-styled-p:first-child {
+    font-weight: 600;
+    color: #161616;
+}
+
+#drawer-panel #drawer-body .accordion-kv-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    background: #faf9f7;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    font-size: 13.5px;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.product-accordion-wrapper #product-specs {
+    padding: 16px 20px 20px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--dk-text, #333);
+}
+
+.product-accordion-wrapper #product-specs h2 {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--dk-primary, #1a1a1a);
+    margin: 14px 0 8px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--dk-border, #ececec);
+}
+
+.product-accordion-wrapper #product-specs h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--dk-primary, #1a1a1a);
+    margin: 12px 0 6px;
+}
+
+.product-accordion-wrapper #product-specs > :first-child {
+    margin-top: 0;
+}
+
+.product-accordion-wrapper #product-specs ul,
+.product-accordion-wrapper #product-specs ol {
+    margin: 6px 0 12px;
+    padding-left: 20px;
+}
+
+.product-accordion-wrapper #product-specs li {
+    margin-bottom: 6px;
+}

@@ -2,7 +2,7 @@ function initDekoristMegaMenu() {
     if (window.__dekoristMegaMenuInitialized) return;
     window.__dekoristMegaMenuInitialized = true;
 
-    const MENU_CONFIG = [
+    const DEFAULT_MENU_CONFIG = [
         { label: 'Mattor', href: '/mattor/', hasMega: true },
         { label: 'Gardiner', href: '/gardiner/', hasMega: true },
         { label: 'Soffor', href: '/soffor/', hasMega: true },
@@ -10,7 +10,7 @@ function initDekoristMegaMenu() {
         { label: 'REA', href: '/rea/', hasMega: true, sale: true }
     ];
 
-    const MEGA_PANELS = {
+    const DEFAULT_MEGA_PANELS = {
         '/mattor/': {
             categorySlug: 'mattor',
             columns: [
@@ -123,6 +123,9 @@ function initDekoristMegaMenu() {
         }
     };
 
+    let MENU_CONFIG = DEFAULT_MENU_CONFIG.map(item => ({ ...item }));
+    let MEGA_PANELS = JSON.parse(JSON.stringify(DEFAULT_MEGA_PANELS));
+
     const desktopList = document.getElementById('desktop-nav-list');
     const mobileList = document.querySelector('.mobile-nav-list');
     const panel = document.getElementById('mega-menu-panel');
@@ -144,6 +147,136 @@ function initDekoristMegaMenu() {
             .replace(/'/g, '&#39;');
     }
 
+    function getSupabaseConfig() {
+        if (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE && CONFIG.SUPABASE.URL && CONFIG.SUPABASE.ANON_KEY) {
+            return { url: CONFIG.SUPABASE.URL, key: CONFIG.SUPABASE.ANON_KEY };
+        }
+        return null;
+    }
+
+    async function fetchDynamicCategoriesAndSubs() {
+        const supa = getSupabaseConfig();
+        if (!supa) return { categories: [], subCategories: [] };
+
+        try {
+            const catUrl = new URL(`${supa.url}/rest/v1/categories`);
+            catUrl.searchParams.append('select', '*');
+            catUrl.searchParams.append('active', 'eq.true');
+            catUrl.searchParams.append('order', 'sort_order.asc');
+
+            const subUrl = new URL(`${supa.url}/rest/v1/sub_categories`);
+            subUrl.searchParams.append('select', '*');
+            subUrl.searchParams.append('active', 'eq.true');
+            subUrl.searchParams.append('order', 'sort_order.asc');
+
+            const [catRes, subRes] = await Promise.all([
+                fetch(catUrl, {
+                    headers: {
+                        apikey: supa.key,
+                        Authorization: `Bearer ${supa.key}`,
+                        'Content-Type': 'application/json'
+                    }
+                }),
+                fetch(subUrl, {
+                    headers: {
+                        apikey: supa.key,
+                        Authorization: `Bearer ${supa.key}`,
+                        'Content-Type': 'application/json'
+                    }
+                })
+            ]);
+
+            const categories = catRes.ok ? await catRes.json() : [];
+            const subCategories = subRes.ok ? await subRes.json() : [];
+
+            return {
+                categories: Array.isArray(categories) ? categories : [],
+                subCategories: Array.isArray(subCategories) ? subCategories : []
+            };
+        } catch (err) {
+            console.warn('[MegaMenu] Dinamik kategoriler çekilemedi, varsayılan menü kullanılıyor:', err);
+            return { categories: [], subCategories: [] };
+        }
+    }
+
+    function buildMenuFromSupabase(categories, subCategories) {
+        const nextPanels = JSON.parse(JSON.stringify(DEFAULT_MEGA_PANELS));
+        const nextMenu = [];
+        const seenHrefs = new Set();
+
+        const sortedCats = [...categories].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+
+        sortedCats.forEach(cat => {
+            if (!cat || !cat.slug || !cat.name) return;
+            const slug = String(cat.slug).trim();
+            const href = `/${slug}/`;
+            seenHrefs.add(href);
+
+            const catSubs = subCategories
+                .filter(sub => sub && String(sub.category_id) === String(cat.id) && sub.slug && sub.name)
+                .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+
+            const uniqueLinksMap = new Map();
+            const addUniqueLink = (linkObj) => {
+                if (!linkObj || !linkObj.href || !linkObj.label) return;
+                const normalizedHref = linkObj.href.replace(/\/+$/, '/') || '/';
+                if (!uniqueLinksMap.has(normalizedHref)) {
+                    uniqueLinksMap.set(normalizedHref, { ...linkObj, href: normalizedHref });
+                }
+            };
+
+            addUniqueLink({ label: `Alla ${cat.name.toLowerCase()}`, href, categorySlug: slug });
+
+            catSubs.forEach(sub => {
+                const subHref = `/${slug}/?kategori=${encodeURIComponent(sub.slug)}`;
+                addUniqueLink({
+                    label: sub.name,
+                    href: subHref,
+                    categorySlug: slug,
+                    subCategorySlug: sub.slug
+                });
+            });
+
+            // Sadece kategoriye özel ek sütunlar varsa (ör. Stilar gibi) onları koru
+            const existingExtraCols = (nextPanels[href]?.columns || []).filter(
+                col => col.title && !['kategorier', 'kategorier & typer', 'bord & stolar', 'soffor', 'gardiner', 'mattor', String(cat.name).toLowerCase()].includes(String(col.title).trim().toLowerCase())
+            );
+
+            const featured = nextPanels[href]?.featured || {
+                title: cat.name,
+                cta: 'Utforska →',
+                image: '/assets/images/cat-orientaliska.webp',
+                href
+            };
+
+            nextPanels[href] = {
+                categorySlug: slug,
+                columns: [
+                    { title: cat.name, links: Array.from(uniqueLinksMap.values()) },
+                    ...existingExtraCols
+                ],
+                featured
+            };
+
+            nextMenu.push({
+                label: cat.name,
+                href,
+                hasMega: true,
+                sale: slug === 'rea'
+            });
+        });
+
+        DEFAULT_MENU_CONFIG.forEach(defItem => {
+            if (!seenHrefs.has(defItem.href)) {
+                nextMenu.push({ ...defItem });
+            }
+        });
+
+        if (nextMenu.length > 0) {
+            MENU_CONFIG = nextMenu;
+            MEGA_PANELS = nextPanels;
+        }
+    }
     function syncActiveMenuLink(targetHref) {
         if (!desktopList) return;
         desktopList.querySelectorAll('a[data-mega-href]').forEach(a => {
@@ -153,125 +286,8 @@ function initDekoristMegaMenu() {
         });
     }
 
-    if (desktopList) {
-        desktopList.innerHTML = MENU_CONFIG.map(item => `
-            <li>
-                <a href="${escapeHtml(item.href)}"
-                   class="${item.sale ? 'nav-sale' : ''} ${item.hasMega ? 'has-mega-menu' : ''}"
-                   data-mega-href="${item.hasMega ? escapeHtml(item.href) : ''}"
-                   ${item.hasMega ? 'aria-expanded="false"' : ''}>
-                    ${escapeHtml(item.label)}
-                </a>
-            </li>
-        `).join('');
-    }
-
-    if (mobileList) {
-        const mobileBody = mobileList.closest('.mobile-menu-body') || mobileList.parentElement;
-        let drillStage = mobileBody ? mobileBody.querySelector('.mobile-drill-stage') : null;
-
-        if (mobileBody && !drillStage) {
-            drillStage = document.createElement('div');
-            drillStage.className = 'mobile-drill-stage';
-            mobileBody.appendChild(drillStage);
-        }
-
-        function resetDrillStage() {
-            mobileList.classList.remove('is-shifted');
-            if (drillStage) {
-                drillStage.classList.remove('is-open');
-                setTimeout(() => {
-                    if (!drillStage.classList.contains('is-open')) {
-                        drillStage.innerHTML = '';
-                    }
-                }, 280);
-            }
-        }
-
-        function showMainLevel() {
-            resetDrillStage();
-        }
-
-        function presentDrillStage() {
-            if (!drillStage) return;
-            mobileList.classList.add('is-shifted');
-            drillStage.classList.remove('is-open');
-            void drillStage.offsetWidth;
-            drillStage.classList.add('is-open');
-        }
-
-        function openSubLevel(mainItem) {
-            if (!drillStage || !mainItem) return;
-            const panelData = MEGA_PANELS[mainItem.href];
-            if (!panelData) return;
-
-            const subLinks = (panelData.columns || []).flatMap(col => col.links || []);
-
-            drillStage.innerHTML = `
-                <div class="mobile-drill-header">
-                    <button type="button" class="mobile-drill-back" data-action="back-to-main">
-                        ← Tillbaka
-                    </button>
-                </div>
-                <div class="mobile-drill-title">${escapeHtml(mainItem.label)}</div>
-                <ul class="mobile-drill-list">
-                    ${subLinks.map(l => `
-                        <li class="mobile-drill-row">
-                            <a href="${escapeHtml(l.href)}" class="mobile-drill-link">${escapeHtml(l.label)}</a>
-                        </li>
-                    `).join('')}
-                </ul>
-            `;
-
-            presentDrillStage();
-
-            drillStage.querySelector('[data-action="back-to-main"]')?.addEventListener('click', showMainLevel);
-        }
-
-        mobileList.innerHTML = MENU_CONFIG.map((item, idx) => {
-            const panelData = MEGA_PANELS[item.href];
-            const hasSubItems = Boolean(item.hasMega && panelData && Array.isArray(panelData.columns) && panelData.columns.length > 0);
-
-            if (!hasSubItems) {
-                return `
-                    <li class="mobile-drill-row">
-                        <a href="${escapeHtml(item.href)}" class="mobile-drill-link ${item.sale ? 'mobile-sale' : ''}">${escapeHtml(item.label)}</a>
-                    </li>
-                `;
-            }
-
-            return `
-                <li class="mobile-drill-row">
-                    <a href="${escapeHtml(item.href)}" class="mobile-drill-link ${item.sale ? 'mobile-sale' : ''}">${escapeHtml(item.label)}</a>
-                    <button type="button"
-                            class="mobile-drill-next"
-                            data-main-idx="${idx}"
-                            aria-label="${escapeHtml(item.label)}">
-                        ›
-                    </button>
-                </li>
-            `;
-        }).join('');
-
-        mobileList.querySelectorAll('.mobile-drill-next').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const idx = parseInt(btn.getAttribute('data-main-idx') || '-1', 10);
-                const mainItem = MENU_CONFIG[idx];
-                if (mainItem) openSubLevel(mainItem);
-            });
-        });
-
-        const closeBtn = document.getElementById('close-mobile-menu');
-        const overlay = document.getElementById('mobile-menu-overlay');
-        closeBtn?.addEventListener('click', showMainLevel);
-        overlay?.addEventListener('click', showMainLevel);
-    }
-
-    if (!panel || !desktopList) return;
-
     function closePanel() {
+        if (!panel) return;
         panel.classList.remove('open');
         panel.setAttribute('aria-hidden', 'true');
         activeHref = null;
@@ -279,6 +295,7 @@ function initDekoristMegaMenu() {
     }
 
     function openPanel(href) {
+        if (!panel) return;
         const data = MEGA_PANELS[href];
         if (!data) {
             closePanel();
@@ -338,30 +355,162 @@ function initDekoristMegaMenu() {
         }, CLOSE_DELAY_MS);
     }
 
-    desktopList.querySelectorAll('a[data-mega-href]').forEach(link => {
-        const href = link.getAttribute('data-mega-href');
-        if (!href) return;
+    let mobileDrillBound = false;
+    let resetMobileDrillFn = null;
 
-        link.addEventListener('mouseenter', () => {
-            if (window.innerWidth > 1024) scheduleOpenPanel(href);
-        });
+    function renderNavigation() {
+        if (desktopList) {
+            desktopList.innerHTML = MENU_CONFIG.map(item => `
+                <li>
+                    <a href="${escapeHtml(item.href)}"
+                       class="${item.sale ? 'nav-sale' : ''} ${item.hasMega ? 'has-mega-menu' : ''}"
+                       data-mega-href="${item.hasMega ? escapeHtml(item.href) : ''}"
+                       ${item.hasMega ? 'aria-expanded="false"' : ''}>
+                        ${escapeHtml(item.label)}
+                    </a>
+                </li>
+            `).join('');
 
-        link.addEventListener('mouseleave', () => {
-            clearTimeout(openTimer);
-        });
+            desktopList.querySelectorAll('a[data-mega-href]').forEach(link => {
+                const href = link.getAttribute('data-mega-href');
+                if (!href) return;
 
-        link.addEventListener('click', (e) => {
-            if (window.innerWidth > 1024) {
-                e.preventDefault();
-                clearTimeout(openTimer);
-                clearTimeout(closeTimer);
-                if (activeHref === href && panel.classList.contains('open')) {
-                    closePanel();
-                } else {
-                    openPanel(href);
+                link.addEventListener('mouseenter', () => {
+                    if (window.innerWidth > 1024) scheduleOpenPanel(href);
+                });
+
+                link.addEventListener('mouseleave', () => {
+                    clearTimeout(openTimer);
+                });
+
+                link.addEventListener('click', (e) => {
+                    if (window.innerWidth > 1024) {
+                        e.preventDefault();
+                        clearTimeout(openTimer);
+                        clearTimeout(closeTimer);
+                        if (activeHref === href && panel?.classList.contains('open')) {
+                            closePanel();
+                        } else {
+                            openPanel(href);
+                        }
+                    }
+                });
+            });
+        }
+
+        if (mobileList) {
+            const mobileBody = mobileList.closest('.mobile-menu-body') || mobileList.parentElement;
+            let drillStage = mobileBody ? mobileBody.querySelector('.mobile-drill-stage') : null;
+
+            if (mobileBody && !drillStage) {
+                drillStage = document.createElement('div');
+                drillStage.className = 'mobile-drill-stage';
+                mobileBody.appendChild(drillStage);
+            }
+
+            function resetDrillStage() {
+                mobileList.classList.remove('is-shifted');
+                if (drillStage) {
+                    drillStage.classList.remove('is-open');
+                    setTimeout(() => {
+                        if (!drillStage.classList.contains('is-open')) {
+                            drillStage.innerHTML = '';
+                        }
+                    }, 280);
                 }
             }
-        });
+
+            resetMobileDrillFn = resetDrillStage;
+
+            function presentDrillStage() {
+                if (!drillStage) return;
+                mobileList.classList.add('is-shifted');
+                drillStage.classList.remove('is-open');
+                void drillStage.offsetWidth;
+                drillStage.classList.add('is-open');
+            }
+
+            function openSubLevel(mainItem) {
+                if (!drillStage || !mainItem) return;
+                const panelData = MEGA_PANELS[mainItem.href];
+                if (!panelData) return;
+
+                const subLinks = (panelData.columns || []).flatMap(col => col.links || []);
+
+                drillStage.innerHTML = `
+                    <div class="mobile-drill-header">
+                        <button type="button" class="mobile-drill-back" data-action="back-to-main">
+                            ← Tillbaka
+                        </button>
+                    </div>
+                    <div class="mobile-drill-title">${escapeHtml(mainItem.label)}</div>
+                    <ul class="mobile-drill-list">
+                        ${subLinks.map(l => `
+                            <li class="mobile-drill-row">
+                                <a href="${escapeHtml(l.href)}" class="mobile-drill-link">${escapeHtml(l.label)}</a>
+                            </li>
+                        `).join('')}
+                    </ul>
+                `;
+
+                presentDrillStage();
+                drillStage.querySelector('[data-action="back-to-main"]')?.addEventListener('click', resetDrillStage);
+            }
+
+            mobileList.innerHTML = MENU_CONFIG.map((item, idx) => {
+                const panelData = MEGA_PANELS[item.href];
+                const hasSubItems = Boolean(item.hasMega && panelData && Array.isArray(panelData.columns) && panelData.columns.length > 0);
+
+                if (!hasSubItems) {
+                    return `
+                        <li class="mobile-drill-row">
+                            <a href="${escapeHtml(item.href)}" class="mobile-drill-link ${item.sale ? 'mobile-sale' : ''}">${escapeHtml(item.label)}</a>
+                        </li>
+                    `;
+                }
+
+                return `
+                    <li class="mobile-drill-row">
+                        <a href="${escapeHtml(item.href)}" class="mobile-drill-link ${item.sale ? 'mobile-sale' : ''}">${escapeHtml(item.label)}</a>
+                        <button type="button"
+                                class="mobile-drill-next"
+                                data-main-idx="${idx}"
+                                aria-label="${escapeHtml(item.label)}">
+                            ›
+                        </button>
+                    </li>
+                `;
+            }).join('');
+
+            mobileList.querySelectorAll('.mobile-drill-next').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const idx = parseInt(btn.getAttribute('data-main-idx') || '-1', 10);
+                    const mainItem = MENU_CONFIG[idx];
+                    if (mainItem) openSubLevel(mainItem);
+                });
+            });
+
+            if (!mobileDrillBound) {
+                mobileDrillBound = true;
+                const closeBtn = document.getElementById('close-mobile-menu');
+                const overlay = document.getElementById('mobile-menu-overlay');
+                closeBtn?.addEventListener('click', () => resetMobileDrillFn && resetMobileDrillFn());
+                overlay?.addEventListener('click', () => resetMobileDrillFn && resetMobileDrillFn());
+            }
+        }
+    }
+
+    // İlk render (varsayılan veriyle hızlı açılış)
+    renderNavigation();
+
+    // Supabase'den güncel kategori ve alt kategorileri çekip menüyü güncelle
+    fetchDynamicCategoriesAndSubs().then(({ categories, subCategories }) => {
+        if (categories.length > 0 || subCategories.length > 0) {
+            buildMenuFromSupabase(categories, subCategories);
+            renderNavigation();
+        }
     });
 
     if (header) {
@@ -375,7 +524,7 @@ function initDekoristMegaMenu() {
 
     window.addEventListener('scroll', () => {
         clearTimeout(openTimer);
-        if (panel.classList.contains('open')) closePanel();
+        if (panel?.classList.contains('open')) closePanel();
     }, { passive: true });
 
     document.addEventListener('click', (e) => {

@@ -236,11 +236,12 @@ if (window.location.hash && window.location.hash.includes('/produkt/')) {
     </div>
 </div>
 
-                    <!-- FİYAT + GOOGLE TRUST SATIRI -->
+                   <!-- FİYAT + GOOGLE TRUST SATIRI -->
                     <div class="product-price-trust-row">
                         <div class="product-price-display">
                             <span class="current-price" id="product-price">---</span>
                             <span class="tax-info-static">(Inkl. moms)</span>
+                            <span class="shipping-subnote" id="shipping-note-inline">Frakt beräknas i kassan</span>
                         </div>
 
                         <!-- GOOGLE TRUST -->
@@ -313,20 +314,11 @@ if (window.location.hash && window.location.hash.includes('/produkt/')) {
                         <span id="delivery-time-text"></span>
                     </div>
 
-                    <div class="product-trust-badges">
-                        <div class="badge-item">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-                            <span><strong>Snabb leverans</strong> & fri frakt</span>
-                        </div>
-                        <div class="badge-item">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-                            <span>Enkel retur – <strong>30 dagars öppet köp</strong></span>
-                        </div>
-                        <div class="badge-item">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 22V2"/></svg>
-                            <span>Säkra betalningar med <strong>Klarna</strong></span>
-                        </div>
-                    </div>
+                    <div class="klarna-banner-box" aria-label="Betala med Klarna">
+                     <span class="klarna-banner-prefix">Betala tryggt med</span>
+                    <span class="klarna-wordmark-badge">Klarna</span>
+                   </div>
+                   
 
                     <!-- 3 AKORDİYON -->
 <div class="product-accordion-wrapper">

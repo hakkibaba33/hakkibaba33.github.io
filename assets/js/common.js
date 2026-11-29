@@ -982,61 +982,76 @@ function initEventListeners() {
 // BREADCRUMB
 // ==========================================
 
-function initBreadcrumb() {
+async function resolveCategoryBreadcrumbName(path) {
+    const titleEl = document.getElementById('category-main-title');
+    if (titleEl && titleEl.textContent.trim() && titleEl.textContent.trim() !== '---') {
+        return titleEl.textContent.trim();
+    }
+
+    const cleanParts = path.split('/').filter(Boolean);
+    const slug = cleanParts.length > 0 ? cleanParts[cleanParts.length - 1].toLowerCase() : '';
+
+    if (slug && typeof CONFIG !== 'undefined' && CONFIG.SUPABASE && CONFIG.SUPABASE.URL && CONFIG.SUPABASE.ANON_KEY) {
+        try {
+            const url = new URL(`${CONFIG.SUPABASE.URL}/rest/v1/categories`);
+            url.searchParams.append('select', 'name,slug');
+            url.searchParams.append('slug', `eq.${slug}`);
+            url.searchParams.append('active', 'eq.true');
+
+            const res = await fetch(url, {
+                headers: {
+                    apikey: CONFIG.SUPABASE.ANON_KEY,
+                    Authorization: `Bearer ${CONFIG.SUPABASE.ANON_KEY}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (res.ok) {
+                const rows = await res.json();
+                if (Array.isArray(rows) && rows.length > 0 && rows[0].name) {
+                    return rows[0].name;
+                }
+            }
+        } catch (err) {
+            console.warn('[Breadcrumb] Kategori adı çekilemedi:', err);
+        }
+    }
+
+    if (!slug) return 'Produkter';
+    return slug
+        .replace(/-/g, ' ')
+        .replace(/\b\w/g, l => l.toUpperCase());
+}
+
+async function initBreadcrumb() {
     if (window.innerWidth <= 768) return;
 
     const nav = document.getElementById('breadcrumb-nav');
-    if (!nav) {
-        
-        return;
-    }
+    if (!nav) return;
 
-    if (nav.innerHTML.trim() !== '' && nav.querySelector('ol')) {
-        
-        return;
+    if (nav.innerHTML.trim() !== '' && nav.querySelector('ol') && !window.location.pathname.startsWith('/produkt/')) {
+        const activeItem = nav.querySelector('ol li.active');
+        if (activeItem && activeItem.textContent.trim() && activeItem.textContent.trim() !== 'Produkter') {
+            return;
+        }
     }
 
     const path = window.location.pathname;
     const crumbs = [{ name: 'Hem', url: '/' }];
 
     const isCategoryPage = document.getElementById('category-main-title') !== null ||
-                           path === '/mattor/' ||
-                           path === '/metervara/' ||
-                           path === '/gangmattor/' ||
-                           path === '/badrumsmattor/' ||
-                           path === '/gardiner/' ||
-                           path === '/rea/' ||
-                           path.includes('kategori');
+                           path.includes('kategori') ||
+                           (!path.startsWith('/produkt/') &&
+                            !path.includes('wishlist') &&
+                            !path.includes('favoriter') &&
+                            path !== '/' &&
+                            path !== '/index.html');
 
     if (isCategoryPage) {
-        let catName = 'Produkter';
-        let catUrl = path;
-
-        if (path === '/mattor/') catName = 'Mattor';
-        else if (path === '/metervara/') catName = 'Metervara';
-        else if (path === '/gangmattor/') catName = 'Gangmattor';
-        else if (path === '/badrumsmattor/') catName = 'Badrumsmattor';
-        else if (path === '/gardiner/') catName = 'Gardiner';
-        else if (path === '/rea/') catName = 'REA';
-        else if (document.getElementById('category-main-title')) {
-            catName = document.getElementById('category-main-title').textContent.trim();
-        } else {
-            const pathParts = path.split('/').filter(p => p);
-            if (pathParts.length > 0) {
-                catName = pathParts[pathParts.length - 1]
-                    .replace(/-/g, ' ')
-                    .replace(/\b\w/g, l => l.toUpperCase());
-            }
-        }
-
+        const catName = await resolveCategoryBreadcrumbName(path);
         crumbs.push({ name: catName, url: '#' });
     } else if (path.startsWith('/produkt/')) {
-        crumbs.push({ name: 'Alla Mattor', url: '/mattor/' });
-        const productName = document.getElementById('product-main-name-desktop')?.textContent?.trim();
-        crumbs.push({
-            name: (productName && productName !== '---') ? productName : 'Produkt',
-            url: '#'
-        });
+        return;
     } else if (path.includes('wishlist') || path.includes('favoriter')) {
         crumbs.push({ name: 'Mina Favoriter', url: '#' });
     }
@@ -1051,7 +1066,6 @@ function initBreadcrumb() {
     html += '</ol>';
 
     nav.innerHTML = html;
-    
 }
 
 // ==========================================
@@ -1086,7 +1100,7 @@ window.addEventListener('load', () => {
         initSearch();
     }
     const nav = document.getElementById('breadcrumb-nav');
-    if (nav && nav.innerHTML.trim() === '') {
+    if (nav) {
         initBreadcrumb();
     }
 });

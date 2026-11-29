@@ -1,8 +1,9 @@
 // ==========================================
-// PRODUCT.UI.JS - SUPABASE UYUMLU (v5.2 - VARIANT COLOR GALLERY FIX)
+// PRODUCT.UI.JS - SUPABASE UYUMLU (v5.3 - BREADCRUMB + VARIANT COLOR GALLERY FIX)
 // FIX: Renk secildiginde sadece o renge ait gorseller gosterilir
 // FIX: Acilistaki renk/varyasyon secim cakismasi giderildi
 // FIX: Renk degisince ayni boyut varsa korunur
+// FIX: Breadcrumb dinamik kategori ve urun adi ile guncellenir + ezilmeye karsi korunur
 // ==========================================
 
 if (window.__productPageInitialized) {
@@ -92,6 +93,44 @@ if (window.__productPageInitialized) {
         'transparent': 'rgba(200,200,200,0.3)',
     };
 
+    const CATEGORY_TITLE_MAP = {
+        'mattor': 'Mattor',
+        'metervara': 'Metervara',
+        'gangmattor': 'Gångmattor',
+        'badrumsmattor': 'Badrumsmattor',
+        'gardiner': 'Gardiner',
+        'soffor': 'Soffor',
+        'bord-stolar': 'Bord & Stolar',
+        'rea': 'REA'
+    };
+
+    function parseProductCategories(rawCategories) {
+        if (!rawCategories) return [];
+        if (Array.isArray(rawCategories)) {
+            return rawCategories.map(c => String(c).trim()).filter(Boolean);
+        }
+        if (typeof rawCategories === 'string') {
+            const trimmed = rawCategories.trim();
+            if (!trimmed) return [];
+            if (trimmed.startsWith('[')) {
+                try {
+                    const parsed = JSON.parse(trimmed);
+                    if (Array.isArray(parsed)) {
+                        return parsed.map(c => String(c).trim()).filter(Boolean);
+                    }
+                } catch (e) {
+                    // JSON degilse metin olarak devam et
+                }
+            }
+            return trimmed
+                .replace(/^\{|\}$/g, '')
+                .split(',')
+                .map(c => c.replace(/^"+|"+$/g, '').trim())
+                .filter(Boolean);
+        }
+        return [];
+    }
+
     function getColorStyle(colorName) {
         if (!colorName) return '#ccc';
         const normalized = colorName.toLowerCase().trim();
@@ -145,7 +184,6 @@ if (window.__productPageInitialized) {
 
     function applyColorGallery(colorVariants, shouldResetIndex = true) {
         const colorImgs = getColorGalleryImages(colorVariants);
-        // Sadece o renge ait gorseller varsa onlari kullan; yoksa genel urun gorsellerine dus
         const finalGallery = colorImgs.length > 0 ? colorImgs : [...(productImages || [])];
         if (!finalGallery.length) return;
 
@@ -345,8 +383,13 @@ if (window.__productPageInitialized) {
         return div.innerHTML;
     }
 
-   function formatAccordionText(text) {
-        if (!text) return '<p>Ingen beskrivning tillgänglig.</p>';
+    function formatAccordionText(text) {
+    if (!text) return '<p>Ingen beskrivning tillgänglig.</p>';
+
+    const trimmed = String(text).trim();
+    if (/<(p|div|h[1-6]|ul|ol|li|strong|b|em|i|a|br|table|section|article)\b/i.test(trimmed)) {
+        return trimmed;
+    }
 
         const blocks = text.split(/\n\s*\n/).filter(b => b.trim());
 
@@ -381,6 +424,66 @@ if (window.__productPageInitialized) {
             const withBreaks = block.replace(/\n/g, '<br>');
             return `<p class="accordion-styled-p">${withBreaks}</p>`;
         }).join('');
+    }
+
+    async function updateProductBreadcrumb(product) {
+        const nav = document.getElementById('breadcrumb-nav') || document.querySelector('.breadcrumb-nav');
+        if (!nav || !product) return;
+
+        const cats = parseProductCategories(product.categories);
+        const primarySlug = cats[0] || (product.sub_category ? String(product.sub_category).trim() : '');
+        if (!primarySlug) return;
+
+        let categoryLabel = CATEGORY_TITLE_MAP[primarySlug] || primarySlug;
+
+        if (SUPABASE_URL && SUPABASE_KEY) {
+            try {
+                const matchedCats = await supabaseGet('categories', {
+                    select: 'name,slug',
+                    slug: 'eq.' + primarySlug
+                });
+                if (Array.isArray(matchedCats) && matchedCats.length > 0 && matchedCats[0].name) {
+                    categoryLabel = matchedCats[0].name;
+                }
+            } catch (e) {
+                console.warn('[Breadcrumb] Kategori adi cekilemedi, fallback kullaniliyor:', e);
+            }
+        }
+
+        const categoryHref = `/${primarySlug}/`;
+        const productName = product.name || 'Produkt';
+
+        const renderNavHtml = () => {
+            nav.innerHTML = `
+                <ol class="breadcrumb-list">
+                    <li><a href="/">Hem</a></li>
+                    <li><a href="${escapeHtml(categoryHref)}" id="breadcrumb-category">${escapeHtml(categoryLabel)}</a></li>
+                    <li class="active" id="breadcrumb-product-name">${escapeHtml(productName)}</li>
+                </ol>
+            `;
+        };
+
+        renderNavHtml();
+
+        if (!nav.__breadcrumbObserverAttached) {
+            nav.__breadcrumbObserverAttached = true;
+            const observer = new MutationObserver(() => {
+                const catLink = nav.querySelector('#breadcrumb-category');
+                const prodEl = nav.querySelector('#breadcrumb-product-name');
+                if (
+                    !catLink ||
+                    catLink.textContent.trim() !== categoryLabel ||
+                    catLink.getAttribute('href') !== categoryHref ||
+                    !prodEl ||
+                    prodEl.textContent.trim() !== productName
+                ) {
+                    observer.disconnect();
+                    renderNavHtml();
+                    observer.observe(nav, { childList: true, subtree: true, characterData: true });
+                }
+            });
+            observer.observe(nav, { childList: true, subtree: true, characterData: true });
+        }
     }
 
     async function initProductPage() {
@@ -451,51 +554,9 @@ if (window.__productPageInitialized) {
             };
 
             setText('page-title-product-name', f.Name);
+            await updateProductBreadcrumb(p);
             setText('breadcrumb-product-name', f.Name);
             setText('product-main-name-desktop', f.Name);
-
-           const CATEGORY_TITLE_MAP = {
-    'mattor': 'Mattor',
-    'metervara': 'Metervara',
-    'gangmattor': 'Gångmattor',
-    'badrumsmattor': 'Badrumsmattor',
-    'gardiner': 'Gardiner',
-    'soffor': 'Soffor',
-    'bord-stolar': 'Bord & Stolar',
-    'rea': 'REA'
-};
-
-function updateProductBreadcrumb(product) {
-    if (!product) return;
-
-    let cats = product.categories;
-    if (typeof cats === 'string') {
-        try {
-            cats = JSON.parse(cats);
-        } catch (e) {
-            cats = cats ? [cats] : [];
-        }
-    }
-
-    const primarySlug = Array.isArray(cats) && cats.length > 0 ? String(cats[0]).trim() : '';
-    if (!primarySlug) return;
-
-    const categoryLabel = CATEGORY_TITLE_MAP[primarySlug] || primarySlug;
-    const categoryHref = `/${primarySlug}/`;
-
-    // Varsa #breadcrumb-category veya breadcrumb içindeki ilk kategori linkini güncelle
-    const catEl = document.getElementById('breadcrumb-category')
-        || document.querySelector('.breadcrumb-nav a[href*="/mattor"], .breadcrumb-nav a[data-breadcrumb-category]');
-
-    if (catEl) {
-        catEl.textContent = categoryLabel;
-        if (catEl.tagName === 'A') {
-            catEl.setAttribute('href', categoryHref);
-        }
-    }
-}
-
-            
 
             const sizeDisplayEl = document.getElementById('selected-size-display-desktop');
             const sizeValueEl = document.getElementById('selected-size-value');
@@ -509,11 +570,11 @@ function updateProductBreadcrumb(product) {
             setHTML('product-specs', f.Product_info ? formatAccordionText(f.Product_info) : '<div class="specs-content-placeholder"><p>Material, skötselråd och övrig produktinformation visas här.</p></div>');
 
             setHTML(
-        'product-delivery',
-        f.Delivery_return
-            ? formatAccordionText(f.Delivery_return)
-            : '<div class="delivery-content-placeholder"><p>Leverans- och returvillkor visas här.</p></div>'
-    );
+                'product-delivery',
+                f.Delivery_return
+                    ? formatAccordionText(f.Delivery_return)
+                    : '<div class="delivery-content-placeholder"><p>Leverans- och returvillkor visas här.</p></div>'
+            );
 
             if (typeof setupSizeDrawer === 'function') setupSizeDrawer(f.Size_tooltip, f.Variants);
 
@@ -543,14 +604,14 @@ function updateProductBreadcrumb(product) {
             if (!isMobile && typeof setupLightbox === 'function') setupLightbox();
 
             const isSimpleProduct = currentProduct.product_type === 'simple';
-const isVariableProduct = currentProduct.product_type === 'variable';
+            const isVariableProduct = currentProduct.product_type === 'variable';
 
-const isM2Product = !isSimpleProduct && !isVariableProduct && (
-    currentProduct.product_type === 'm2_calculator' || currentProduct.m2_calculator_active === true
-);
-const isGardinProduct = !isSimpleProduct && !isVariableProduct && (
-    currentProduct.gardin_calculator_active === true
-);
+            const isM2Product = !isSimpleProduct && !isVariableProduct && (
+                currentProduct.product_type === 'm2_calculator' || currentProduct.m2_calculator_active === true
+            );
+            const isGardinProduct = !isSimpleProduct && !isVariableProduct && (
+                currentProduct.gardin_calculator_active === true
+            );
 
             if (currentVariants.length === 0) {
                 const priceEl = document.getElementById('product-price');
@@ -605,7 +666,7 @@ const isGardinProduct = !isSimpleProduct && !isVariableProduct && (
                 }
             }
 
-          if (isM2Product || isGardinProduct) {
+            if (isM2Product || isGardinProduct) {
                 const variantAccordion = document.getElementById('variant-accordion-wrapper');
                 const colorSelector = document.getElementById('color-selector');
 
@@ -682,21 +743,9 @@ const isGardinProduct = !isSimpleProduct && !isVariableProduct && (
 
         try {
             let firstCategory = 'mattor';
-            const cats = currentProduct.categories;
-
-            if (cats) {
-                if (Array.isArray(cats) && cats.length > 0) {
-                    firstCategory = cats[0];
-                } else if (typeof cats === 'string') {
-                    try {
-                        const parsed = JSON.parse(cats);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            firstCategory = parsed[0];
-                        }
-                    } catch (e) {
-                        firstCategory = cats;
-                    }
-                }
+            const cats = parseProductCategories(currentProduct.categories);
+            if (cats.length > 0) {
+                firstCategory = cats[0];
             }
 
             let relatedProducts = await supabaseGet('products', {
@@ -938,8 +987,11 @@ const isGardinProduct = !isSimpleProduct && !isVariableProduct && (
 
         if (!drawerBody || !toggle || !overlay || !panel) return;
 
-        if (sizeTooltipHtml && sizeTooltipHtml.trim()) {
-            drawerBody.innerHTML = sizeTooltipHtml;
+        const cleanTooltip = (sizeTooltipHtml || '').trim();
+
+        if (cleanTooltip) {
+            const hasHtmlTags = /<[a-z][\s\S]*>/i.test(cleanTooltip);
+            drawerBody.innerHTML = hasHtmlTags ? cleanTooltip : formatAccordionText(cleanTooltip);
         } else if (variants && variants.length > 0) {
             let html = '<table class="size-table">';
             html += '<thead><tr><th>Storlek</th><th>Pris</th></tr></thead><tbody>';
@@ -1039,110 +1091,104 @@ const isGardinProduct = !isSimpleProduct && !isVariableProduct && (
         }
     }
 
-    
-
     function getDesktopGalleryLayoutHtml(startIndex = 0) {
-    const uniqueImages = [...new Set((currentImages || []).filter(Boolean))];
-    if (!uniqueImages.length) return '';
+        const uniqueImages = [...new Set((currentImages || []).filter(Boolean))];
+        if (!uniqueImages.length) return '';
 
-    const activeIdx = Math.max(0, Math.min(startIndex, uniqueImages.length - 1));
-    const cornerBadgeHTML = currentProduct?.card_badge
-        ? `<span class="card-corner-badge">${escapeHtml(currentProduct.card_badge)}</span>`
-        : '';
-    const secondaryBadgeHTML = currentProduct?.card_badge_secondary
-        ? `<span class="card-corner-badge-secondary">${escapeHtml(currentProduct.card_badge_secondary)}</span>`
-        : '';
+        const activeIdx = Math.max(0, Math.min(startIndex, uniqueImages.length - 1));
+        const cornerBadgeHTML = currentProduct?.card_badge
+            ? `<span class="card-corner-badge">${escapeHtml(currentProduct.card_badge)}</span>`
+            : '';
+        const secondaryBadgeHTML = currentProduct?.card_badge_secondary
+            ? `<span class="card-corner-badge-secondary">${escapeHtml(currentProduct.card_badge_secondary)}</span>`
+            : '';
 
-    const mainLeft = uniqueImages[0] || '';
-    const mainRight = uniqueImages[1] || '';
+        const mainLeft = uniqueImages[0] || '';
+        const mainRight = uniqueImages[1] || '';
 
-    const leftSubs = uniqueImages.slice(2, 4).map((src, idx) => ({ src, index: idx + 2 }));
-    const rightSubs = uniqueImages.slice(4, 6).map((src, idx) => ({ src, index: idx + 4 }));
-    const extraSubs = uniqueImages.slice(6).map((src, idx) => ({ src, index: idx + 6 }));
+        const leftSubs = uniqueImages.slice(2, 4).map((src, idx) => ({ src, index: idx + 2 }));
+        const rightSubs = uniqueImages.slice(4, 6).map((src, idx) => ({ src, index: idx + 4 }));
+        const extraSubs = uniqueImages.slice(6).map((src, idx) => ({ src, index: idx + 6 }));
 
-    function renderSubSlot(item) {
+        function renderSubSlot(item) {
+            return `
+                <div class="gallery-sub-item ${item.index === activeIdx ? 'selected' : ''}"
+                     data-index="${item.index}"
+                     onclick="selectMainImage(${item.index})">
+                    <img src="${item.src}"
+                         alt="${escapeHtml(currentProduct?.name || 'Produkt')} - ${item.index + 1}"
+                         loading="lazy">
+                </div>
+            `;
+        }
+
+        const leftSubHtml = leftSubs.length
+            ? `<div class="gallery-sub-grid">${leftSubs.map(renderSubSlot).join('')}</div>`
+            : '';
+
+        const rightSubHtml = rightSubs.length
+            ? `<div class="gallery-sub-grid">${rightSubs.map(renderSubSlot).join('')}</div>`
+            : '';
+
+        const extraRowsHtml = extraSubs.length
+            ? `<div class="gallery-extra-grid">${extraSubs.map(renderSubSlot).join('')}</div>`
+            : '';
+
         return `
-            <div class="gallery-sub-item ${item.index === activeIdx ? 'selected' : ''}"
-                 data-index="${item.index}"
-                 onclick="selectMainImage(${item.index})">
-                <img src="${item.src}"
-                     alt="${escapeHtml(currentProduct?.name || 'Produkt')} - ${item.index + 1}"
-                     loading="lazy">
+            <div class="desktop-gallery-columns">
+                <div class="gallery-col-pair">
+                    <div class="main-image-column ${activeIdx === 0 ? 'selected' : ''}" data-index="0">
+                          ${cornerBadgeHTML}
+                          ${secondaryBadgeHTML}
+                          <img src="${mainLeft}"
+                          alt="${escapeHtml(currentProduct?.name || 'Produkt')} - 1"
+                          class="main-image"
+                          data-lightbox-index="0"
+                          onclick="openLightbox(0)">
+                    </div>
+                    ${leftSubHtml}
+                </div>
+
+                <div class="gallery-col-pair">
+                    ${mainRight ? `
+                    <div class="main-image-column ${activeIdx === 1 ? 'selected' : ''}" data-index="1">
+                        <img src="${mainRight}"
+                             alt="${escapeHtml(currentProduct?.name || 'Produkt')} - 2"
+                             class="main-image"
+                             data-lightbox-index="1"
+                             onclick="openLightbox(1)">
+                    </div>` : ''}
+                    ${rightSubHtml}
+                </div>
             </div>
+            ${extraRowsHtml}
         `;
     }
 
-    const leftSubHtml = leftSubs.length
-        ? `<div class="gallery-sub-grid">${leftSubs.map(renderSubSlot).join('')}</div>`
-        : '';
+    function renderDesktopGallery() {
+        const container = document.getElementById('desktop-gallery');
+        const thumbContainer = document.getElementById('gallery-thumbnail-list');
+        const mobileGallery = document.getElementById('mobile-gallery');
 
-    const rightSubHtml = rightSubs.length
-        ? `<div class="gallery-sub-grid">${rightSubs.map(renderSubSlot).join('')}</div>`
-        : '';
+        if (container) container.style.display = 'block';
+        if (thumbContainer) thumbContainer.style.display = 'none';
+        if (mobileGallery) mobileGallery.style.display = 'none';
 
-    const extraRowsHtml = extraSubs.length
-        ? `<div class="gallery-extra-grid">${extraSubs.map(renderSubSlot).join('')}</div>`
-        : '';
+        if (!container) return;
+        container.innerHTML = getDesktopGalleryLayoutHtml(selectedImageIndex);
+    }
 
-    return `
-        <div class="desktop-gallery-columns">
-            <div class="gallery-col-pair">
-                <div class="main-image-column ${activeIdx === 0 ? 'selected' : ''}" data-index="0">
-                      ${cornerBadgeHTML}
-                      ${secondaryBadgeHTML}
-                      <img src="${mainLeft}"
-                      alt="${escapeHtml(currentProduct?.name || 'Produkt')} - 1"
-                      class="main-image"
-                      data-lightbox-index="0"
-                      onclick="openLightbox(0)">
-                </div>
-                ${leftSubHtml}
-            </div>
+    function syncDesktopGalleryIndexes(startIndex = 0) {
+        const container = document.getElementById('desktop-gallery');
+        if (!container || !currentImages.length) return;
+        container.innerHTML = getDesktopGalleryLayoutHtml(startIndex);
+    }
 
-  <div class="gallery-col-pair">
-                ${mainRight ? `
-                <div class="main-image-column ${activeIdx === 1 ? 'selected' : ''}" data-index="1">
-                    <img src="${mainRight}"
-                         alt="${escapeHtml(currentProduct?.name || 'Produkt')} - 2"
-                         class="main-image"
-                         data-lightbox-index="1"
-                         onclick="openLightbox(1)">
-                </div>` : ''}
-                ${rightSubHtml}
-            </div>
-        </div>
-        ${extraRowsHtml}
-    `;
-}
-
-function renderDesktopGallery() {
-    const container = document.getElementById('desktop-gallery');
-    const thumbContainer = document.getElementById('gallery-thumbnail-list');
-    const mobileGallery = document.getElementById('mobile-gallery');
-
-    if (container) container.style.display = 'block';
-    if (thumbContainer) thumbContainer.style.display = 'none';
-    if (mobileGallery) mobileGallery.style.display = 'none';
-
-    if (!container) return;
-    container.innerHTML = getDesktopGalleryLayoutHtml(selectedImageIndex);
-}
-
-function syncDesktopGalleryIndexes(startIndex = 0) {
-    const container = document.getElementById('desktop-gallery');
-    if (!container || !currentImages.length) return;
-    container.innerHTML = getDesktopGalleryLayoutHtml(startIndex);
-}
-
-window.selectMainImage = function(index) {
-    if (!currentImages || !currentImages.length) return;
-    selectedImageIndex = Math.max(0, Math.min(index, currentImages.length - 1));
-    syncDesktopGalleryIndexes(selectedImageIndex);
-};
-
-
-
-
+    window.selectMainImage = function(index) {
+        if (!currentImages || !currentImages.length) return;
+        selectedImageIndex = Math.max(0, Math.min(index, currentImages.length - 1));
+        syncDesktopGalleryIndexes(selectedImageIndex);
+    };
 
     function renderMobileGallery() {
         const container = document.getElementById('desktop-gallery');
@@ -1752,18 +1798,18 @@ window.selectMainImage = function(index) {
             }
 
             if (!selectedVariant) {
-    const isSimpleNoVariant = currentProduct.product_type === 'simple' && (!currentVariants || currentVariants.length === 0);
-    if (!isSimpleNoVariant) {
-        alert('Välj storlek först');
-        return;
-    }
-}
+                const isSimpleNoVariant = currentProduct.product_type === 'simple' && (!currentVariants || currentVariants.length === 0);
+                if (!isSimpleNoVariant) {
+                    alert('Välj storlek först');
+                    return;
+                }
+            }
 
-           const displayPrice = getDisplayPrice(currentProduct, selectedVariant);
-const originalPrice = getOriginalPrice(currentProduct, selectedVariant);
-const variantLabel = (selectedVariant && selectedVariant.size) || currentProduct.simple_size || 'Standard';
-const colorName = (selectedVariant && selectedVariant.color) || currentProduct.simple_color || selectedColor || 'Standard';
-const activeImgs = getActiveCartImages();;
+            const displayPrice = getDisplayPrice(currentProduct, selectedVariant);
+            const originalPrice = getOriginalPrice(currentProduct, selectedVariant);
+            const variantLabel = (selectedVariant && selectedVariant.size) || currentProduct.simple_size || 'Standard';
+            const colorName = (selectedVariant && selectedVariant.color) || currentProduct.simple_color || selectedColor || 'Standard';
+            const activeImgs = getActiveCartImages();
 
             const cartItemId = String(currentProduct.id) + '_' + variantLabel + '_' + colorName;
 
