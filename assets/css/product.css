@@ -1,10 +1,3 @@
-/* ==========================================
-   🖼️ GALERİ - TEMİZLENMİŞ v1.0
-   Masaüstü: Ana resim + 4 thumbnail altında
-   Mobil: Swipe galeri
-   ========================================== */
-
-/* ---------- MASAÜSTÜ GALERİ ---------- */
 .product-gallery {
     flex: 0 0 60%;
     max-width: 60%;
@@ -460,6 +453,12 @@ button:not(:disabled),
     transition: var(--dk-transition);
 }
 
+#delivery-time-text {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
 /* ==========================================
    ✨ ACCENT HOVER ETKİLEŞİMLERİ
    ========================================== */
@@ -476,14 +475,6 @@ button:not(:disabled),
 .variant-selector {
     transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
 }
-
-
-
-
-
-/* ==========================================
-   3 AKORDİYON — KOMPAKT & MODERN
-   ========================================== */
 
 .product-accordion-wrapper {
     margin-top: 20px;
@@ -502,7 +493,6 @@ button:not(:disabled),
     border-bottom: none;
 }
 
-/* === HEADER === */
 .product-accordion-header {
     display: flex;
     justify-content: space-between;
@@ -754,62 +744,6 @@ button:not(:disabled),
     border-bottom: none;
 }
 
-/* === LEVERANS KARTLARI === */
-.delivery-info-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.delivery-info-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
-    background: #fafafa;
-    border-radius: 6px;
-    border: 1px solid var(--dk-border, #e8e8e8);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.delivery-info-item:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-}
-
-.delivery-info-item .delivery-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    background: var(--dk-white, #fff);
-    border: 1px solid var(--dk-border, #e8e8e8);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--dk-accent, #c9a96e);
-    font-size: 14px;
-    flex-shrink: 0;
-}
-
-.delivery-info-item .delivery-text {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-}
-
-.delivery-info-item .delivery-label {
-    font-size: 10px;
-    font-weight: 600;
-    color: var(--dk-text-light, #888);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.delivery-info-item .delivery-value {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--dk-primary, #1a1a1a);
-}
 
 /* === BİLGİ KUTUSU === */
 .accordion-notice {
@@ -895,10 +829,6 @@ button:not(:disabled),
 
     .spec-grid .spec-row:not(:last-child) .spec-value {
         border-bottom: 1px solid var(--dk-border, #e8e8e8);
-    }
-
-    .delivery-info-item {
-        padding: 10px 12px;
     }
 
     .accordion-notice {
@@ -2024,14 +1954,6 @@ svg[fill="currentColor"] {
     color: var(--dk-accent-hover);
 }
 
-/* --- DELIVERY İKONLARI --- */
-.delivery-info-item .delivery-icon svg {
-    width: 18px;           /* 16 → 18 */
-    height: 18px;
-    color: var(--dk-accent, #c9a96e);
-}
-
-/* --- FOOTER ACCORDION CHEVRON --- */
 .acc-trigger svg {
     width: 16px;           /* 14 → 16 */
     height: 16px;
@@ -2462,4 +2384,19 @@ svg[fill="currentColor"] {
 
 .product-accordion-wrapper #product-specs li {
     margin-bottom: 6px;
+}
+
+
+
+
+
+
+
+
+.product-accordion-content {
+    display: none;
+}
+
+.product-accordion-item.active .product-accordion-content {
+    display: block;
 }

@@ -561,8 +561,26 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const data = products.map(p => ({
                 ...p,
-                product_variants: variants.filter(v => v.product_id === p.id)
+                product_variants: variants.filter(v => String(v.product_id) === String(p.id))
             }));
+
+            function getFirstVariantImage(prodVariants = []) {
+                for (const v of prodVariants) {
+                    if (Array.isArray(v.variant_images) && v.variant_images.length > 0) {
+                        const firstArr = String(v.variant_images[0]).split(',')[0].trim();
+                        if (firstArr) return firstArr;
+                    }
+                    if (typeof v.variant_images === 'string' && v.variant_images.trim()) {
+                        const firstStr = v.variant_images.split(',')[0].trim();
+                        if (firstStr) return firstStr;
+                    }
+                    if (typeof v.variant_image === 'string' && v.variant_image.trim()) {
+                        const firstImg = v.variant_image.split(',')[0].trim();
+                        if (firstImg) return firstImg;
+                    }
+                }
+                return '';
+            }
 
             let mappedProducts = data.map(product => {
                 let productVariants = product.product_variants || [];
@@ -581,15 +599,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                     ? product.m2_available_widths.map(w => normalizeSlugOrWidth(w)).filter(Boolean)
                     : [];
 
+                const mainImg = (Array.isArray(product.images) && product.images[0]) ? product.images[0] : '';
+                const resolvedImage = mainImg || getFirstVariantImage(productVariants);
+
                 return {
                     id: product.id,
                     name: product.name || 'Urun',
-                    price: getDisplayPrice(product),
+                    price: getDisplayPrice({ ...product, product_variants: productVariants }),
                     base_price: product.base_price || 0,
                     discount_price: product.discount_price || null,
-                    categories: Array.isArray(product.categories) ? product.categories : [],
+                    categories: parseProductCategories(product.categories),
                     sub_category: product.sub_category || null,
-                    image: product.images && product.images[0] ? product.images[0] : '',
+                    image: resolvedImage,
+                    images: mainImg ? product.images : (resolvedImage ? [resolvedImage] : []),
                     slug: product.slug || '',
                     description: product.description || '',
                     variants: productVariants,
@@ -617,6 +639,44 @@ document.addEventListener('DOMContentLoaded', async () => {
                     mappedProducts = mappedProducts.filter(p => productMatchesSubCategory(p, subCategory));
                 }
             }
+
+
+
+
+
+
+
+
+
+function parseProductCategories(rawCategories) {
+    if (!rawCategories) return [];
+    if (Array.isArray(rawCategories)) return rawCategories.map(c => String(c).trim()).filter(Boolean);
+    if (typeof rawCategories === 'string') {
+        const trimmed = rawCategories.trim();
+        if (!trimmed) return [];
+        if (trimmed.startsWith('[')) {
+            try {
+                const parsed = JSON.parse(trimmed);
+                if (Array.isArray(parsed)) return parsed.map(c => String(c).trim()).filter(Boolean);
+            } catch (e) {}
+        }
+        return trimmed.replace(/^\{|\}$/g, '').split(',').map(c => c.replace(/^"+|"+$/g, '').trim()).filter(Boolean);
+    }
+    return [];
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
 
             allProducts = mappedProducts;
             filteredProducts = [...allProducts];

@@ -3,7 +3,7 @@
    ========================================== */
 
 #color-selector {
-    margin-bottom: 0px;
+    margin-bottom: 15px;
     display: none; 
 }
 
@@ -15,7 +15,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 5px;
+    margin-bottom: 15px;
 }
 
 .variant-label {
@@ -38,7 +38,6 @@
     flex-wrap: wrap;
 }
 
-/* Tek swatch butonu */
 .color-swatch-btn {
     width: 52px;
     height: 52px;
@@ -50,6 +49,10 @@
     background: var(--dk-white);
     transition: box-shadow 0.15s ease, transform 0.15s ease; 
     position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
 }
 
 /* HOVER: Üzerine gelince koyu çerçeve */
@@ -85,13 +88,22 @@
     transform: translate(-50%, -50%) rotate(45deg);
 }
 
-/* Swatch içindeki renk kutusu */
 .color-swatch-inner {
     width: 100%;
     height: 100%;
     border-radius: 1px;
     background-size: cover;
     background-position: center;
+    overflow: hidden;
+    display: block;
+}
+
+.color-swatch-inner img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    max-width: 100%;
 }
 
 
@@ -651,3 +663,21 @@
 body.drawer-open {
     overflow: hidden;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
