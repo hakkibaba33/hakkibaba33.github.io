@@ -83,15 +83,20 @@ function normalizeVariantSizeList(rawList, formatter) {
     const cleaned = [];
 
     rawList.forEach(item => {
-        const formatted = formatter ? formatter(item) : String(item || '').trim();
-        const normalized = formatted.replace(/\s+/g, ' ').trim();
-        if (!normalized) return;
-        if (normalized.toLowerCase() === 'standard') return;
+        let formatted = formatter ? formatter(item) : String(item || '').trim();
+        formatted = String(formatted || '')
+            .replace(/\s*[•·–—-]\s*[A-Za-zÀ-ÖØ-öø-ÿ]+(?:\s*\([^)]*\))?$/u, '')
+            .replace(/\.\s*[A-Za-zÀ-ÖØ-öø-ÿ]+(?:\s*\([^)]*\))?$/u, '')
+            .replace(/\s+/g, ' ')
+            .trim();
 
-        const key = normalized.toLowerCase();
+        if (!formatted) return;
+        if (formatted.toLowerCase() === 'standard') return;
+
+        const key = formatted.toLowerCase();
         if (!seen.has(key)) {
             seen.add(key);
-            cleaned.push(normalized);
+            cleaned.push(formatted);
         }
     });
 
@@ -101,9 +106,9 @@ function normalizeVariantSizeList(rawList, formatter) {
 function formatExtraSizeBadge(extraCount) {
     if (!extraCount || extraCount <= 0) return '';
     const label = extraCount === 1
-        ? cardText('card.other_size', {}, '(1 storlekar)', '(1 other size)')
-        : cardText('card.more_sizes', { count: extraCount }, `${extraCount} fler storlekar`, `${extraCount} more sizes`);
-    return `<span class="variant-extra-badge">  ${escapeHtml(label)}</span>`;
+        ? cardText('card.other_size', {}, '+1 annan storlek', '+1 other size')
+        : cardText('card.more_sizes', { count: extraCount }, `+${extraCount} fler storlekar`, `+${extraCount} more sizes`);
+    return `<span class="variant-extra-badge"> ${escapeHtml(label)}</span>`;
 }
 
 // ===== VARYANT METNİ =====
@@ -115,7 +120,7 @@ function getVariantDisplayText(product) {
         w => (w != null && String(w).trim() !== '' ? `${String(w).trim()} cm` : '')
     );
     if (product.m2_calculator_active && m2Widths.length > 0) {
-        const extraHtml = formatExtraSizeBadge(m2Widths.length - 1);
+        const extraHtml = m2Widths.length > 1 ? formatExtraSizeBadge(m2Widths.length - 1) : '';
         return `<span class="variant-main">${escapeHtml(m2Widths[0])}</span>${extraHtml}`;
     }
 
@@ -124,7 +129,7 @@ function getVariantDisplayText(product) {
         m => (m ? `${String(m).replace('x', '×')} cm` : '')
     );
     if (product.gardin_calculator_active && gardinMeasurements.length > 0) {
-        const extraHtml = formatExtraSizeBadge(gardinMeasurements.length - 1);
+        const extraHtml = gardinMeasurements.length > 1 ? formatExtraSizeBadge(gardinMeasurements.length - 1) : '';
         return `<span class="variant-main">${escapeHtml(gardinMeasurements[0])}</span>${extraHtml}`;
     }
 
@@ -133,7 +138,7 @@ function getVariantDisplayText(product) {
         m => String(m || '')
     );
     if (measurements.length > 0) {
-        const extraHtml = formatExtraSizeBadge(measurements.length - 1);
+        const extraHtml = measurements.length > 1 ? formatExtraSizeBadge(measurements.length - 1) : '';
         return `<span class="variant-main">${escapeHtml(measurements[0])}</span>${extraHtml}`;
     }
 
@@ -143,7 +148,7 @@ function getVariantDisplayText(product) {
     );
     if (variants.length === 0) return '';
 
-    const extraHtml = formatExtraSizeBadge(variants.length - 1);
+    const extraHtml = variants.length > 1 ? formatExtraSizeBadge(variants.length - 1) : '';
     return `<span class="variant-main">${escapeHtml(variants[0])}</span>${extraHtml}`;
 }
 
