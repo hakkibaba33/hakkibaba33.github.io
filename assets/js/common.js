@@ -1,5 +1,5 @@
 // ==========================================
-// COMMON.JS - TEMEL FONKSIYONLAR (v9.0)
+// COMMON.JS - TEMEL FONKSIYONLAR (v9.1 - Reflow Optimized)
 // IS_CHECKOUT_PAGE kontrolu kaldirildi - sayfalar kendi elementlerini kontrol ediyor
 // Badge spam loglari temizlendi
 // ==========================================
@@ -509,7 +509,7 @@ async function updateQuantity(cartItemId, change) {
             ? item.size 
             : (item.variants || variantLabel || 'Standard');
 
-               const stockInfo = await fetchProductStock(productId, stockVariantLabel, item);
+        const stockInfo = await fetchProductStock(productId, stockVariantLabel, item);
         const maxStock = stockInfo.stock;
 
         // Stok bilgisi sepet öğesine kaydet (cache)
@@ -712,8 +712,6 @@ function openSearchPopup() {
         console.error('[Search] Popup bulunamadi!');
         return;
     }
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-    document.body.style.paddingRight = scrollbarWidth + 'px';
     document.body.classList.add('search-active');
     popup.classList.add('active');
     if (resultsDisplay) resultsDisplay.style.display = 'none';
@@ -733,7 +731,6 @@ function closeSearchPopup() {
     if (!popup) return;
     popup.classList.remove('active');
     document.body.classList.remove('search-active');
-    document.body.style.paddingRight = '';
     if (resultsDisplay) {
         resultsDisplay.style.display = 'none';
         resultsDisplay.innerHTML = '';
@@ -871,11 +868,11 @@ function initHeaderScroll() {
         } else {
             header.classList.remove('scrolled');
         }
-    });
+    }, { passive: true });
 }
 
 // ==========================================
-// EVENT LISTENERS - DUZELTILMIS v9.0
+// EVENT LISTENERS - DUZELTILMIS v9.1
 // ==========================================
 
 function initEventListeners() {
@@ -1144,10 +1141,19 @@ document.addEventListener('DOMContentLoaded', function() {
         
         return;
     }
+
+    let cachedTopBarHeight = topBar ? topBar.offsetHeight : 0;
+
+    function refreshTopBarHeight() {
+        cachedTopBarHeight = topBar ? topBar.offsetHeight : 0;
+    }
+
+    window.addEventListener('resize', refreshTopBarHeight, { passive: true });
+    window.addEventListener('load', refreshTopBarHeight, { passive: true });
     
     function updateHeader() {
         const currentScrollY = window.scrollY;
-        const topBarHeight = topBar ? topBar.offsetHeight : 0;
+        const topBarHeight = cachedTopBarHeight;
         
         // Top bar'in altindan gecince basla
         if (currentScrollY > topBarHeight + 10) {
@@ -1404,4 +1410,4 @@ window.addEventListener('scroll', () => {
   } else {
     scrollBtn.classList.remove('visible');
   }
-});
+}, { passive: true });
