@@ -1207,3 +1207,83 @@ body.modal-open {
 .filter-clear-all {
     transition: opacity 0.2s ease, visibility 0.2s ease;
 }
+
+
+
+
+
+
+/* ============================================================
+   7.11 DRAWER INNER SCROLL & SUB-CATEGORY BLOCK
+   ============================================================ */
+
+.drawer-panel {
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding-bottom: 110px;
+}
+
+.sub-panel-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+
+.sub-category-block {
+    margin: 18px 20px 24px 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--dk-border);
+}
+
+.sub-category-block .size-filter-grid {
+    padding: 12px 0 0 0;
+}
+
+@media (max-width: 768px) {
+    .sub-category-block {
+        margin: 14px 15px 20px 15px;
+        padding-top: 14px;
+    }
+
+    .sub-category-block .size-filter-grid {
+        padding: 10px 0 0 0;
+    }
+}
+
+
+
+
+.drawer-footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.drawer-footer-actions .apply-btn {
+    flex: 1;
+    padding: 15px 18px;
+}
+
+.drawer-clear-btn {
+    padding: 15px 18px;
+    background: var(--dk-white);
+    color: var(--dk-primary);
+    border: 1.5px solid var(--dk-border);
+    border-radius: var(--dk-radius-sm);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: var(--dk-transition);
+    font-family: var(--dk-font-body);
+    white-space: nowrap;
+}
+
+.drawer-clear-btn:hover {
+    background: var(--dk-secondary);
+    border-color: var(--dk-accent);
+    color: var(--dk-accent);
+}

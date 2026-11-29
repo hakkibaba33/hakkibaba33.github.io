@@ -3,11 +3,12 @@ function initDekoristMegaMenu() {
     window.__dekoristMegaMenuInitialized = true;
 
     const DEFAULT_MENU_CONFIG = [
+        { label: 'Alla produkter', href: '/alla-produkter/', hasMega: false },
         { label: 'Mattor', href: '/mattor/', hasMega: true },
         { label: 'Gardiner', href: '/gardiner/', hasMega: true },
         { label: 'Soffor', href: '/soffor/', hasMega: true },
         { label: 'Bord & Stolar', href: '/bord-stolar/', hasMega: true },
-        { label: 'REA', href: '/rea/', hasMega: true, sale: true }
+        { label: 'Erbjudande', href: '/erbjudande/', hasMega: true, sale: true }
     ];
 
     const DEFAULT_MEGA_PANELS = {
@@ -102,23 +103,25 @@ function initDekoristMegaMenu() {
                 href: '/bord-stolar/'
             }
         },
-        '/rea/': {
-            categorySlug: 'rea',
+        '/erbjudande/': {
+            categorySlug: 'erbjudande',
             columns: [
                 {
-                    title: 'Kampanjer & REA',
+                    title: 'Erbjudande',
                     links: [
-                        { label: 'Alla REA-produkter', href: '/rea/', categorySlug: 'rea' },
-                        { label: 'REA Mattor', href: '/mattor/', categorySlug: 'mattor' },
-                        { label: 'REA Gardiner', href: '/gardiner/', categorySlug: 'gardiner' }
+                        { label: 'Alla erbjudanden', href: '/erbjudande/', categorySlug: 'erbjudande' },
+                        { label: 'Mattor', href: '/mattor/', categorySlug: 'mattor' },
+                        { label: 'Gardiner', href: '/gardiner/', categorySlug: 'gardiner' },
+                        { label: 'Soffor', href: '/soffor/', categorySlug: 'soffor' },
+                        { label: 'Bord & Stolar', href: '/bord-stolar/', categorySlug: 'bord-stolar' }
                     ]
                 }
             ],
             featured: {
-                title: 'Upp till 50% REA',
-                cta: 'Se fynd →',
+                title: 'Utvalda erbjudanden',
+                cta: 'Se erbjudanden →',
                 image: '/assets/images/cat-rea.webp',
-                href: '/rea/'
+                href: '/erbjudande/'
             }
         }
     };
@@ -212,6 +215,15 @@ function initDekoristMegaMenu() {
             const href = `/${slug}/`;
             seenHrefs.add(href);
 
+            if (slug === 'alla-produkter') {
+                nextMenu.push({
+                    label: cat.name,
+                    href,
+                    hasMega: false
+                });
+                return;
+            }
+
             const catSubs = subCategories
                 .filter(sub => sub && String(sub.category_id) === String(cat.id) && sub.slug && sub.name)
                 .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
@@ -237,9 +249,8 @@ function initDekoristMegaMenu() {
                 });
             });
 
-            // Sadece kategoriye özel ek sütunlar varsa (ör. Stilar gibi) onları koru
             const existingExtraCols = (nextPanels[href]?.columns || []).filter(
-                col => col.title && !['kategorier', 'kategorier & typer', 'bord & stolar', 'soffor', 'gardiner', 'mattor', String(cat.name).toLowerCase()].includes(String(col.title).trim().toLowerCase())
+                col => col.title && !['kategorier', 'kategorier & typer', 'bord & stolar', 'soffor', 'gardiner', 'mattor', 'erbjudande', String(cat.name).toLowerCase()].includes(String(col.title).trim().toLowerCase())
             );
 
             const featured = nextPanels[href]?.featured || {
@@ -262,7 +273,7 @@ function initDekoristMegaMenu() {
                 label: cat.name,
                 href,
                 hasMega: true,
-                sale: slug === 'rea'
+                sale: slug === 'erbjudande' || slug === 'rea'
             });
         });
 
@@ -277,6 +288,7 @@ function initDekoristMegaMenu() {
             MEGA_PANELS = nextPanels;
         }
     }
+
     function syncActiveMenuLink(targetHref) {
         if (!desktopList) return;
         desktopList.querySelectorAll('a[data-mega-href]').forEach(a => {
@@ -364,8 +376,7 @@ function initDekoristMegaMenu() {
                 <li>
                     <a href="${escapeHtml(item.href)}"
                        class="${item.sale ? 'nav-sale' : ''} ${item.hasMega ? 'has-mega-menu' : ''}"
-                       data-mega-href="${item.hasMega ? escapeHtml(item.href) : ''}"
-                       ${item.hasMega ? 'aria-expanded="false"' : ''}>
+                       ${item.hasMega ? `data-mega-href="${escapeHtml(item.href)}" aria-expanded="false"` : ''}>
                         ${escapeHtml(item.label)}
                     </a>
                 </li>
@@ -393,6 +404,16 @@ function initDekoristMegaMenu() {
                         } else {
                             openPanel(href);
                         }
+                    }
+                });
+            });
+
+            desktopList.querySelectorAll('a:not([data-mega-href])').forEach(link => {
+                link.addEventListener('mouseenter', () => {
+                    if (window.innerWidth > 1024) {
+                        clearTimeout(openTimer);
+                        clearTimeout(closeTimer);
+                        closePanel();
                     }
                 });
             });
@@ -502,10 +523,8 @@ function initDekoristMegaMenu() {
         }
     }
 
-    // İlk render (varsayılan veriyle hızlı açılış)
     renderNavigation();
 
-    // Supabase'den güncel kategori ve alt kategorileri çekip menüyü güncelle
     fetchDynamicCategoriesAndSubs().then(({ categories, subCategories }) => {
         if (categories.length > 0 || subCategories.length > 0) {
             buildMenuFromSupabase(categories, subCategories);

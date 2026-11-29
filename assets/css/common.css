@@ -1,10 +1,4 @@
 
-/* ============================================
-   DEKORIST MODERN COMMON STYLES
-   Tertemiz, düzenli ve çalışan versiyon
-   ============================================ */
-
-/* ===== 0. DESIGN TOKENS & RESET ===== */
 :root {
     --dk-primary: #1a1a1a;
     --dk-secondary: #f5f0eb;
