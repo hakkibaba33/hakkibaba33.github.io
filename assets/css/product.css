@@ -2386,13 +2386,6 @@ svg[fill="currentColor"] {
     margin-bottom: 6px;
 }
 
-
-
-
-
-
-
-
 .product-accordion-content {
     display: none;
 }
@@ -2400,3 +2393,4 @@ svg[fill="currentColor"] {
 .product-accordion-item.active .product-accordion-content {
     display: block;
 }
+

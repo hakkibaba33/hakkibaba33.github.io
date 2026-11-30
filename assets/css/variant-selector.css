@@ -241,7 +241,7 @@
 }
 
 .stock-text.in-stock {
-    color: #4caf50;
+    color: #333;
 }
 
 .stock-text.low {
@@ -338,7 +338,8 @@
 .variant-drawer-body {
     flex: 1;
     overflow-y: auto;
-    padding: 16px;
+    padding: 16px 20px;
+    background: #ffffff;
 }
 
 /* Drawer içindeki varyasyon satırları */
@@ -347,37 +348,38 @@
     align-items: center;
     gap: 14px;
     padding: 12px;
-    border: 2px solid var(--dk-border);
-    border-radius: var(--dk-radius-sm);
+    border: 1px solid #e6e6e6;
+    border-radius: 4px;
     margin-bottom: 10px;
     cursor: pointer;
-    transition: all 0.2s ease;
-    background: var(--dk-white);
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+    background: #ffffff;
 }
 
 .variant-drawer-item:hover:not(.out-of-stock) {
-    border-color: var(--dk-text-light);
-    background: var(--dk-secondary);
+    border-color: #1a1a1a;
+    background: #fafafa;
 }
 
 .variant-drawer-item.selected {
-    border-color: var(--dk-primary);
-    background: var(--dk-secondary);
+    border-color: #1a1a1a;
+    background: #f7f7f7;
 }
 
 .variant-drawer-item.out-of-stock {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
 }
 
 /* Drawer içindeki resim */
 .variant-drawer-image {
     width: 60px;
-    height: 80px;
-    border-radius: 6px;
+    height: 78px;
+    border-radius: 3px;
     overflow: hidden;
     flex-shrink: 0;
-    background: var(--dk-secondary);
+    background: #f4f4f4;
+    border: 1px solid #eeeeee;
 }
 
 .variant-drawer-image img {
@@ -396,14 +398,14 @@
 }
 
 .variant-size {
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 600;
-    color: var(--dk-primary);
+    color: #1a1a1a;
 }
 
 .variant-price {
-    font-size: 14px;
-    color: var(--dk-text-light);
+    font-size: 15px;
+    color: #444444;
     font-weight: 500;
 }
 
@@ -413,15 +415,15 @@
 }
 
 .variant-stock.in-stock {
-    color: #4caf50;
+    color: #555555;
 }
 
 .variant-stock.low {
-    color: #e65100;
+    color: #7a5c2e;
 }
 
 .variant-stock.out {
-    color: #c62828;
+    color: #8a3b3b;
 }
 
 /* Check ikonu */

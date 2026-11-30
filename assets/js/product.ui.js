@@ -468,6 +468,14 @@ if (window.__productPageInitialized) {
         }).join('');
     }
 
+    function formatBreadcrumbProductName(rawName, maxWords = 4) {
+        const cleanName = String(rawName || '').trim().replace(/\s+/g, ' ');
+        if (!cleanName) return 'Produkt';
+        const words = cleanName.split(' ');
+        if (words.length <= maxWords) return cleanName;
+        return words.slice(0, maxWords).join(' ') + '...';
+    }
+
     async function updateProductBreadcrumb(product) {
         const nav = document.getElementById('breadcrumb-nav') || document.querySelector('.breadcrumb-nav');
         if (!nav || !product) return;
@@ -487,12 +495,14 @@ if (window.__productPageInitialized) {
         }
 
         const categoryHref = `/${primarySlug}/`;
-        const productName = product.name || 'Produkt';
+        const fullProductName = product.name || 'Produkt';
+        const shortProductName = formatBreadcrumbProductName(fullProductName, 4);
+
         nav.innerHTML = `
             <ol class="breadcrumb-list">
                 <li><a href="/">Hem</a></li>
                 <li><a href="${escapeHtml(categoryHref)}" id="breadcrumb-category">${escapeHtml(categoryLabel)}</a></li>
-                <li class="active" id="breadcrumb-product-name">${escapeHtml(productName)}</li>
+                <li class="active" id="breadcrumb-product-name" title="${escapeHtml(fullProductName)}">${escapeHtml(shortProductName)}</li>
             </ol>
         `;
     }
@@ -1094,10 +1104,29 @@ if (window.__productPageInitialized) {
         });
     }
 
+    function updateVariantDrawerHeader(variants) {
+        const drawerTitleEl = document.querySelector('#variant-drawer .variant-drawer-header h3');
+        if (!drawerTitleEl) return;
+
+        const list = Array.isArray(variants) ? variants : [];
+        const hasDimensionLikeSize = list.some(v =>
+            /(\d+\s*(cm|mm|m²|m)\b|\d+\s*[x×]\s*\d+)/i.test(String(v?.size || ''))
+        );
+        const baseLabel = hasDimensionLikeSize ? 'Storlekar' : 'Välj variant';
+        const cleanColor = selectedColor ? String(selectedColor).trim() : '';
+
+        drawerTitleEl.textContent = cleanColor && cleanColor.toLowerCase() !== 'standard'
+            ? `${baseLabel} – ${cleanColor}`
+            : baseLabel;
+    }
+
     function openVariantDrawer() {
         const overlay = document.getElementById('variant-drawer-overlay');
         const drawer = document.getElementById('variant-drawer');
         if (!overlay || !drawer) return;
+
+        updateVariantDrawerHeader(currentFilteredVariants.length ? currentFilteredVariants : currentVariants);
+
         overlay.style.display = 'block';
         drawer.style.display = 'block';
         requestAnimationFrame(() => {
@@ -1167,14 +1196,31 @@ if (window.__productPageInitialized) {
         document.getElementById('close-variant-drawer')?.addEventListener('click', closeVariantDrawer);
     }
 
+   function formatCleanSizeForAccordion(rawSize, rawColor) {
+        let sizeStr = String(rawSize || '').trim();
+        const colorStr = String(rawColor || '').trim();
+        if (!sizeStr) return '';
+
+        if (colorStr) {
+            const escapedColor = colorStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            sizeStr = sizeStr
+                .replace(new RegExp(`\\s*[.,/•·–—-]\\s*${escapedColor}(?:\\s*\\([^)]*\\))?$`, 'i'), '')
+                .trim();
+        }
+        return sizeStr;
+    }
+
     function updateAccordionDisplay() {
         const accordionSubtitle = document.getElementById('selected-variant-display');
         if (!accordionSubtitle) return;
-        const cleanColor = selectedColor ? String(selectedColor).trim() : '';
-        const cleanSize = selectedVariant && selectedVariant.size ? String(selectedVariant.size).trim() : '';
 
-        if (cleanColor && cleanSize && cleanColor.toLowerCase() !== cleanSize.toLowerCase()) {
-            accordionSubtitle.textContent = cleanColor + ' / ' + cleanSize;
+        const cleanColor = selectedColor ? String(selectedColor).trim() : '';
+        const cleanSize = selectedVariant && selectedVariant.size
+            ? formatCleanSizeForAccordion(selectedVariant.size, cleanColor)
+            : '';
+
+        if (cleanSize && cleanColor && cleanSize.toLowerCase() !== cleanColor.toLowerCase()) {
+            accordionSubtitle.textContent = cleanSize + ', ' + cleanColor;
         } else {
             accordionSubtitle.textContent = cleanSize || cleanColor || 'Välj storlek';
         }
