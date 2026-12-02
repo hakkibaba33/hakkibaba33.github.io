@@ -5,6 +5,8 @@
 
 // ===== RENK EŞLEŞTİRME - İsveççe -> CSS =====
 const COLOR_MAP = {
+    'traventin': '#DFD1B8', 'traventin': '#DFD1B8', 'traventen': '#DFD1B8',
+    'Atlantek': '#9E734A', 'Atlantek': '#9E734A', 'Atlantek': '#9E734A',
     'rod': '#D32F2F', 'röd': '#D32F2F', 'red': '#D32F2F',
     'bla': '#1976D2', 'blå': '#1976D2', 'blue': '#1976D2',
     'gron': '#388E3C', 'grön': '#388E3C', 'green': '#388E3C',
