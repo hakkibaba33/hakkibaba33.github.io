@@ -43,15 +43,10 @@ function normalizeSlugOrWidth(val) {
 const titleMap = {
     'alla-produkter': 'Alla produkter',
     'mattor': 'Mattor',
-    'metervara': 'Metervara',
-    'gangmattor': 'Gångmattor',
-    'badrumsmattor': 'Badrumsmattor',
-    'gardiner': 'Gardiner',
     'soffor': 'Soffor',
-    'tv-bank': 'TV-bänk',
+    'gardiner': 'Gardiner',
     'bord-stolar': 'Bord & Stolar',
     'erbjudande': 'Erbjudande',
-    'rea': 'REA',
     'kontakt': 'Kontakt'
 };
 
@@ -112,30 +107,72 @@ function initChipsRouting() {
     });
 }
 
+function upsertMetaTag(attrName, attrValue, content) {
+    let tag = document.querySelector(`meta[${attrName}="${attrValue}"]`);
+    if (!tag) {
+        tag = document.createElement('meta');
+        tag.setAttribute(attrName, attrValue);
+        document.head.appendChild(tag);
+    }
+    tag.setAttribute('content', content || '');
+}
+
+function normalizeStoreCanonicalUrl(rawCanonical, pathSlug, subCategorySlug) {
+    const cleanPathSlug = String(pathSlug || '').replace(/^\/+|\/+$/g, '');
+    const cleanSubSlug = String(subCategorySlug || '').trim();
+    const basePath = cleanPathSlug ? `/${cleanPathSlug}/` : '/';
+    const fallbackUrl = cleanSubSlug
+        ? `https://www.dekorist.se${basePath}?kategori=${encodeURIComponent(cleanSubSlug)}`
+        : `https://www.dekorist.se${basePath}`;
+
+    if (!rawCanonical || !String(rawCanonical).trim()) {
+        return fallbackUrl;
+    }
+
+    const trimmed = String(rawCanonical).trim();
+    try {
+        const parsed = trimmed.startsWith('http')
+            ? new URL(trimmed)
+            : new URL(trimmed.startsWith('/') ? trimmed : '/' + trimmed, 'https://www.dekorist.se');
+
+        if (parsed.hostname === 'dekorist.se' || parsed.hostname === 'www.dekorist.se') {
+            parsed.protocol = 'https:';
+            parsed.hostname = 'www.dekorist.se';
+        }
+        return `${parsed.origin}${parsed.pathname}${parsed.search}`;
+    } catch (e) {
+        return fallbackUrl;
+    }
+}
+
 function updateCategoryMetaTags(seoData) {
     if (!seoData) return;
 
-    document.title = seoData.title || 'Kategori | DEKORIST';
+    const currentCategory = getCurrentCategory();
+    const currentSubCategory = getCurrentSubCategory();
+    const pageTitle = String(seoData.title || '').trim() || 'Kategori | DEKORIST';
+    const metaDescText = String(seoData.meta_description || '').trim();
+    const canonicalUrl = normalizeStoreCanonicalUrl(
+        seoData.canonical_url,
+        currentCategory,
+        currentSubCategory
+    );
+    const ogImage = String(seoData.og_image || '').trim();
+    const isNoindex = Boolean(
+        seoData.noindex === true ||
+        String(seoData.noindex || '').toLowerCase() === 'true' ||
+        String(seoData.robots || '').toLowerCase().includes('noindex')
+    );
 
-    let metaDesc = document.querySelector('meta[name="description"]');
-    if (!metaDesc) {
-        metaDesc = document.createElement('meta');
-        metaDesc.setAttribute('name', 'description');
-        document.head.appendChild(metaDesc);
-    }
-    metaDesc.setAttribute('content', seoData.meta_description || '');
+    document.title = pageTitle;
+
+    upsertMetaTag('name', 'description', metaDescText);
+    upsertMetaTag('name', 'robots', isNoindex ? 'noindex, nofollow' : 'index, follow');
 
     if (seoData.keywords) {
-        let metaKeywords = document.querySelector('meta[name="keywords"]');
-        if (!metaKeywords) {
-            metaKeywords = document.createElement('meta');
-            metaKeywords.setAttribute('name', 'keywords');
-            document.head.appendChild(metaKeywords);
-        }
-        metaKeywords.setAttribute('content', seoData.keywords);
+        upsertMetaTag('name', 'keywords', seoData.keywords);
     }
 
-    const canonicalUrl = seoData.canonical_url || 'https://DEKORIST.se/' + window.location.pathname.replace(/^\/+|\/+$/g, '');
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) {
         canonical = document.createElement('link');
@@ -144,86 +181,61 @@ function updateCategoryMetaTags(seoData) {
     }
     canonical.setAttribute('href', canonicalUrl);
 
-    const ogImage = seoData.og_image || '';
-    const ogTitle = seoData.title || '';
-    const ogDesc = seoData.meta_description || '';
-
-    let ogTitleTag = document.querySelector('meta[property="og:title"]');
-    if (!ogTitleTag) {
-        ogTitleTag = document.createElement('meta');
-        ogTitleTag.setAttribute('property', 'og:title');
-        document.head.appendChild(ogTitleTag);
-    }
-    ogTitleTag.setAttribute('content', ogTitle);
-
-    let ogDescTag = document.querySelector('meta[property="og:description"]');
-    if (!ogDescTag) {
-        ogDescTag = document.createElement('meta');
-        ogDescTag.setAttribute('property', 'og:description');
-        document.head.appendChild(ogDescTag);
-    }
-    ogDescTag.setAttribute('content', ogDesc);
-
+    upsertMetaTag('property', 'og:type', 'website');
+    upsertMetaTag('property', 'og:site_name', 'DEKORIST');
+    upsertMetaTag('property', 'og:title', pageTitle);
+    upsertMetaTag('property', 'og:description', metaDescText);
+    upsertMetaTag('property', 'og:url', canonicalUrl);
     if (ogImage) {
-        let ogImageTag = document.querySelector('meta[property="og:image"]');
-        if (!ogImageTag) {
-            ogImageTag = document.createElement('meta');
-            ogImageTag.setAttribute('property', 'og:image');
-            document.head.appendChild(ogImageTag);
-        }
-        ogImageTag.setAttribute('content', ogImage);
+        upsertMetaTag('property', 'og:image', ogImage);
     }
 
-    let ogType = document.querySelector('meta[property="og:type"]');
-    if (!ogType) {
-        ogType = document.createElement('meta');
-        ogType.setAttribute('property', 'og:type');
-        document.head.appendChild(ogType);
+    upsertMetaTag('name', 'twitter:card', ogImage ? 'summary_large_image' : 'summary');
+    upsertMetaTag('name', 'twitter:title', pageTitle);
+    upsertMetaTag('name', 'twitter:description', metaDescText);
+    if (ogImage) {
+        upsertMetaTag('name', 'twitter:image', ogImage);
     }
-    ogType.setAttribute('content', 'website');
-
-    let ogUrl = document.querySelector('meta[property="og:url"]');
-    if (!ogUrl) {
-        ogUrl = document.createElement('meta');
-        ogUrl.setAttribute('property', 'og:url');
-        document.head.appendChild(ogUrl);
-    }
-    ogUrl.setAttribute('content', canonicalUrl);
-
-    let twitterCard = document.querySelector('meta[name="twitter:card"]');
-    if (!twitterCard) {
-        twitterCard = document.createElement('meta');
-        twitterCard.setAttribute('name', 'twitter:card');
-        document.head.appendChild(twitterCard);
-    }
-    twitterCard.setAttribute('content', 'summary_large_image');
 
     const schemaType = seoData.schema_type || 'CollectionPage';
     const schemaData = {
         '@context': 'https://schema.org',
         '@type': schemaType,
-        'name': seoData.title || '',
-        'description': seoData.meta_description || '',
+        'name': pageTitle,
+        'description': metaDescText,
         'url': canonicalUrl
     };
+
+    const breadcrumbItems = [
+        {
+            '@type': 'ListItem',
+            'position': 1,
+            'name': 'Hem',
+            'item': 'https://www.dekorist.se/'
+        }
+    ];
+
+    if (currentCategory && currentSubCategory) {
+        const parentLabel = titleMap[currentCategory] || currentCategory;
+        breadcrumbItems.push({
+            '@type': 'ListItem',
+            'position': 2,
+            'name': parentLabel,
+            'item': `https://www.dekorist.se/${currentCategory}/`
+        });
+    }
+
+    breadcrumbItems.push({
+        '@type': 'ListItem',
+        'position': breadcrumbItems.length + 1,
+        'name': pageTitle,
+        'item': canonicalUrl
+    });
 
     const breadcrumbSchema = {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
-        'itemListElement': [
-            {
-                '@type': 'ListItem',
-                'position': 1,
-                'name': 'Hem',
-                'item': 'https://DEKORIST.se/'
-            },
-            {
-                '@type': 'ListItem',
-                'position': 2,
-                'name': seoData.title || 'Kategori',
-                'item': canonicalUrl
-            }
-        ]
+        'itemListElement': breadcrumbItems
     };
 
     let existingSchema = document.querySelector('script[data-category-schema="true"]');
@@ -393,7 +405,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             chipsHTML += `<a href="/${ALL_PRODUCTS_SLUG}/" class="category-chip ${!currentSubCategory ? 'active' : ''}" data-chip="all">Alla</a>`;
 
-            const orderedMainSlugs = ['mattor', 'gardiner', 'soffor', 'bord-stolar', 'erbjudande'];
+            const orderedMainSlugs = ['mattor', 'soffor', 'gardiner', 'bord-stolar', 'erbjudande'];
             const dbCats = (categories || []).filter(c => c && c.slug && c.slug !== ALL_PRODUCTS_SLUG);
 
             const sortedCats = [...dbCats].sort((a, b) => {
@@ -640,14 +652,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             }
 
-
-
-
-
-
-
-
-
 function parseProductCategories(rawCategories) {
     if (!rawCategories) return [];
     if (Array.isArray(rawCategories)) return rawCategories.map(c => String(c).trim()).filter(Boolean);
@@ -689,30 +693,55 @@ function parseProductCategories(rawCategories) {
 
             if (currentCategory && typeof updateCategoryMetaTags === 'function') {
                 try {
+                    const matchedSubObj = subCategory
+                        ? activeSubCategoriesList.find(s => normalizeSlugOrWidth(s.slug) === normalizeSlugOrWidth(subCategory))
+                        : null;
+
+                    const lookupSlug = (matchedSubObj && matchedSubObj.seo_slug)
+                        ? matchedSubObj.seo_slug
+                        : currentCategory;
+
                     const seoData = await supabaseGet('seo_content', {
-                        page_slug: 'eq.' + currentCategory,
+                        page_slug: 'eq.' + lookupSlug,
                         active: 'eq.true',
                         select: '*'
                     });
 
+                    const baseLabel = titleMap[currentCategory] || 'Produkter';
+                    const subLabel = matchedSubObj?.name
+                        || (subCategory ? subCategory.replace(/-/g, ' ') : '');
+
+                    const effectiveHeading = subLabel
+                        ? `${subLabel} – ${baseLabel}`
+                        : (currentCategory === ALL_PRODUCTS_SLUG ? baseLabel : 'Alla ' + baseLabel);
+
                     if (seoData && seoData.length > 0) {
                         const item = seoData[0];
+                        const itemTitle = item.title || `${effectiveHeading} | DEKORIST`;
+                        const finalTitle = subLabel && !String(itemTitle).toLowerCase().includes(String(subLabel).toLowerCase())
+                            ? `${subLabel} – ${itemTitle}`
+                            : itemTitle;
+
                         updateCategoryMetaTags({
-                            title: item.title || '...',
-                            meta_description: item.meta_description || '',
+                            title: finalTitle,
+                            meta_description: subLabel
+                                ? `Köp ${subLabel.toLowerCase()} (${baseLabel.toLowerCase()}) online hos DEKORIST. ${item.meta_description || ''}`.trim()
+                                : (item.meta_description || ''),
                             keywords: item.seo_keywords || item.keywords || '',
                             content: item.content || '',
                             og_image: item.og_image || '',
-                            canonical_url: item.canonical_url || '',
+                            canonical_url: subCategory ? '' : (item.canonical_url || ''),
+                            noindex: item.noindex,
                             schema_type: item.schema_type || 'CollectionPage'
                         });
                     } else {
                         updateCategoryMetaTags({
-                            title: (currentCategory === ALL_PRODUCTS_SLUG ? '' : 'Alla ') + (titleMap[currentCategory] || 'Produkter') + ' | DEKORIST',
-                            meta_description: 'Köp ' + (titleMap[currentCategory] || 'produkter') + ' online hos DEKORIST. Stort utbud och snabb leverans.',
-                            keywords: (titleMap[currentCategory] || 'produkter') + ', köpa online, DEKORIST',
+                            title: `${effectiveHeading} | DEKORIST`,
+                            meta_description: `Köp ${effectiveHeading.toLowerCase()} online hos DEKORIST. Stort utbud och snabb leverans.`,
+                            keywords: `${effectiveHeading}, köpa online, DEKORIST`,
                             og_image: '',
-                            canonical_url: 'https://DEKORIST.se/' + currentCategory,
+                            canonical_url: '',
+                            noindex: false,
                             schema_type: 'CollectionPage'
                         });
                     }
@@ -1117,7 +1146,10 @@ function parseProductCategories(rawCategories) {
         const subPanel = document.getElementById(type + '-sub-panel');
 
         if (mainPanel) mainPanel.classList.add('slide-out');
-        if (subPanel) subPanel.classList.add('slide-in');
+        if (subPanel) {
+            subPanel.scrollTop = 0;
+            subPanel.classList.add('slide-in');
+        }
     }
 
     function closeSubPanel() {

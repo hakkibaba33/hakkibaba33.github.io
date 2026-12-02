@@ -1,6 +1,5 @@
 // ==========================================
-// WISHLIST.JS - SUPABASE UYUMLU (v3.0 - CARD.JS INTEGRATION)
-// FIX: createProductCard kullanımı ile kategori sayfasıyla birebir aynı kart yapısı
+// WISHLIST.JS - SUPABASE UYUMLU (v3.1 - CARD.JS + VARIANT IMAGE FALLBACK)
 // ==========================================
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -40,7 +39,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     function getWishlistItems() {
         try {
             const stored = JSON.parse(localStorage.getItem('wishlistItems')) || [];
-            // Eski format: string dizisi | Yeni format: obje dizisi
             return stored.map(item => typeof item === 'string' ? { id: item } : item);
         } catch (e) {
             return [];
@@ -56,15 +54,51 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
+    function resolveProductImages(product, prodVariants = []) {
+        let mainList = [];
+        if (Array.isArray(product.images)) {
+            mainList = product.images.map(img => String(img || '').trim()).filter(Boolean);
+        } else if (typeof product.images === 'string' && product.images.trim()) {
+            const trimmed = product.images.trim();
+            if (trimmed.startsWith('[')) {
+                try {
+                    const parsed = JSON.parse(trimmed);
+                    if (Array.isArray(parsed)) mainList = parsed.map(img => String(img || '').trim()).filter(Boolean);
+                } catch (e) {}
+            }
+            if (mainList.length === 0) {
+                mainList = trimmed.replace(/^\{|\}$/g, '').split(',').map(s => s.replace(/^"+|"+$/g, '').trim()).filter(Boolean);
+            }
+        }
+
+        if (mainList.length > 0) return mainList;
+
+        for (const v of prodVariants) {
+            if (Array.isArray(v.variant_images)) {
+                for (const item of v.variant_images) {
+                    const first = String(item || '').split(',')[0].trim();
+                    if (first) return [first];
+                }
+            } else if (typeof v.variant_images === 'string' && v.variant_images.trim()) {
+                const first = v.variant_images.split(',')[0].trim();
+                if (first) return [first];
+            }
+            if (typeof v.variant_image === 'string' && v.variant_image.trim()) {
+                const first = v.variant_image.split(',')[0].trim();
+                if (first) return [first];
+            }
+        }
+
+        return [];
+    }
+
     // Supabase'den urunleri cek
     try {
-        // Tum aktif urunleri cek
         const products = await supabaseGet('products', {
             select: '*',
             active: 'eq.true'
         });
 
-        // Wishlist'teki ID'lere gore filtrele (int8/string uyumlu)
         const filteredProducts = products.filter(p => wishlistIds.includes(String(p.id)));
 
         if (filteredProducts.length === 0) {
@@ -73,38 +107,39 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        // Varyantlari ayri cek
         const variants = await supabaseGet('product_variants', {
             select: '*'
         });
 
-        // Urunleri map'le
         const mappedProducts = filteredProducts.map(product => {
-    const productVariants = variants.filter(v => String(v.product_id) === String(product.id));
-    return {
-        id: product.id,
-        name: product.name || 'Urun',
-        price: product.discount_price || product.base_price || 0,
-        base_price: product.base_price || 0,
-        discount_price: product.discount_price || null,
-        image: product.images && product.images[0] ? product.images[0] : '',
-        slug: product.slug || '',
-        colors: product.colors || [],
-        variants: productVariants.length > 0 ? productVariants : (product.variants || []),
-        measurements: product.measurements || [],
-        m2_available_widths: product.m2_available_widths || [],
-        m2_calculator_active: product.m2_calculator_active || false,
-        gardin_measurements: product.gardin_measurements || [],
-        gardin_calculator_active: product.gardin_calculator_active || false,
-        // ⬇️ BUNLARI EKLE
-        card_badge: product.card_badge || '',
-        card_badge_secondary: product.card_badge_secondary || ''
-    };
-});
+            const productVariants = variants.filter(v => String(v.product_id) === String(product.id));
+            const resolvedImages = resolveProductImages(product, productVariants);
+            const primaryImage = resolvedImages[0] || '';
+
+            return {
+                id: product.id,
+                name: product.name || 'Urun',
+                price: product.discount_price || product.base_price || 0,
+                base_price: product.base_price || 0,
+                discount_price: product.discount_price || null,
+                image: primaryImage,
+                images: resolvedImages,
+                slug: product.slug || '',
+                colors: product.colors || [],
+                variants: productVariants.length > 0 ? productVariants : (product.variants || []),
+                measurements: product.measurements || [],
+                m2_available_widths: product.m2_available_widths || [],
+                m2_calculator_active: product.m2_calculator_active || false,
+                gardin_measurements: product.gardin_measurements || [],
+                gardin_calculator_active: product.gardin_calculator_active || false,
+                card_badge: product.card_badge || '',
+                card_badge_secondary: product.card_badge_secondary || ''
+            };
+        });
 
         hideSkeleton();
         renderProducts(mappedProducts);
-        countText.textContent = `Du har ${mappedProducts.length} sparade produkter.`;
+        if (countText) countText.textContent = `Du har ${mappedProducts.length} sparade produkter.`;
 
     } catch (error) {
         console.error('Wishlist yukleme hatasi:', error);
@@ -118,7 +153,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function showSkeleton() {
-        // card.js'deki skeleton yapisiyla uyumlu
         const skeletonHTML = Array(6).fill(`
             <div class="product-card skeleton-card">
                 <div class="skeleton-image"></div>
@@ -129,7 +163,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>
             </div>
         `).join('');
-        
+
         grid.innerHTML = skeletonHTML;
         grid.classList.add('skeleton-active');
         if (countText) countText.textContent = 'Laddar favoriter...';
@@ -146,42 +180,41 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function renderProducts(products) {
-    grid.innerHTML = products.map(product => {
-        const cardProduct = {
-            id: product.id,
-            name: product.name,
-            base_price: product.base_price || 0,
-            discount_price: product.discount_price || null,
-            image: product.image,
-            slug: product.slug || '',
-            colors: product.colors || [],
-            variants: (product.variants || []).map(v => ({
-                size: v.size || '',
-                color: v.color || null,
-                price: v.price || 0,
-                discount_price: v.discount_price || null,
-                stock: v.stock || 0
-            })),
-            measurements: product.measurements || [],
-            m2_available_widths: product.m2_available_widths || [],
-            m2_calculator_active: product.m2_calculator_active || false,
-            gardin_measurements: product.gardin_measurements || [],
-            gardin_calculator_active: product.gardin_calculator_active || false,
-            // ⬇️ BUNLARI EKLE
-            card_badge: product.card_badge || '',
-            card_badge_secondary: product.card_badge_secondary || ''
-        };
+        grid.innerHTML = products.map(product => {
+            const cardProduct = {
+                id: product.id,
+                name: product.name,
+                base_price: product.base_price || 0,
+                discount_price: product.discount_price || null,
+                image: product.image,
+                slug: product.slug || '',
+                colors: product.colors || [],
+                variants: (product.variants || []).map(v => ({
+                    size: v.size || '',
+                    color: v.color || null,
+                    price: v.price || 0,
+                    discount_price: v.discount_price || null,
+                    stock: v.stock || 0
+                })),
+                measurements: product.measurements || [],
+                m2_available_widths: product.m2_available_widths || [],
+                m2_calculator_active: product.m2_calculator_active || false,
+                gardin_measurements: product.gardin_measurements || [],
+                gardin_calculator_active: product.gardin_calculator_active || false,
+                card_badge: product.card_badge || '',
+                card_badge_secondary: product.card_badge_secondary || ''
+            };
 
-        return createProductCard(cardProduct, true);
-    }).join('');
+            return createProductCard(cardProduct, true);
+        }).join('');
 
-    initLazyImages();
-        
-        // Wishlist butonlarını override et: favorilerden kaldır
+        initLazyImages();
+
+        // Wishlist butonlarini override et: favorilerden kaldir
         grid.querySelectorAll('.wishlist-btn').forEach(btn => {
             const newBtn = btn.cloneNode(true);
             btn.parentNode.replaceChild(newBtn, btn);
-            
+
             newBtn.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -189,11 +222,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         });
 
-        // Başlıklara link ekle (createProductCard düz başlık üretiyor)
+        // Basliklara link ekle (createProductCard duz baslik uretiyor)
         grid.querySelectorAll('.product-card').forEach((card, index) => {
             const product = products[index];
             if (!product || !product.slug) return;
-            
+
             const titleEl = card.querySelector('.product-title');
             if (titleEl) {
                 const link = document.createElement('a');
@@ -205,7 +238,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         });
 
-        countText.textContent = `Du har ${products.length} sparade produkter.`;
+        if (countText) countText.textContent = `Du har ${products.length} sparade produkter.`;
     }
 });
 
