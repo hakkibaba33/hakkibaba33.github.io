@@ -267,7 +267,7 @@ if (window.__productPageInitialized) {
 
         if (colorMap.size === 0 && Array.isArray(currentProduct?.colors)) {
             currentProduct.colors.forEach(cName => {
-                const clean = String(cName || '').trim().toLowerCase();
+                const clean = normalizeColorKey(cName);
                 if (!clean) return;
                 if (!colorMap.has(clean)) {
                     colorMap.set(clean, {
@@ -281,7 +281,6 @@ if (window.__productPageInitialized) {
 
         const colors = Array.from(colorMap.values());
         const hasMainImages = Array.isArray(productImages) && productImages.length > 0;
-        mainGalleryActive = hasMainImages;
 
         if (colors.length === 0) {
             container.style.display = 'none';
@@ -301,6 +300,8 @@ if (window.__productPageInitialized) {
         const activeIndex = Math.max(0, colors.findIndex(c => normalizeColorKey(c.color) === defaultColorKey));
         const defaultColorObj = colors[activeIndex];
 
+        mainGalleryActive = false;
+
         const colorNameEl = document.getElementById('selected-color-name');
         if (colorNameEl) {
             colorNameEl.textContent = defaultColorObj.color;
@@ -308,7 +309,7 @@ if (window.__productPageInitialized) {
 
         const mainSwatchHtml = hasMainImages ? `
             <button type="button"
-                    class="color-swatch-btn active has-variant-img main-gallery-swatch"
+                    class="color-swatch-btn has-variant-img main-gallery-swatch"
                     data-reset="main"
                     data-image="${escapeHtml(productImages[0])}"
                     title="Ana Galeri">
@@ -320,7 +321,7 @@ if (window.__productPageInitialized) {
 
         const colorSwatchesHtml = colors.map((c, i) => {
             const hasImg = Boolean(c.image);
-            const isActiveByDefault = !hasMainImages && i === activeIndex;
+            const isActiveByDefault = i === activeIndex;
             return `
                 <button type="button"
                         class="color-swatch-btn ${isActiveByDefault ? 'active' : ''} ${hasImg ? 'has-variant-img' : ''}"
@@ -348,7 +349,7 @@ if (window.__productPageInitialized) {
                 swatchesContainer.querySelectorAll('.color-swatch-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
 
-                const color = btn.dataset.color;
+                const color = normalizeColorKey(btn.dataset.color);
                 if (colorNameEl) colorNameEl.textContent = color;
 
                 const preview = document.getElementById('dropdown-color-preview');
@@ -370,7 +371,7 @@ if (window.__productPageInitialized) {
 
         selectedColor = defaultColorObj.color;
         const preferredSize = initialVariant ? initialVariant.size : null;
-        filterVariantsByColor(selectedColor, !hasMainImages, preferredSize);
+        filterVariantsByColor(selectedColor, true, preferredSize);
     }
 
     function filterVariantsByColor(color, changeImage = false, preferredSize = null) {
