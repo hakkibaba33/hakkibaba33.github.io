@@ -740,20 +740,31 @@ if (window.__productPageInitialized) {
         if (!track || !section || typeof createProductCard !== 'function') return;
 
         track.innerHTML = products.map(product => {
+            const pVariants = product.product_variants || [];
+            const firstVariantImg = (() => {
+                for (const v of pVariants) {
+                    const vImgs = normalizeVariantImages(v);
+                    if (vImgs.length > 0) return vImgs[0];
+                }
+                return '';
+            })();
+
             const cardProduct = {
                 id: product.id,
                 name: product.name,
                 base_price: product.base_price || 0,
                 discount_price: product.discount_price || null,
-                image: product.images && product.images[0] ? product.images[0] : '',
+                image: (product.images && product.images[0]) ? product.images[0] : firstVariantImg,
                 slug: product.slug || '',
                 colors: product.colors || [],
-                variants: (product.product_variants || []).map(v => ({
+                variants: pVariants.map(v => ({
                     size: v.size || '',
                     color: v.color || null,
                     price: v.price || 0,
                     discount_price: v.discount_price || null,
-                    stock: v.stock || 0
+                    stock: v.stock || 0,
+                    variant_image: v.variant_image || null,
+                    variant_images: v.variant_images || []
                 })),
                 m2_available_widths: product.m2_available_widths || [],
                 m2_calculator_active: product.m2_calculator_active || false,

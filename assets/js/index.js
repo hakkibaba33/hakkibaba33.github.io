@@ -74,49 +74,74 @@ if (window.__indexPageInitialized) {
                 return;
             }
 
-            // Ürünleri zenginleştir
-             allProducts = products.map(p => {
-    const productVariants = variants.filter(v => v.product_id === p.id);
+            allProducts = products.map(p => {
+                const productVariants = variants.filter(v => v.product_id === p.id);
 
-    let finalVariants = productVariants;
-    if (productVariants.length === 0 && p.simple_size) {
-        finalVariants = [{
-            size: p.simple_size,
-            color: null,
-            price: p.base_price || 0,
-            discount_price: p.discount_price || null,
-            stock: 999
-        }];
-    }
+                let finalVariants = productVariants;
+                if (productVariants.length === 0 && p.simple_size) {
+                    finalVariants = [{
+                        size: p.simple_size,
+                        color: null,
+                        price: p.base_price || 0,
+                        discount_price: p.discount_price || null,
+                        stock: 999
+                    }];
+                }
 
-    return {
-        id: p.id,
-        name: p.name || 'Produkt',
-        price: getDisplayPrice(p),
-        base_price: p.base_price || 0,
-        discount_price: p.discount_price || null,
-        image: p.images && p.images[0] ? p.images[0] : '',
-        slug: p.slug || '',
-        description: p.description || '',
-        variants: finalVariants,
-        colors: p.colors || [],
-        sizes: finalVariants.map(v => v.size),
-        measurements: p.measurements || [],
-        m2_available_widths: p.m2_available_widths || [],
-        m2_calculator_active: p.m2_calculator_active || false,
-        gardin_measurements: p.gardin_measurements || [],
-        gardin_calculator_active: p.gardin_calculator_active || false,
-        stock: finalVariants.length > 0 
-            ? (finalVariants.some(v => v.stock > 0) ? 'In Stock' : 'Out of Stock')
-            : 'In Stock',
-        delivery_time: p.delivery_time || '3-7 arbetsdagar',
-        is_bestseller: p.is_bestseller || false,
-        featured: p.featured || false,
-        // ⬇️ BUNLARI EKLE
-        card_badge: p.card_badge || '',
-        card_badge_secondary: p.card_badge_secondary || ''
-    };
-});
+                const firstVariantImg = (() => {
+                    for (const v of finalVariants) {
+                        if (Array.isArray(v.variant_images) && v.variant_images.length > 0 && v.variant_images[0]) {
+                            return v.variant_images[0];
+                        }
+                        if (typeof v.variant_images === 'string' && v.variant_images.trim()) {
+                            const first = v.variant_images.split(',').map(s => s.trim()).filter(Boolean)[0];
+                            if (first) return first;
+                        }
+                        if (typeof v.variant_image === 'string' && v.variant_image.trim()) {
+                            const first = v.variant_image.split(',').map(s => s.trim()).filter(Boolean)[0];
+                            if (first) return first;
+                        }
+                    }
+                    return '';
+                })();
+
+                const mainImg = (Array.isArray(p.images) && p.images[0]) ? p.images[0] : firstVariantImg;
+
+                return {
+                    id: p.id,
+                    name: p.name || 'Produkt',
+                    price: getDisplayPrice(p),
+                    base_price: p.base_price || 0,
+                    discount_price: p.discount_price || null,
+                    image: mainImg,
+                    slug: p.slug || '',
+                    description: p.description || '',
+                    variants: finalVariants.map(v => ({
+                        size: v.size || '',
+                        color: v.color || null,
+                        price: v.price || 0,
+                        discount_price: v.discount_price || null,
+                        stock: v.stock || 0,
+                        variant_image: v.variant_image || null,
+                        variant_images: v.variant_images || []
+                    })),
+                    colors: p.colors || [],
+                    sizes: finalVariants.map(v => v.size),
+                    measurements: p.measurements || [],
+                    m2_available_widths: p.m2_available_widths || [],
+                    m2_calculator_active: p.m2_calculator_active || false,
+                    gardin_measurements: p.gardin_measurements || [],
+                    gardin_calculator_active: p.gardin_calculator_active || false,
+                    stock: finalVariants.length > 0
+                        ? (finalVariants.some(v => v.stock > 0) ? 'In Stock' : 'Out of Stock')
+                        : 'In Stock',
+                    delivery_time: p.delivery_time || '3-7 arbetsdagar',
+                    is_bestseller: p.is_bestseller || false,
+                    featured: p.featured || false,
+                    card_badge: p.card_badge || '',
+                    card_badge_secondary: p.card_badge_secondary || ''
+                };
+            });
 
             // Kategorize et
             saleProducts = allProducts.filter(p => p.discount_price && p.discount_price < p.base_price).slice(0, 10);
