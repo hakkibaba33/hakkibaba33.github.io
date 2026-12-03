@@ -1,12 +1,15 @@
 // ==========================================
-// CARD.JS v1.1 - DEKORIST Ürün Kartı Modülü
+// CARD.JS v1.2 - DEKORIST Ürün Kartı Modülü
 // Ortak: category.js + index.js (SV/EN i18n destekli)
 // ==========================================
 
 // ===== RENK EŞLEŞTİRME - İsveççe -> CSS =====
 const COLOR_MAP = {
-    'traventin': '#DFD1B8', 'traventin': '#DFD1B8', 'traventen': '#DFD1B8',
-    'atlantek': '#9E734A', 'atlantek': '#9E734A', 'atlantek': '#9E734A',
+    'traventin': '#DFD1B8', 'traventen': '#DFD1B8',
+    'atlantek': '#9E734A',
+    'ek': '#B08956',
+    'valnöt': '#5C4033',
+    'mörkbrun': '#3E2723',
     'rod': '#D32F2F', 'röd': '#D32F2F', 'red': '#D32F2F',
     'bla': '#1976D2', 'blå': '#1976D2', 'blue': '#1976D2',
     'gron': '#388E3C', 'grön': '#388E3C', 'green': '#388E3C',
@@ -65,7 +68,7 @@ function cardText(key, vars = {}, fallbackSv = '', fallbackEn = '') {
 
 function getColorStyle(colorName) {
     if (!colorName) return '#ccc';
-    const normalized = colorName.toLowerCase().trim();
+    const normalized = String(colorName).toLowerCase().trim();
     if (COLOR_MAP[normalized]) return COLOR_MAP[normalized];
     for (const [key, value] of Object.entries(COLOR_MAP)) {
         if (normalized.includes(key) || key.includes(normalized)) return value;
@@ -274,7 +277,13 @@ function createProductCard(product, isWishlisted) {
         ? '/produkt/' + encodeURIComponent(String(product.slug).trim())
         : '/produkt/index.html?id=' + encodeURIComponent(String(product.id));
 
-    const colors = product.colors || [];
+    const colors = Array.from(
+        new Set(
+            (product.colors || [])
+                .map(c => String(c || '').trim().toLowerCase())
+                .filter(Boolean)
+        )
+    );
     const extraColorCount = Math.max(0, colors.length - 5);
     const colorsSuffix = cardText('card.colors_suffix', {}, 'färger', 'colors');
 
@@ -351,7 +360,6 @@ function refreshRenderedCards() {
         const freshCard = temp.firstElementChild;
         if (!freshCard) return;
 
-        // Zaten yüklenmiş görsel varsa src'yi koruyalım ki yeniden yüklenmesin
         const oldImg = cardEl.querySelector('img.product-img');
         const newImg = freshCard.querySelector('img.product-img');
         if (oldImg && newImg && (oldImg.classList.contains('loaded') || oldImg.src)) {

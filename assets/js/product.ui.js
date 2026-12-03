@@ -294,10 +294,13 @@ if (window.__productPageInitialized) {
         container.style.display = 'block';
         container.classList.add('active');
 
-        const defaultColorKey = (initialVariant && initialVariant.color)
+        const initialColorKey = (initialVariant && initialVariant.color)
             ? normalizeColorKey(initialVariant.color)
-            : normalizeColorKey(colors[0].color);
-        const activeIndex = Math.max(0, colors.findIndex(c => normalizeColorKey(c.color) === defaultColorKey));
+            : '';
+        const matchedIndex = initialColorKey
+            ? colors.findIndex(c => normalizeColorKey(c.color) === initialColorKey)
+            : 0;
+        const activeIndex = matchedIndex >= 0 ? matchedIndex : 0;
         const defaultColorObj = colors[activeIndex];
 
         mainGalleryActive = false;

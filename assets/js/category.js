@@ -1,9 +1,3 @@
-// ==========================================
-// CardModule fonksiyonları card.js'den geliyor: getColorStyle, getDisplayPrice, getVariantDisplayText, createProductCard, isInWishlist, updateWishlistBadge, initLazyImages, attachWishlistEvents
-
-// CATEGORY.JS - SUPABASE UYUMLU (v6.2 - SubCategory, Width & Category Reset Fix)
-// ==========================================
-
 console.log('category.js yukleniyor...');
 console.log('CONFIG durumu:', typeof CONFIG !== 'undefined' ? 'Yuklu' : 'YUKLU DEGIL!');
 
@@ -495,6 +489,35 @@ document.addEventListener('DOMContentLoaded', async () => {
         return false;
     }
 
+    function parseProductCategories(rawCategories) {
+        if (!rawCategories) return [];
+        if (Array.isArray(rawCategories)) return rawCategories.map(c => String(c).trim()).filter(Boolean);
+        if (typeof rawCategories === 'string') {
+            const trimmed = rawCategories.trim();
+            if (!trimmed) return [];
+            if (trimmed.startsWith('[')) {
+                try {
+                    const parsed = JSON.parse(trimmed);
+                    if (Array.isArray(parsed)) return parsed.map(c => String(c).trim()).filter(Boolean);
+                } catch (e) {}
+            }
+            return trimmed.replace(/^\{|\}$/g, '').split(',').map(c => c.replace(/^"+|"+$/g, '').trim()).filter(Boolean);
+        }
+        return [];
+    }
+
+    function collectNormalizedColors(product, prodVariants = []) {
+        const fromProduct = Array.isArray(product?.colors) ? product.colors : [];
+        const fromVariants = (prodVariants || []).map(v => v && v.color).filter(Boolean);
+        return Array.from(
+            new Set(
+                [...fromProduct, ...fromVariants]
+                    .map(c => String(c || '').trim().toLowerCase())
+                    .filter(Boolean)
+            )
+        );
+    }
+
     async function fetchProducts() {
         try {
             if (grid) {
@@ -613,6 +636,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 const mainImg = (Array.isArray(product.images) && product.images[0]) ? product.images[0] : '';
                 const resolvedImage = mainImg || getFirstVariantImage(productVariants);
+                const normalizedColors = collectNormalizedColors(product, productVariants);
 
                 return {
                     id: product.id,
@@ -627,7 +651,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     slug: product.slug || '',
                     description: product.description || '',
                     variants: productVariants,
-                    colors: product.colors || [],
+                    colors: normalizedColors,
                     sizes: productVariants.map(v => v.size),
                     measurements: product.measurements || [],
                     m2_available_widths: rawWidths,
@@ -651,36 +675,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                     mappedProducts = mappedProducts.filter(p => productMatchesSubCategory(p, subCategory));
                 }
             }
-
-function parseProductCategories(rawCategories) {
-    if (!rawCategories) return [];
-    if (Array.isArray(rawCategories)) return rawCategories.map(c => String(c).trim()).filter(Boolean);
-    if (typeof rawCategories === 'string') {
-        const trimmed = rawCategories.trim();
-        if (!trimmed) return [];
-        if (trimmed.startsWith('[')) {
-            try {
-                const parsed = JSON.parse(trimmed);
-                if (Array.isArray(parsed)) return parsed.map(c => String(c).trim()).filter(Boolean);
-            } catch (e) {}
-        }
-        return trimmed.replace(/^\{|\}$/g, '').split(',').map(c => c.replace(/^"+|"+$/g, '').trim()).filter(Boolean);
-    }
-    return [];
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
 
             allProducts = mappedProducts;
             filteredProducts = [...allProducts];
@@ -1489,7 +1483,7 @@ function parseProductCategories(rawCategories) {
     console.log('>>> DOMContentLoaded sonu, initialCategory:', initialCategory);
     updatePageTitle(initialCategory);
 
-    console.log('Category.js v6.2 baslatildi');
+    console.log('Category.js v6.3 baslatildi');
 
     window.addEventListener('popstate', () => {
         console.log('URL degisti, filtreler ve chip aktifligi guncelleniyor...');
