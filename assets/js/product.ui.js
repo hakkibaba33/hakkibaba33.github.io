@@ -209,7 +209,7 @@ if (window.__productPageInitialized) {
             btn.classList.toggle('active', btn.dataset.reset === 'main');
         });
 
-        const activeColorLabel = selectedColor || (currentVariants[0] && currentVariants[0].color) || 'Standard';
+        const activeColorLabel = selectedColor || 'Standard';
         const colorNameEl = document.getElementById('selected-color-name');
         if (colorNameEl) {
             colorNameEl.textContent = activeColorLabel;
@@ -253,8 +253,8 @@ if (window.__productPageInitialized) {
 
             if (!colorMap.has(key)) {
                 colorMap.set(key, {
-                    color: rawColor,
-                    hex: v.color_hex || getColorStyle(rawColor),
+                    color: key,
+                    hex: v.color_hex || getColorStyle(key),
                     image: vImgs[0] || ''
                 });
             } else {
@@ -267,11 +267,10 @@ if (window.__productPageInitialized) {
 
         if (colorMap.size === 0 && Array.isArray(currentProduct?.colors)) {
             currentProduct.colors.forEach(cName => {
-                const clean = String(cName || '').trim();
+                const clean = String(cName || '').trim().toLowerCase();
                 if (!clean) return;
-                const key = normalizeColorKey(clean);
-                if (!colorMap.has(key)) {
-                    colorMap.set(key, {
+                if (!colorMap.has(clean)) {
+                    colorMap.set(clean, {
                         color: clean,
                         hex: getColorStyle(clean),
                         image: ''
@@ -312,9 +311,9 @@ if (window.__productPageInitialized) {
                     class="color-swatch-btn active has-variant-img main-gallery-swatch"
                     data-reset="main"
                     data-image="${escapeHtml(productImages[0])}"
-                    title="${escapeHtml(defaultColorObj.color)}">
+                    title="Ana Galeri">
                 <span class="color-swatch-inner">
-                    <img src="${escapeHtml(productImages[0])}" alt="${escapeHtml(defaultColorObj.color)}" loading="lazy">
+                    <img src="${escapeHtml(productImages[0])}" alt="Ana Galeri" loading="lazy">
                 </span>
             </button>
         ` : '';
@@ -365,8 +364,7 @@ if (window.__productPageInitialized) {
                     preview.classList.add('visible');
                 }
 
-                const preferredSize = selectedVariant ? selectedVariant.size : null;
-                filterVariantsByColor(color, true, preferredSize);
+                filterVariantsByColor(color, true, null);
             });
         });
 
@@ -592,24 +590,6 @@ if (window.__productPageInitialized) {
                 if (isMobile) renderMobileGallery();
                 else renderDesktopGallery();
             }
-
-            if (currentVariants.length > 0) {
-                currentVariants.sort((a, b) => getDisplayPrice(p, a) - getDisplayPrice(p, b));
-                renderColorSwatches(currentVariants, currentVariants[0]);
-                setupVariantAccordion();
-            } else {
-                const colorEl = document.getElementById('color-selector');
-                if (colorEl) colorEl.style.display = 'none';
-                const accordionEl = document.getElementById('variant-accordion-wrapper');
-                if (accordionEl) accordionEl.style.display = 'none';
-            }
-
-            if (!isMobile && typeof setupLightbox === 'function') setupLightbox();
-
-            const isSimpleProduct = p.product_type === 'simple';
-            const isVariableProduct = p.product_type === 'variable';
-            const isM2Product = !isSimpleProduct && !isVariableProduct && (p.product_type === 'm2_calculator' || p.m2_calculator_active === true);
-            const isGardinProduct = !isSimpleProduct && !isVariableProduct && (p.gardin_calculator_active === true);
 
             if (currentVariants.length === 0) {
                 const priceEl = document.getElementById('product-price');
