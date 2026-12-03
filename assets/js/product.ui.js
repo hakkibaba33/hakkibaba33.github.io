@@ -1,5 +1,5 @@
 // ==========================================
-// PRODUCT.UI.JS - SUPABASE UYUMLU (v6.2 - COLOR GALLERY & VARIANT SYNC)
+// PRODUCT.UI.JS - SUPABASE UYUMLU (v6.3 - ALT TEXT & LIGHTBOX FIX)
 // ==========================================
 
 if (window.__productPageInitialized) {
@@ -97,6 +97,25 @@ if (window.__productPageInitialized) {
 
     function normalizeColorKey(val) {
         return String(val || '').trim().toLowerCase();
+    }
+
+    function getGalleryImageAlt(index, fallbackLabel = '') {
+        const alts = Array.isArray(currentProduct?.image_alts) ? currentProduct.image_alts : [];
+        const customAlt = alts[index] ? String(alts[index]).trim() : '';
+        if (customAlt) return customAlt;
+        const baseName = String(currentProduct?.name || 'Produkt').trim();
+        return fallbackLabel ? `${baseName} - ${fallbackLabel}` : `${baseName} - ${index + 1}`;
+    }
+
+    function getVariantImageAlt(variant, fallbackSize = '') {
+        const customAlt = variant?.variant_alt ? String(variant.variant_alt).trim() : '';
+        if (customAlt) return customAlt;
+        const parts = [
+            String(currentProduct?.name || 'Produkt').trim(),
+            variant?.color ? String(variant.color).trim() : '',
+            variant?.size || fallbackSize || ''
+        ].filter(Boolean);
+        return parts.join(' - ');
     }
 
     function hasValidDiscount(discountPrice, basePrice) {
@@ -250,12 +269,14 @@ if (window.__productPageInitialized) {
 
             const key = normalizeColorKey(rawColor);
             const vImgs = normalizeVariantImages(v);
+            const vAlt = v.variant_alt ? String(v.variant_alt).trim() : key;
 
             if (!colorMap.has(key)) {
                 colorMap.set(key, {
                     color: key,
                     hex: v.color_hex || getColorStyle(key),
-                    image: vImgs[0] || ''
+                    image: vImgs[0] || '',
+                    alt: vAlt
                 });
             } else {
                 const entry = colorMap.get(key);
@@ -273,7 +294,8 @@ if (window.__productPageInitialized) {
                     colorMap.set(clean, {
                         color: clean,
                         hex: getColorStyle(clean),
-                        image: ''
+                        image: '',
+                        alt: clean
                     });
                 }
             });
@@ -317,7 +339,7 @@ if (window.__productPageInitialized) {
                     data-image="${escapeHtml(productImages[0])}"
                     title="Ana Galeri">
                 <span class="color-swatch-inner">
-                    <img src="${escapeHtml(productImages[0])}" alt="Ana Galeri" loading="lazy">
+                    <img src="${escapeHtml(productImages[0])}" alt="${escapeHtml(getGalleryImageAlt(0, 'Ana Galeri'))}" loading="lazy">
                 </span>
             </button>
         ` : '';
@@ -333,7 +355,7 @@ if (window.__productPageInitialized) {
                         data-image="${escapeHtml(c.image)}"
                         title="${escapeHtml(c.color)}">
                     <span class="color-swatch-inner" style="${hasImg ? '' : `background:${escapeHtml(c.hex)};`}">
-                        ${hasImg ? `<img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.color)}" loading="lazy">` : ''}
+                        ${hasImg ? `<img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.alt || c.color)}" loading="lazy">` : ''}
                     </span>
                 </button>
             `;
@@ -600,6 +622,8 @@ if (window.__productPageInitialized) {
                 setupVariantAccordion();
             }
 
+            setupLightbox();
+
             const isSimpleProduct = p.product_type === 'simple';
             const isVariableProduct = p.product_type === 'variable';
             const isM2Product = !isSimpleProduct && !isVariableProduct && (p.product_type === 'm2_calculator' || p.m2_calculator_active === true);
@@ -767,7 +791,8 @@ if (window.__productPageInitialized) {
                     discount_price: v.discount_price || null,
                     stock: v.stock || 0,
                     variant_image: v.variant_image || null,
-                    variant_images: v.variant_images || []
+                    variant_images: v.variant_images || [],
+                    variant_alt: v.variant_alt || null
                 })),
                 m2_available_widths: product.m2_available_widths || [],
                 m2_calculator_active: product.m2_calculator_active || false,
@@ -936,7 +961,7 @@ if (window.__productPageInitialized) {
 
         const renderSubSlot = (item) => `
             <div class="gallery-sub-item ${item.index === activeIdx ? 'selected' : ''}" data-index="${item.index}" onclick="selectMainImage(${item.index})">
-                <img src="${item.src}" alt="${escapeHtml(currentProduct?.name || 'Produkt')} - ${item.index + 1}" loading="lazy">
+                <img src="${item.src}" alt="${escapeHtml(getGalleryImageAlt(item.index))}" loading="lazy">
             </div>
         `;
 
@@ -955,12 +980,12 @@ if (window.__productPageInitialized) {
                 <div class="gallery-col-pair">
                     <div class="main-image-column ${activeIdx === 0 ? 'selected' : ''}" data-index="0">
                         ${cornerBadgeHTML}${secondaryBadgeHTML}
-                        <img src="${mainLeft}" alt="${escapeHtml(currentProduct?.name || 'Produkt')} - 1" class="main-image" onclick="openLightbox(0)">
+                        <img src="${mainLeft}" alt="${escapeHtml(getGalleryImageAlt(0))}" class="main-image" onclick="openLightbox(0)">
                     </div>
                     ${leftSubs.length ? `<div class="gallery-sub-grid">${leftSubs.map(renderSubSlot).join('')}</div>` : ''}
                 </div>
                 <div class="gallery-col-pair">
-                    ${mainRight ? `<div class="main-image-column ${activeIdx === 1 ? 'selected' : ''}" data-index="1"><img src="${mainRight}" alt="${escapeHtml(currentProduct?.name || 'Produkt')} - 2" class="main-image" onclick="openLightbox(1)"></div>` : ''}
+                    ${mainRight ? `<div class="main-image-column ${activeIdx === 1 ? 'selected' : ''}" data-index="1"><img src="${mainRight}" alt="${escapeHtml(getGalleryImageAlt(1))}" class="main-image" onclick="openLightbox(1)"></div>` : ''}
                     ${rightSubs.length ? `<div class="gallery-sub-grid">${rightSubs.map(renderSubSlot).join('')}</div>` : ''}
                 </div>
             </div>
@@ -996,7 +1021,7 @@ if (window.__productPageInitialized) {
 
         track.innerHTML = currentImages.map((img, i) => `
             <div class="mobile-gallery-slide" data-index="${i}">
-                <img src="${img}" alt="${currentProduct.name} - ${i + 1}">
+                <img src="${img}" alt="${escapeHtml(getGalleryImageAlt(i))}">
             </div>
         `).join('');
         updateMobileCounter();
@@ -1037,61 +1062,136 @@ if (window.__productPageInitialized) {
         });
     }
 
+    let lightboxBound = false;
     function setupLightbox() {
-        document.getElementById('lightbox-close')?.addEventListener('click', closeLightbox);
-        document.getElementById('lightbox-prev')?.addEventListener('click', () => navigateLightbox(-1));
-        document.getElementById('lightbox-next')?.addEventListener('click', () => navigateLightbox(1));
-        document.getElementById('lightbox-img-container')?.addEventListener('dblclick', toggleZoom);
+        if (!lightboxBound) {
+            lightboxBound = true;
+            document.getElementById('lightbox-close')?.addEventListener('click', closeLightbox);
+            document.getElementById('lightbox-prev')?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                navigateLightbox(-1);
+            });
+            document.getElementById('lightbox-next')?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                navigateLightbox(1);
+            });
+            document.getElementById('lightbox-img-container')?.addEventListener('click', (e) => {
+                if (e.target.closest('button')) return;
+                toggleZoom(e);
+            });
+            document.getElementById('custom-lightbox')?.addEventListener('click', (e) => {
+                if (e.target.id === 'custom-lightbox') closeLightbox();
+            });
+            document.addEventListener('keydown', (e) => {
+                const overlay = document.getElementById('custom-lightbox');
+                if (!overlay || !overlay.classList.contains('active')) return;
+                if (e.key === 'Escape') closeLightbox();
+                else if (e.key === 'ArrowLeft') navigateLightbox(-1);
+                else if (e.key === 'ArrowRight') navigateLightbox(1);
+            });
+        }
         renderLightboxThumbnails();
     }
 
     window.openLightbox = function(index) {
-        if (isMobile) return;
-        selectedImageIndex = index;
+        if (window.innerWidth <= 768) return;
+        if (!Array.isArray(currentImages) || currentImages.length === 0) return;
+        selectedImageIndex = Math.max(0, Math.min(index, currentImages.length - 1));
+        resetZoomState();
         updateLightboxImage();
         const overlay = document.getElementById('custom-lightbox');
-        if (overlay) { overlay.classList.add('active'); document.body.style.overflow = 'hidden'; }
+        if (overlay) {
+            overlay.style.display = 'flex';
+            overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
     };
+
+    function resetZoomState() {
+        isZoomed = false;
+        const wrapper = document.getElementById('lightbox-img-wrapper');
+        const mainImg = document.getElementById('lightbox-main-img');
+        if (wrapper) {
+            wrapper.classList.remove('zoomed');
+            wrapper.style.transform = 'scale(1)';
+            wrapper.style.transformOrigin = 'center center';
+        }
+        if (mainImg) {
+            mainImg.style.transform = 'scale(1)';
+            mainImg.style.transformOrigin = 'center center';
+        }
+    }
 
     function closeLightbox() {
         const overlay = document.getElementById('custom-lightbox');
-        if (overlay) { overlay.classList.remove('active'); document.body.style.overflow = ''; }
-        isZoomed = false;
-        const wrapper = document.getElementById('lightbox-img-wrapper');
-        if (wrapper) { wrapper.classList.remove('zoomed'); wrapper.style.transform = ''; }
+        if (overlay) {
+            overlay.classList.remove('active');
+            overlay.style.display = 'none';
+            document.body.style.overflow = '';
+        }
+        resetZoomState();
     }
 
     function navigateLightbox(dir) {
-        const next = selectedImageIndex + dir;
-        if (next >= 0 && next < currentImages.length) {
-            selectedImageIndex = next;
-            updateLightboxImage();
-        }
+        if (!Array.isArray(currentImages) || currentImages.length === 0) return;
+        const total = currentImages.length;
+        selectedImageIndex = (selectedImageIndex + dir + total) % total;
+        resetZoomState();
+        updateLightboxImage();
     }
 
     function updateLightboxImage() {
         const img = document.getElementById('lightbox-main-img');
         const counter = document.getElementById('lightbox-counter');
-        if (img) img.src = currentImages[selectedImageIndex];
-        if (counter) counter.innerText = `${selectedImageIndex + 1} / ${currentImages.length}`;
+        const prevBtn = document.getElementById('lightbox-prev');
+        const nextBtn = document.getElementById('lightbox-next');
+        const total = currentImages.length;
+
+        if (img) {
+            img.src = currentImages[selectedImageIndex] || '';
+            img.alt = getGalleryImageAlt(selectedImageIndex);
+        }
+        if (counter) counter.innerText = `${selectedImageIndex + 1} / ${total}`;
+        if (prevBtn) prevBtn.style.display = total > 1 ? '' : 'none';
+        if (nextBtn) nextBtn.style.display = total > 1 ? '' : 'none';
         document.querySelectorAll('.lightbox-thumb-item-container').forEach((t, i) => t.classList.toggle('selected', i === selectedImageIndex));
     }
 
-    function toggleZoom() {
-        if (isMobile) return;
+    function toggleZoom(event = null) {
+        if (window.innerWidth <= 768) return;
         isZoomed = !isZoomed;
         const wrapper = document.getElementById('lightbox-img-wrapper');
-        if (!wrapper) return;
-        wrapper.classList.toggle('zoomed', isZoomed);
-        wrapper.style.transform = isZoomed ? 'scale(2)' : '';
+        const mainImg = document.getElementById('lightbox-main-img');
+        const container = document.getElementById('lightbox-img-container');
+
+        let origin = 'center center';
+        if (isZoomed && event && container) {
+            const rect = container.getBoundingClientRect();
+            const xPct = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+            const yPct = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
+            origin = `${xPct.toFixed(1)}% ${yPct.toFixed(1)}%`;
+        }
+
+        const scaleVal = isZoomed ? 'scale(2)' : 'scale(1)';
+        if (wrapper) {
+            wrapper.classList.toggle('zoomed', isZoomed);
+            wrapper.style.transition = 'transform 0.25s ease';
+            wrapper.style.transformOrigin = origin;
+            wrapper.style.transform = scaleVal;
+        }
+        if (mainImg) {
+            mainImg.style.transition = 'transform 0.25s ease';
+            mainImg.style.transformOrigin = origin;
+            mainImg.style.transform = scaleVal;
+        }
     }
 
     function renderLightboxThumbnails() {
         const list = document.getElementById('lightbox-thumb-list');
         if (!list) return;
         list.innerHTML = currentImages.map((img, i) => `
-            <div class="lightbox-thumb-item-container ${i === 0 ? 'selected' : ''}" onclick="openLightbox(${i})">
-                <img src="${img}" alt="thumb-${i + 1}" class="lightbox-thumbnail-item">
+            <div class="lightbox-thumb-item-container ${i === selectedImageIndex ? 'selected' : ''}" onclick="openLightbox(${i})">
+                <img src="${img}" alt="${escapeHtml(getGalleryImageAlt(i, 'thumb'))}" class="lightbox-thumbnail-item">
             </div>
         `).join('');
     }
@@ -1167,7 +1267,6 @@ if (window.__productPageInitialized) {
             body.innerHTML = '<div class="variant-drawer-empty">Inga storlekar tillgängliga</div>';
             return;
         }
-        const productName = currentProduct?.name || 'Produkt';
         const colorDefaultImgs = getColorGalleryImages(variants);
 
         body.innerHTML = variants.map((variant, index) => {
@@ -1181,7 +1280,7 @@ if (window.__productPageInitialized) {
             return `
                 <div class="variant-drawer-item ${isSelected ? 'selected' : ''} ${variant.stock <= 0 ? 'out-of-stock' : ''}" onclick="selectVariantFromFiltered(${index})">
                     <div class="variant-drawer-image">
-                        <img src="${thumbImg}" alt="${productName} ${variant.size}" onerror="this.style.display='none'">
+                        <img src="${thumbImg}" alt="${escapeHtml(getVariantImageAlt(variant, variant.size))}" onerror="this.style.display='none'">
                     </div>
                     <div class="variant-drawer-info">
                         <span class="variant-size">${variant.size || '-'}</span>
