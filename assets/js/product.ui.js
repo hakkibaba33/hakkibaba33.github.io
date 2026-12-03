@@ -591,6 +591,16 @@ if (window.__productPageInitialized) {
                 else renderDesktopGallery();
             }
 
+            if (currentVariants.length > 0) {
+                renderColorSwatches(currentVariants, currentVariants[0]);
+                setupVariantAccordion();
+            }
+
+            const isSimpleProduct = p.product_type === 'simple';
+            const isVariableProduct = p.product_type === 'variable';
+            const isM2Product = !isSimpleProduct && !isVariableProduct && (p.product_type === 'm2_calculator' || p.m2_calculator_active === true);
+            const isGardinProduct = !isSimpleProduct && !isVariableProduct && (p.gardin_calculator_active === true);
+
             if (currentVariants.length === 0) {
                 const priceEl = document.getElementById('product-price');
                 const hasDiscount = hasValidDiscount(p.discount_price, p.base_price);
