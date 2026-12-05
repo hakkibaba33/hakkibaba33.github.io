@@ -13,6 +13,7 @@ if (window.__productPageInitialized) {
     let selectedImageIndex = 0;
     let isZoomed = false;
     let isMobile = window.innerWidth <= 768;
+    let isHydratingFromUrl = false;
 
     let touchStartX = 0;
     let touchCurrentX = 0;
@@ -20,6 +21,65 @@ if (window.__productPageInitialized) {
 
     const SUPABASE_URL = (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE) ? CONFIG.SUPABASE.URL : '';
     const SUPABASE_KEY = (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE) ? CONFIG.SUPABASE.ANON_KEY : '';
+
+    function toSlug(value) {
+        if (!value) return '';
+        return String(value)
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/ı/g, 'i')
+            .replace(/İ/g, 'I')
+            .replace(/å/g, 'a')
+            .replace(/ä/g, 'a')
+            .replace(/ö/g, 'o')
+            .toLowerCase()
+            .trim()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+    }
+
+    function getCanonicalProductUrl(product) {
+        if (product && product.canonical_url) {
+            return String(product.canonical_url).trim();
+        }
+        return `https://www.dekorist.se/produkt/${product?.slug || ''}`;
+    }
+
+    function syncVariantUrl(productSlug, colorName, sizeName) {
+        if (!productSlug || isHydratingFromUrl) return;
+
+        const basePath = `/produkt/${encodeURIComponent(productSlug)}`;
+        const colorSlug = toSlug(colorName);
+        const sizeSlug = toSlug(sizeName);
+
+        const nextPath = colorSlug ? `${basePath}/${encodeURIComponent(colorSlug)}` : basePath;
+        const params = new URLSearchParams(window.location.search);
+
+        // Eski veya gereksiz query parametrelerini temizle
+        params.delete('slug');
+        params.delete('color');
+        params.delete('farg');
+        params.delete('variant');
+        params.delete('id');
+
+        if (sizeSlug) {
+            params.set('storlek', sizeSlug);
+        } else {
+            params.delete('storlek');
+        }
+
+        const queryString = params.toString();
+        const nextUrl = queryString ? `${nextPath}?${queryString}` : nextPath;
+        const currentFull = `${window.location.pathname}${window.location.search}`;
+
+        if (currentFull !== nextUrl) {
+            window.history.replaceState(
+                { productSlug, color: colorName || null, size: sizeName || null },
+                '',
+                nextUrl
+            );
+        }
+    }
 
     async function supabaseGet(endpoint, params, options) {
         const url = new URL(SUPABASE_URL + '/rest/v1/' + endpoint);
@@ -138,7 +198,6 @@ if (window.__productPageInitialized) {
 
     function applyColorGallery(colorVariants, shouldResetIndex = true) {
         const colorImgs = getColorGalleryImages(colorVariants);
-        // Sadece o renge ait gorseller varsa onlari kullan; yoksa genel urun gorsellerine dus
         const finalGallery = colorImgs.length > 0 ? colorImgs : [...(productImages || [])];
         if (!finalGallery.length) return;
 
@@ -262,16 +321,16 @@ if (window.__productPageInitialized) {
                 }
 
                 const preferredSize = selectedVariant ? selectedVariant.size : null;
-                filterVariantsByColor(color, true, preferredSize);
+                filterVariantsByColor(color, true, preferredSize, true);
             });
         });
 
         selectedColor = colors[activeIndex].color;
         const preferredSize = initialVariant ? initialVariant.size : null;
-        filterVariantsByColor(selectedColor, true, preferredSize);
+        filterVariantsByColor(selectedColor, true, preferredSize, false);
     }
 
-    function filterVariantsByColor(color, changeImage = false, preferredSize = null) {
+    function filterVariantsByColor(color, changeImage = false, preferredSize = null, updateUrl = false) {
         selectedColor = color;
         if (!currentVariants) return;
 
@@ -282,18 +341,28 @@ if (window.__productPageInitialized) {
         if (colorVariants.length > 0) {
             let targetIdx = 0;
             if (preferredSize) {
-                const matchedIdx = colorVariants.findIndex(v => v.size === preferredSize);
+                const preferredSlug = toSlug(preferredSize);
+                const matchedIdx = colorVariants.findIndex(
+                    v => v.size === preferredSize || toSlug(v.size) === preferredSlug
+                );
                 if (matchedIdx !== -1) targetIdx = matchedIdx;
             }
-            selectVariantFromFiltered(targetIdx, false);
+            selectVariantFromFiltered(targetIdx, false, false);
             if (changeImage) {
                 applyColorGallery(colorVariants, true);
+            }
+            if (updateUrl && currentProduct?.slug) {
+                const activeSize = currentFilteredVariants[targetIdx]?.size || null;
+                syncVariantUrl(currentProduct.slug, selectedColor, activeSize);
             }
         } else {
             selectedVariant = null;
             updateAccordionDisplay();
             const stockInfo = document.getElementById('stock-info');
             if (stockInfo) stockInfo.classList.remove('active');
+            if (updateUrl && currentProduct?.slug) {
+                syncVariantUrl(currentProduct.slug, selectedColor, null);
+            }
         }
     }
 
@@ -361,8 +430,26 @@ if (window.__productPageInitialized) {
         }).join('');
     }
 
+    function resolveInitialVariant(variants, requestedColorSlug, requestedSizeSlug) {
+        if (!Array.isArray(variants) || variants.length === 0) return null;
+
+        const matchingColorVariants = requestedColorSlug
+            ? variants.filter(v => v.color && toSlug(v.color) === requestedColorSlug)
+            : [];
+
+        const pool = matchingColorVariants.length > 0 ? matchingColorVariants : variants;
+
+        if (requestedSizeSlug) {
+            const matchedBySize = pool.find(v => v.size && toSlug(v.size) === requestedSizeSlug);
+            if (matchedBySize) return matchedBySize;
+        }
+
+        return pool[0] || variants[0];
+    }
+
     async function initProductPage() {
         let slug = null;
+        let requestedColorSlug = null;
         const path = window.location.pathname;
         const parts = path.split('/').filter(p => p);
         const urlParams = new URLSearchParams(window.location.search);
@@ -370,7 +457,19 @@ if (window.__productPageInitialized) {
         if (parts.length >= 2 && parts[0] === 'produkt') {
             slug = parts[1];
             if (slug === 'index.html') slug = null;
+            if (parts.length >= 3 && parts[2] && parts[2] !== 'index.html') {
+                requestedColorSlug = toSlug(decodeURIComponent(parts[2]));
+            }
         }
+
+        if (!requestedColorSlug && urlParams.get('farg')) {
+            requestedColorSlug = toSlug(urlParams.get('farg'));
+        }
+        if (!requestedColorSlug && urlParams.get('color')) {
+            requestedColorSlug = toSlug(urlParams.get('color'));
+        }
+
+        const requestedSizeSlug = toSlug(urlParams.get('storlek') || urlParams.get('variant') || '');
 
         if (!slug) {
             const slugParam = urlParams.get('slug');
@@ -461,7 +560,12 @@ if (window.__productPageInitialized) {
                     var priceB = b.discount_price || b.price || 999999;
                     return priceA - priceB;
                 });
-                renderColorSwatches(currentVariants, currentVariants[0]);
+
+                isHydratingFromUrl = true;
+                const initialVariant = resolveInitialVariant(currentVariants, requestedColorSlug, requestedSizeSlug);
+                renderColorSwatches(currentVariants, initialVariant);
+                isHydratingFromUrl = false;
+
                 setupVariantAccordion();
             } else {
                 const colorEl = document.getElementById('color-selector');
@@ -571,6 +675,7 @@ if (window.__productPageInitialized) {
             }
 
         } catch (e) {
+            isHydratingFromUrl = false;
             console.error("Hata:", e);
             hideAllSkeletons();
             document.querySelector('.product-page').innerHTML =
@@ -959,110 +1064,104 @@ if (window.__productPageInitialized) {
         }
     }
 
-    
-
     function getDesktopGalleryLayoutHtml(startIndex = 0) {
-    const uniqueImages = [...new Set((currentImages || []).filter(Boolean))];
-    if (!uniqueImages.length) return '';
+        const uniqueImages = [...new Set((currentImages || []).filter(Boolean))];
+        if (!uniqueImages.length) return '';
 
-    const activeIdx = Math.max(0, Math.min(startIndex, uniqueImages.length - 1));
-    const cornerBadgeHTML = currentProduct?.card_badge
-        ? `<span class="card-corner-badge">${escapeHtml(currentProduct.card_badge)}</span>`
-        : '';
-    const secondaryBadgeHTML = currentProduct?.card_badge_secondary
-        ? `<span class="card-corner-badge-secondary">${escapeHtml(currentProduct.card_badge_secondary)}</span>`
-        : '';
+        const activeIdx = Math.max(0, Math.min(startIndex, uniqueImages.length - 1));
+        const cornerBadgeHTML = currentProduct?.card_badge
+            ? `<span class="card-corner-badge">${escapeHtml(currentProduct.card_badge)}</span>`
+            : '';
+        const secondaryBadgeHTML = currentProduct?.card_badge_secondary
+            ? `<span class="card-corner-badge-secondary">${escapeHtml(currentProduct.card_badge_secondary)}</span>`
+            : '';
 
-    const mainLeft = uniqueImages[0] || '';
-    const mainRight = uniqueImages[1] || '';
+        const mainLeft = uniqueImages[0] || '';
+        const mainRight = uniqueImages[1] || '';
 
-    const leftSubs = uniqueImages.slice(2, 4).map((src, idx) => ({ src, index: idx + 2 }));
-    const rightSubs = uniqueImages.slice(4, 6).map((src, idx) => ({ src, index: idx + 4 }));
-    const extraSubs = uniqueImages.slice(6).map((src, idx) => ({ src, index: idx + 6 }));
+        const leftSubs = uniqueImages.slice(2, 4).map((src, idx) => ({ src, index: idx + 2 }));
+        const rightSubs = uniqueImages.slice(4, 6).map((src, idx) => ({ src, index: idx + 4 }));
+        const extraSubs = uniqueImages.slice(6).map((src, idx) => ({ src, index: idx + 6 }));
 
-    function renderSubSlot(item) {
+        function renderSubSlot(item) {
+            return `
+                <div class="gallery-sub-item ${item.index === activeIdx ? 'selected' : ''}"
+                     data-index="${item.index}"
+                     onclick="selectMainImage(${item.index})">
+                    <img src="${item.src}"
+                         alt="${escapeHtml(currentProduct?.name || 'Produkt')} - ${item.index + 1}"
+                         loading="lazy">
+                </div>
+            `;
+        }
+
+        const leftSubHtml = leftSubs.length
+            ? `<div class="gallery-sub-grid">${leftSubs.map(renderSubSlot).join('')}</div>`
+            : '';
+
+        const rightSubHtml = rightSubs.length
+            ? `<div class="gallery-sub-grid">${rightSubs.map(renderSubSlot).join('')}</div>`
+            : '';
+
+        const extraRowsHtml = extraSubs.length
+            ? `<div class="gallery-extra-grid">${extraSubs.map(renderSubSlot).join('')}</div>`
+            : '';
+
         return `
-            <div class="gallery-sub-item ${item.index === activeIdx ? 'selected' : ''}"
-                 data-index="${item.index}"
-                 onclick="selectMainImage(${item.index})">
-                <img src="${item.src}"
-                     alt="${escapeHtml(currentProduct?.name || 'Produkt')} - ${item.index + 1}"
-                     loading="lazy">
+            <div class="desktop-gallery-columns">
+                <div class="gallery-col-pair">
+                    <div class="main-image-column ${activeIdx === 0 ? 'selected' : ''}" data-index="0">
+                          ${cornerBadgeHTML}
+                          ${secondaryBadgeHTML}
+                          <img src="${mainLeft}"
+                          alt="${escapeHtml(currentProduct?.name || 'Produkt')} - 1"
+                          class="main-image"
+                          data-lightbox-index="0"
+                          onclick="openLightbox(0)">
+                    </div>
+                    ${leftSubHtml}
+                </div>
+
+                <div class="gallery-col-pair">
+                    ${mainRight ? `
+                    <div class="main-image-column ${activeIdx === 1 ? 'selected' : ''}" data-index="1">
+                        <img src="${mainRight}"
+                             alt="${escapeHtml(currentProduct?.name || 'Produkt')} - 2"
+                             class="main-image"
+                             data-lightbox-index="1"
+                             onclick="openLightbox(1)">
+                    </div>` : ''}
+                    ${rightSubHtml}
+                </div>
             </div>
+            ${extraRowsHtml}
         `;
     }
 
-    const leftSubHtml = leftSubs.length
-        ? `<div class="gallery-sub-grid">${leftSubs.map(renderSubSlot).join('')}</div>`
-        : '';
+    function renderDesktopGallery() {
+        const container = document.getElementById('desktop-gallery');
+        const thumbContainer = document.getElementById('gallery-thumbnail-list');
+        const mobileGallery = document.getElementById('mobile-gallery');
 
-    const rightSubHtml = rightSubs.length
-        ? `<div class="gallery-sub-grid">${rightSubs.map(renderSubSlot).join('')}</div>`
-        : '';
+        if (container) container.style.display = 'block';
+        if (thumbContainer) thumbContainer.style.display = 'none';
+        if (mobileGallery) mobileGallery.style.display = 'none';
 
-    const extraRowsHtml = extraSubs.length
-        ? `<div class="gallery-extra-grid">${extraSubs.map(renderSubSlot).join('')}</div>`
-        : '';
+        if (!container) return;
+        container.innerHTML = getDesktopGalleryLayoutHtml(selectedImageIndex);
+    }
 
-    return `
-        <div class="desktop-gallery-columns">
-            <div class="gallery-col-pair">
-                <div class="main-image-column ${activeIdx === 0 ? 'selected' : ''}" data-index="0">
-                      ${cornerBadgeHTML}
-                      ${secondaryBadgeHTML}
-                      <img src="${mainLeft}"
-                      alt="${escapeHtml(currentProduct?.name || 'Produkt')} - 1"
-                      class="main-image"
-                      data-lightbox-index="0"
-                      onclick="openLightbox(0)">
-                </div>
-                ${leftSubHtml}
-            </div>
+    function syncDesktopGalleryIndexes(startIndex = 0) {
+        const container = document.getElementById('desktop-gallery');
+        if (!container || !currentImages.length) return;
+        container.innerHTML = getDesktopGalleryLayoutHtml(startIndex);
+    }
 
-  <div class="gallery-col-pair">
-                ${mainRight ? `
-                <div class="main-image-column ${activeIdx === 1 ? 'selected' : ''}" data-index="1">
-                    <img src="${mainRight}"
-                         alt="${escapeHtml(currentProduct?.name || 'Produkt')} - 2"
-                         class="main-image"
-                         data-lightbox-index="1"
-                         onclick="openLightbox(1)">
-                </div>` : ''}
-                ${rightSubHtml}
-            </div>
-        </div>
-        ${extraRowsHtml}
-    `;
-}
-
-function renderDesktopGallery() {
-    const container = document.getElementById('desktop-gallery');
-    const thumbContainer = document.getElementById('gallery-thumbnail-list');
-    const mobileGallery = document.getElementById('mobile-gallery');
-
-    if (container) container.style.display = 'block';
-    if (thumbContainer) thumbContainer.style.display = 'none';
-    if (mobileGallery) mobileGallery.style.display = 'none';
-
-    if (!container) return;
-    container.innerHTML = getDesktopGalleryLayoutHtml(selectedImageIndex);
-}
-
-function syncDesktopGalleryIndexes(startIndex = 0) {
-    const container = document.getElementById('desktop-gallery');
-    if (!container || !currentImages.length) return;
-    container.innerHTML = getDesktopGalleryLayoutHtml(startIndex);
-}
-
-window.selectMainImage = function(index) {
-    if (!currentImages || !currentImages.length) return;
-    selectedImageIndex = Math.max(0, Math.min(index, currentImages.length - 1));
-    syncDesktopGalleryIndexes(selectedImageIndex);
-};
-
-
-
-
+    window.selectMainImage = function(index) {
+        if (!currentImages || !currentImages.length) return;
+        selectedImageIndex = Math.max(0, Math.min(index, currentImages.length - 1));
+        syncDesktopGalleryIndexes(selectedImageIndex);
+    };
 
     function renderMobileGallery() {
         const container = document.getElementById('desktop-gallery');
@@ -1552,7 +1651,7 @@ window.selectMainImage = function(index) {
         }
     }
 
-    window.selectVariantFromFiltered = function(index, closeDrawer = true) {
+    window.selectVariantFromFiltered = function(index, closeDrawer = true, updateUrl = true) {
         selectedVariant = currentFilteredVariants[index];
         if (!selectedVariant) return;
 
@@ -1616,6 +1715,11 @@ window.selectMainImage = function(index) {
             sizeDisplayText.textContent = selectedVariant.size;
         }
 
+        if (updateUrl && currentProduct?.slug) {
+            const activeColor = selectedVariant.color || selectedColor || null;
+            syncVariantUrl(currentProduct.slug, activeColor, selectedVariant.size || null);
+        }
+
         if (closeDrawer) {
             window.closeVariantDrawer();
         }
@@ -1623,8 +1727,13 @@ window.selectMainImage = function(index) {
 
     window.selectVariant = function(index) {
         selectedVariant = currentVariants[index];
+        if (!selectedVariant) return;
+        selectedColor = selectedVariant.color || selectedColor;
         updateAccordionDisplay();
         updateProductSubtitle(selectedVariant);
+        if (currentProduct?.slug) {
+            syncVariantUrl(currentProduct.slug, selectedColor, selectedVariant.size || null);
+        }
         window.closeVariantDrawer();
     };
 
@@ -1748,7 +1857,7 @@ window.selectMainImage = function(index) {
             metaKeywords.setAttribute('content', product.seo_keywords);
         }
 
-        const canonicalUrl = product.canonical_url || `https://DEKORIST.se/produkt/${product.slug}`;
+        const canonicalUrl = getCanonicalProductUrl(product);
         let canonical = document.querySelector('link[rel="canonical"]');
         if (!canonical) {
             canonical = document.createElement('link');
