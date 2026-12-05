@@ -1,7 +1,3 @@
-// ==========================================
-// PRODUCT.UI.JS - SUPABASE UYUMLU (v6.3 - ALT TEXT & LIGHTBOX FIX)
-// ==========================================
-
 if (window.__productPageInitialized) {
     console.log("product.ui.js zaten calistirilmis, atlaniyor.");
 } else {
@@ -62,25 +58,35 @@ if (window.__productPageInitialized) {
         'rod': '#D32F2F', 'roed': '#D32F2F', 'röd': '#D32F2F', 'red': '#D32F2F',
         'bla': '#1976D2', 'blaa': '#1976D2', 'blå': '#1976D2', 'blue': '#1976D2',
         'gron': '#388E3C', 'groen': '#388E3C', 'grön': '#388E3C', 'green': '#388E3C',
+        'salviagrön': '#8A9A86',
         'gul': '#FBC02D', 'yellow': '#FBC02D',
         'orange': '#F57C00',
+        'terrakotta': '#C66B49', 'terracotta': '#C66B49',
         'rosa': '#E91E63', 'pink': '#E91E63',
         'lila': '#7B1FA2', 'purple': '#7B1FA2',
         'svart': '#212121', 'black': '#212121',
         'vit': '#FAFAFA', 'white': '#FAFAFA',
         'graa': '#9E9E9E', 'grå': '#9E9E9E', 'gra': '#9E9E9E', 'grey': '#9E9E9E', 'gray': '#9E9E9E',
+        'ljusgrå': '#C8CCD0',
+        'antracit': '#383E42', 'anthracite': '#383E42',
         'brun': '#5D4037', 'brown': '#5D4037',
         'beige': '#D7CCC8',
+        'kashmir': '#D6CFC7',
+        'travertin': '#D8CFC0', 'traventin': '#D8CFC0',
+        'atlantek': '#A47551', 'atlantic': '#A47551',
         'ek': '#B08956',
+        'ljus ek': '#C8A26E',
+        'mörk ek': '#6F4E2E',
         'valnöt': '#5C4033',
         'mörkbrun': '#3E2723',
         'turkos': '#00BCD4', 'turquoise': '#00BCD4',
-        'guld': '#FFD700', 'gold': '#FFD700',
+        'guld': '#D4AF37', 'gold': '#D4AF37',
         'silver': '#C0C0C0',
+        'krom': '#BFC5CA', 'chrome': '#BFC5CA',
         'bronze': '#CD7F32', 'brons': '#CD7F32',
         'krem': '#FFF8E1', 'cream': '#FFF8E1',
         'oliv': '#556B2F', 'olive': '#556B2F',
-        'marin': '#1A237E', 'navy': '#1A237E', 'marinblaa': '#1A237E', 'marinblå': '#1A237E',
+        'marin': '#1A237E', 'navy': '#1A237E', 'marinblaa': '#1F3044', 'marinblå': '#1F3044',
         'mint': '#98FF98',
         'korall': '#FF7F50', 'coral': '#FF7F50',
         'vinrod': '#722F37', 'vinröd': '#722F37', 'bordo': '#722F37', 'burgundy': '#722F37',
@@ -103,7 +109,30 @@ if (window.__productPageInitialized) {
     };
 
     function normalizeColorKey(val) {
-        return String(val || '').trim().toLowerCase();
+        const cleaned = String(val || '').trim().toLowerCase();
+        if (!cleaned) return '';
+        const aliases = {
+            'traventin': 'travertin',
+            'travertin ': 'travertin',
+            'atlantek ': 'atlantek',
+            'atlantic': 'atlantek',
+            'white': 'vit',
+            'black': 'svart',
+            'grey': 'grå',
+            'gray': 'grå',
+            'anthracite': 'antracit',
+            'gold': 'guld',
+            'chrome': 'krom',
+            'terracotta': 'terrakotta',
+            'navy': 'marinblå'
+        };
+        return aliases[cleaned] || cleaned;
+    }
+
+    function formatDisplayColor(rawColor) {
+        const key = normalizeColorKey(rawColor);
+        if (!key) return '';
+        return key.charAt(0).toUpperCase() + key.slice(1);
     }
 
     function getGalleryImageAlt(index, fallbackLabel = '') {
@@ -111,7 +140,9 @@ if (window.__productPageInitialized) {
         const customAlt = alts[index] ? String(alts[index]).trim() : '';
         if (customAlt) return customAlt;
         const baseName = String(currentProduct?.name || 'Produkt').trim();
-        return fallbackLabel ? `${baseName} - ${fallbackLabel}` : `${baseName} - ${index + 1}`;
+        const activeColorLabel = formatDisplayColor(selectedColor);
+        const label = fallbackLabel || activeColorLabel || String(index + 1);
+        return `${baseName} - ${label}`;
     }
 
     function getVariantImageAlt(variant, fallbackSize = '') {
@@ -119,7 +150,7 @@ if (window.__productPageInitialized) {
         if (customAlt) return customAlt;
         const parts = [
             String(currentProduct?.name || 'Produkt').trim(),
-            variant?.color ? String(variant.color).trim() : '',
+            variant?.color ? formatDisplayColor(variant.color) : '',
             variant?.size || fallbackSize || ''
         ].filter(Boolean);
         return parts.join(' - ');
@@ -197,6 +228,16 @@ if (window.__productPageInitialized) {
         return imgs;
     }
 
+    function renderLightboxThumbnails() {
+        const list = document.getElementById('lightbox-thumb-list');
+        if (!list) return;
+        list.innerHTML = currentImages.map((img, i) => `
+            <div class="lightbox-thumb-item-container ${i === selectedImageIndex ? 'selected' : ''}" onclick="openLightbox(${i})">
+                <img src="${img}" alt="${escapeHtml(getGalleryImageAlt(i, 'thumb'))}" class="lightbox-thumbnail-item">
+            </div>
+        `).join('');
+    }
+
     function applyColorGallery(colorVariants, shouldResetIndex = true) {
         const colorImgs = getColorGalleryImages(colorVariants);
         const finalGallery = colorImgs.length > 0 ? colorImgs : [...(productImages || [])];
@@ -218,7 +259,7 @@ if (window.__productPageInitialized) {
             updateMobileCounter();
         } else {
             renderDesktopGallery();
-            if (typeof renderLightboxThumbnails === 'function') renderLightboxThumbnails();
+            renderLightboxThumbnails();
         }
     }
 
@@ -235,7 +276,7 @@ if (window.__productPageInitialized) {
             btn.classList.toggle('active', btn.dataset.reset === 'main');
         });
 
-        const activeColorLabel = selectedColor || 'Standard';
+        const activeColorLabel = formatDisplayColor(selectedColor) || 'Standard';
         const colorNameEl = document.getElementById('selected-color-name');
         if (colorNameEl) {
             colorNameEl.textContent = activeColorLabel;
@@ -260,7 +301,7 @@ if (window.__productPageInitialized) {
             updateMobileCounter();
         } else {
             renderDesktopGallery();
-            if (typeof renderLightboxThumbnails === 'function') renderLightboxThumbnails();
+            renderLightboxThumbnails();
         }
     }
 
@@ -275,12 +316,14 @@ if (window.__productPageInitialized) {
             if (!rawColor) return;
 
             const key = normalizeColorKey(rawColor);
+            const displayLabel = formatDisplayColor(key);
             const vImgs = normalizeVariantImages(v);
-            const vAlt = v.variant_alt ? String(v.variant_alt).trim() : key;
+            const vAlt = v.variant_alt ? String(v.variant_alt).trim() : `${currentProduct?.name || ''} - ${displayLabel}`.trim();
 
             if (!colorMap.has(key)) {
                 colorMap.set(key, {
                     color: key,
+                    label: displayLabel,
                     hex: v.color_hex || getColorStyle(key),
                     image: vImgs[0] || '',
                     alt: vAlt
@@ -300,9 +343,10 @@ if (window.__productPageInitialized) {
                 if (!colorMap.has(clean)) {
                     colorMap.set(clean, {
                         color: clean,
+                        label: formatDisplayColor(clean),
                         hex: getColorStyle(clean),
                         image: '',
-                        alt: clean
+                        alt: formatDisplayColor(clean)
                     });
                 }
             });
@@ -336,7 +380,7 @@ if (window.__productPageInitialized) {
 
         const colorNameEl = document.getElementById('selected-color-name');
         if (colorNameEl) {
-            colorNameEl.textContent = defaultColorObj.color;
+            colorNameEl.textContent = defaultColorObj.label;
         }
 
         const mainSwatchHtml = hasMainImages ? `
@@ -358,11 +402,12 @@ if (window.__productPageInitialized) {
                 <button type="button"
                         class="color-swatch-btn ${isActiveByDefault ? 'active' : ''} ${hasImg ? 'has-variant-img' : ''}"
                         data-color="${escapeHtml(c.color)}"
+                        data-label="${escapeHtml(c.label)}"
                         data-hex="${escapeHtml(c.hex)}"
                         data-image="${escapeHtml(c.image)}"
-                        title="${escapeHtml(c.color)}">
+                        title="${escapeHtml(c.label)}">
                     <span class="color-swatch-inner" style="${hasImg ? '' : `background:${escapeHtml(c.hex)};`}">
-                        ${hasImg ? `<img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.alt || c.color)}" loading="lazy">` : ''}
+                        ${hasImg ? `<img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.alt || c.label)}" loading="lazy">` : ''}
                     </span>
                 </button>
             `;
@@ -382,7 +427,8 @@ if (window.__productPageInitialized) {
                 btn.classList.add('active');
 
                 const color = normalizeColorKey(btn.dataset.color);
-                if (colorNameEl) colorNameEl.textContent = color;
+                const label = btn.dataset.label || formatDisplayColor(color);
+                if (colorNameEl) colorNameEl.textContent = label;
 
                 const preview = document.getElementById('dropdown-color-preview');
                 if (preview) {
@@ -407,12 +453,11 @@ if (window.__productPageInitialized) {
     }
 
     function filterVariantsByColor(color, changeImage = false, preferredSize = null) {
-        selectedColor = color;
+        selectedColor = normalizeColorKey(color);
         if (!currentVariants) return;
 
-        const targetColor = normalizeColorKey(color);
         const colorVariants = currentVariants.filter(
-            v => normalizeColorKey(v.color) === targetColor
+            v => normalizeColorKey(v.color) === selectedColor
         );
 
         currentFilteredVariants = colorVariants.length > 0 ? colorVariants : [...currentVariants];
@@ -611,10 +656,15 @@ if (window.__productPageInitialized) {
             productImages = Array.isArray(p.images) ? [...p.images] : [];
             currentVariants = f.Variants;
 
+            const queryColorKey = normalizeColorKey(urlParams.get('color'));
+            const initialVariant = queryColorKey
+                ? (currentVariants.find(v => normalizeColorKey(v.color) === queryColorKey) || currentVariants[0] || null)
+                : (currentVariants[0] || null);
+
             const hasMainImages = productImages.length > 0;
-            const firstVariantColor = currentVariants[0]?.color || null;
-            const initialColorVariants = firstVariantColor
-                ? currentVariants.filter(v => normalizeColorKey(v.color) === normalizeColorKey(firstVariantColor))
+            const initialColorKey = initialVariant?.color ? normalizeColorKey(initialVariant.color) : null;
+            const initialColorVariants = initialColorKey
+                ? currentVariants.filter(v => normalizeColorKey(v.color) === initialColorKey)
                 : currentVariants;
             const initialVariantImgs = getColorGalleryImages(initialColorVariants.length > 0 ? initialColorVariants : currentVariants);
 
@@ -625,7 +675,7 @@ if (window.__productPageInitialized) {
             }
 
             if (currentVariants.length > 0) {
-                renderColorSwatches(currentVariants, currentVariants[0]);
+                renderColorSwatches(currentVariants, initialVariant);
                 setupVariantAccordion();
             }
 
@@ -1069,7 +1119,6 @@ if (window.__productPageInitialized) {
         });
     }
 
-    
     function applyZoomTransform(withTransition = true) {
         const wrapper = document.getElementById('lightbox-img-wrapper');
         const mainImg = document.getElementById('lightbox-main-img');
@@ -1168,16 +1217,6 @@ if (window.__productPageInitialized) {
                 }
                 toggleZoom(e);
             });
-
-            function renderLightboxThumbnails() {
-        const list = document.getElementById('lightbox-thumb-list');
-        if (!list) return;
-        list.innerHTML = currentImages.map((img, i) => `
-            <div class="lightbox-thumb-item-container ${i === selectedImageIndex ? 'selected' : ''}" onclick="openLightbox(${i})">
-                <img src="${img}" alt="${escapeHtml(getGalleryImageAlt(i, 'thumb'))}" class="lightbox-thumbnail-item">
-            </div>
-        `).join('');
-    }
 
             document.getElementById('custom-lightbox')?.addEventListener('click', (e) => {
                 if (e.target.id === 'custom-lightbox') closeLightbox();
@@ -1291,6 +1330,12 @@ if (window.__productPageInitialized) {
             renderVariantDrawerFiltered(currentFilteredVariants.length ? currentFilteredVariants : currentVariants);
             openVariantDrawer();
         });
+
+        const closeDrawerBtn = document.getElementById('close-variant-drawer');
+        if (closeDrawerBtn && !closeDrawerBtn.dataset.boundClose) {
+            closeDrawerBtn.dataset.boundClose = 'true';
+            closeDrawerBtn.addEventListener('click', closeVariantDrawer);
+        }
     }
 
     function updateVariantDrawerHeader(variants) {
@@ -1302,7 +1347,7 @@ if (window.__productPageInitialized) {
             /(\d+\s*(cm|mm|m²|m)\b|\d+\s*[x×]\s*\d+)/i.test(String(v?.size || ''))
         );
         const baseLabel = hasDimensionLikeSize ? 'Storlekar' : 'Välj variant';
-        const cleanColor = selectedColor ? String(selectedColor).trim() : '';
+        const cleanColor = formatDisplayColor(selectedColor);
 
         drawerTitleEl.textContent = cleanColor && cleanColor.toLowerCase() !== 'standard'
             ? `${baseLabel} – ${cleanColor}`
@@ -1380,8 +1425,6 @@ if (window.__productPageInitialized) {
                 </div>
             `;
         }).join('');
-
-        document.getElementById('close-variant-drawer')?.addEventListener('click', closeVariantDrawer);
     }
 
     function formatCleanSizeForAccordion(rawSize, rawColor) {
@@ -1402,7 +1445,7 @@ if (window.__productPageInitialized) {
         const accordionSubtitle = document.getElementById('selected-variant-display');
         if (!accordionSubtitle) return;
 
-        const cleanColor = selectedColor ? String(selectedColor).trim() : '';
+        const cleanColor = formatDisplayColor(selectedColor);
         const cleanSize = selectedVariant && selectedVariant.size
             ? formatCleanSizeForAccordion(selectedVariant.size, cleanColor)
             : '';

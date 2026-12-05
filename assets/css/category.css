@@ -1,4 +1,3 @@
-
 html {
     scrollbar-gutter: stable;
 }
@@ -29,10 +28,6 @@ body.modal-open {
     color: var(--dk-primary);
     font-family: var(--dk-font-heading);
 }
-
-/* ============================================================
-   4. CATEGORY CHIPS
-   ============================================================ */
 
 .category-chips-wrapper {
     max-width: 1800px;
@@ -80,16 +75,37 @@ body.modal-open {
     transition: var(--dk-transition);
     font-family: var(--dk-font-body);
     flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.category-chip:hover {
+@media (hover: hover) {
+    .category-chip:hover {
+        background-color: var(--dk-accent);
+        border-color: var(--dk-accent);
+        color: var(--dk-white);
+        box-shadow: var(--dk-shadow);
+    }
+}
+
+.category-chip:active {
     background-color: var(--dk-accent);
     border-color: var(--dk-accent);
     color: var(--dk-white);
-    box-shadow: var(--dk-shadow);
 }
 
-.category-chip.active {
+.category-chip:focus {
+    outline: none;
+}
+
+.category-chip:focus-visible {
+    outline: 2px solid var(--dk-accent);
+    outline-offset: 2px;
+}
+
+.category-chip.active,
+.category-chip.active:hover,
+.category-chip.active:focus,
+.category-chip.active:active {
     background-color: var(--dk-accent);
     color: var(--dk-white);
     border-color: var(--dk-accent);
@@ -1109,15 +1125,14 @@ body.modal-open {
     }
 
     .category-header-bar h1.product-title {
-    display: block;
-    width: 100%;
-    font-size: 25px;
-    font-weight: 700;
-    margin: 30px 0;
-    padding-left: 10px;
-    margin-bottom: 5px;
-
-     }
+        display: block;
+        width: 100%;
+        font-size: 25px;
+        font-weight: 700;
+        margin: 30px 0;
+        padding-left: 10px;
+        margin-bottom: 5px;
+    }
 
     .category-chips-wrapper {
         max-width: 100%;
@@ -1146,9 +1161,23 @@ body.modal-open {
         font-weight: 700;
         flex-shrink: 0;
         transition: var(--dk-transition);
+        -webkit-tap-highlight-color: transparent;
     }
 
-    .category-chip.active {
+    .category-chip:active {
+        background-color: var(--dk-accent);
+        border-color: var(--dk-accent);
+        color: var(--dk-white);
+    }
+
+    .category-chip:focus {
+        outline: none;
+    }
+
+    .category-chip.active,
+    .category-chip.active:hover,
+    .category-chip.active:focus,
+    .category-chip.active:active {
         background-color: var(--dk-accent);
         color: var(--dk-white);
         border-color: var(--dk-accent);
@@ -1167,9 +1196,7 @@ body.modal-open {
         white-space: nowrap;
         max-width: 130px;
     }
-
 }
-
 
 /* ============================================================
    LAYOUT STABILIZATION - Zıplama Önleme

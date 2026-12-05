@@ -923,12 +923,39 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    function getScopedProductsForFilterOptions() {
+        const checkedCategories = filterState.categories.map(c => normalizeSlugOrWidth(c));
+        const checkedSubCategories = filterState.subCategories.map(s => normalizeSlugOrWidth(s));
+
+        if (checkedCategories.length === 0 && checkedSubCategories.length === 0) {
+            return allProducts;
+        }
+
+        return allProducts.filter(product => {
+            const productCats = (product.categories || []).map(c => normalizeSlugOrWidth(c));
+
+            const categoryMatch = checkedCategories.length === 0 || checkedCategories.some(catSlug => {
+                if (catSlug === 'erbjudande' || catSlug === 'rea') {
+                    return Boolean(product.discount_price && Number(product.discount_price) < Number(product.base_price));
+                }
+                return productCats.includes(catSlug);
+            });
+
+            const subCategoryMatch = checkedSubCategories.length === 0 || checkedSubCategories.some(subSlug => {
+                return productMatchesSubCategory(product, subSlug);
+            });
+
+            return categoryMatch && subCategoryMatch;
+        });
+    }
+
     function generateFilters() {
         const showCategoryFilter = isAllProductsPage();
         const categoryOptions = showCategoryFilter ? getCategoryOptions() : [];
+        const scopedProducts = getScopedProductsForFilterOptions();
 
-        const allColors = [...new Set(allProducts.flatMap(p => p.colors))].filter(Boolean).sort();
-        const allSizes = [...new Set(allProducts.flatMap(p => p.sizes))].filter(Boolean).sort((a, b) => {
+        const allColors = [...new Set(scopedProducts.flatMap(p => p.colors))].filter(Boolean).sort();
+        const allSizes = [...new Set(scopedProducts.flatMap(p => p.sizes))].filter(Boolean).sort((a, b) => {
             const getArea = s => {
                 const nums = s.match(/\d+/g);
                 return nums ? nums.reduce((acc, n) => acc * parseInt(n), 1) : 0;
@@ -936,7 +963,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             return getArea(a) - getArea(b);
         });
 
-        const allWidths = [...new Set(allProducts.flatMap(p => {
+        const allWidths = [...new Set(scopedProducts.flatMap(p => {
             return Array.isArray(p.m2_available_widths) ? p.m2_available_widths : [];
         }))].filter(Boolean).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
 
@@ -1276,6 +1303,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (isAllProductsPage() && getCategoryOptions().length > 0) {
             renderCategorySubPanelContent(null, []);
         }
+
+        generateFilters();
         filteredProducts = [...allProducts];
         currentPage = 0;
 
@@ -1294,6 +1323,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (drawerClearBtn) {
             drawerClearBtn.style.display = 'none';
         }
+
+        closeSubPanel();
+        closeAllDrawers();
 
         setTimeout(() => {
             window.scrollTo({ top: 0, behavior: 'smooth' });
