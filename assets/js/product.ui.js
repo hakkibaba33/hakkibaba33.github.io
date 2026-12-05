@@ -15,6 +15,7 @@ if (window.__productPageInitialized) {
     let selectedVariant = null;
     let selectedColor = null;
     let selectedImageIndex = 0;
+
     let isZoomed = false;
     let isPanning = false;
     let hasDragged = false;
@@ -1070,50 +1071,6 @@ if (window.__productPageInitialized) {
     }
 
     let lightboxBound = false;
-    function applyZoomTransform(withTransition = true) {
-        const wrapper = document.getElementById('lightbox-img-wrapper');
-        const mainImg = document.getElementById('lightbox-main-img');
-        const transitionValue = withTransition ? 'transform 0.22s ease-out' : 'none';
-        const transformValue = isZoomed
-            ? `translate3d(${panX}px, ${panY}px, 0) scale(${ZOOM_SCALE})`
-            : 'translate3d(0px, 0px, 0) scale(1)';
-
-        if (wrapper) {
-            wrapper.classList.toggle('zoomed', isZoomed);
-            wrapper.style.transition = transitionValue;
-            wrapper.style.transformOrigin = 'center center';
-            wrapper.style.transform = transformValue;
-            wrapper.style.cursor = isZoomed ? (isPanning ? 'grabbing' : 'grab') : 'zoom-in';
-        }
-        if (mainImg) {
-            mainImg.style.transition = transitionValue;
-            mainImg.style.transformOrigin = 'center center';
-            mainImg.style.transform = transformValue;
-            mainImg.style.cursor = isZoomed ? (isPanning ? 'grabbing' : 'grab') : 'zoom-in';
-        }
-    }
-
-    function clampPanOffsets() {
-        const container = document.getElementById('lightbox-img-container');
-        const target = document.getElementById('lightbox-main-img') || document.getElementById('lightbox-img-wrapper');
-        if (!container || !target) {
-            panX = 0;
-            panY = 0;
-            return;
-        }
-
-        const containerRect = container.getBoundingClientRect();
-        const baseWidth = target.clientWidth || containerRect.width;
-        const baseHeight = target.clientHeight || containerRect.height;
-
-        const maxPanX = Math.max(0, ((baseWidth * ZOOM_SCALE) - containerRect.width) / 2 + 40);
-        const maxPanY = Math.max(0, ((baseHeight * ZOOM_SCALE) - containerRect.height) / 2 + 40);
-
-        panX = Math.max(-maxPanX, Math.min(maxPanX, panX));
-        panY = Math.max(-maxPanY, Math.min(maxPanY, panY));
-    }
-
-    let lightboxBound = false;
     function setupLightbox() {
         if (!lightboxBound) {
             lightboxBound = true;
@@ -1126,53 +1083,13 @@ if (window.__productPageInitialized) {
                 e.stopPropagation();
                 navigateLightbox(1);
             });
-
-            const imgContainer = document.getElementById('lightbox-img-container');
-            imgContainer?.addEventListener('mousedown', (e) => {
-                if (window.innerWidth <= 768 || e.button !== 0 || e.target.closest('button')) return;
-                hasDragged = false;
-                if (!isZoomed) return;
-
-                isPanning = true;
-                panStartX = e.clientX - panX;
-                panStartY = e.clientY - panY;
-                applyZoomTransform(false);
-                e.preventDefault();
-            });
-
-            window.addEventListener('mousemove', (e) => {
-                if (!isPanning || !isZoomed) return;
-                const nextX = e.clientX - panStartX;
-                const nextY = e.clientY - panStartY;
-                if (Math.abs(nextX - panX) > 3 || Math.abs(nextY - panY) > 3) {
-                    hasDragged = true;
-                }
-                panX = nextX;
-                panY = nextY;
-                clampPanOffsets();
-                applyZoomTransform(false);
-            });
-
-            window.addEventListener('mouseup', () => {
-                if (!isPanning) return;
-                isPanning = false;
-                applyZoomTransform(true);
-                setTimeout(() => { hasDragged = false; }, 0);
-            });
-
-            imgContainer?.addEventListener('click', (e) => {
+            document.getElementById('lightbox-img-container')?.addEventListener('click', (e) => {
                 if (e.target.closest('button')) return;
-                if (hasDragged) {
-                    hasDragged = false;
-                    return;
-                }
                 toggleZoom(e);
             });
-
             document.getElementById('custom-lightbox')?.addEventListener('click', (e) => {
                 if (e.target.id === 'custom-lightbox') closeLightbox();
             });
-
             document.addEventListener('keydown', (e) => {
                 const overlay = document.getElementById('custom-lightbox');
                 if (!overlay || !overlay.classList.contains('active')) return;
@@ -1200,11 +1117,17 @@ if (window.__productPageInitialized) {
 
     function resetZoomState() {
         isZoomed = false;
-        isPanning = false;
-        hasDragged = false;
-        panX = 0;
-        panY = 0;
-        applyZoomTransform(false);
+        const wrapper = document.getElementById('lightbox-img-wrapper');
+        const mainImg = document.getElementById('lightbox-main-img');
+        if (wrapper) {
+            wrapper.classList.remove('zoomed');
+            wrapper.style.transform = 'scale(1)';
+            wrapper.style.transformOrigin = 'center center';
+        }
+        if (mainImg) {
+            mainImg.style.transform = 'scale(1)';
+            mainImg.style.transformOrigin = 'center center';
+        }
     }
 
     function closeLightbox() {
@@ -1245,29 +1168,40 @@ if (window.__productPageInitialized) {
     function toggleZoom(event = null) {
         if (window.innerWidth <= 768) return;
         isZoomed = !isZoomed;
-        isPanning = false;
-
-        if (!isZoomed) {
-            panX = 0;
-            panY = 0;
-            applyZoomTransform(true);
-            return;
-        }
-
+        const wrapper = document.getElementById('lightbox-img-wrapper');
+        const mainImg = document.getElementById('lightbox-main-img');
         const container = document.getElementById('lightbox-img-container');
-        if (event && container) {
+
+        let origin = 'center center';
+        if (isZoomed && event && container) {
             const rect = container.getBoundingClientRect();
-            const offsetFromCenterX = (rect.left + rect.width / 2) - event.clientX;
-            const offsetFromCenterY = (rect.top + rect.height / 2) - event.clientY;
-            panX = offsetFromCenterX * (ZOOM_SCALE - 1) * 0.5;
-            panY = offsetFromCenterY * (ZOOM_SCALE - 1) * 0.5;
-            clampPanOffsets();
-        } else {
-            panX = 0;
-            panY = 0;
+            const xPct = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+            const yPct = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
+            origin = `${xPct.toFixed(1)}% ${yPct.toFixed(1)}%`;
         }
 
-        applyZoomTransform(true);
+        const scaleVal = isZoomed ? 'scale(2)' : 'scale(1)';
+        if (wrapper) {
+            wrapper.classList.toggle('zoomed', isZoomed);
+            wrapper.style.transition = 'transform 0.25s ease';
+            wrapper.style.transformOrigin = origin;
+            wrapper.style.transform = scaleVal;
+        }
+        if (mainImg) {
+            mainImg.style.transition = 'transform 0.25s ease';
+            mainImg.style.transformOrigin = origin;
+            mainImg.style.transform = scaleVal;
+        }
+    }
+
+    function renderLightboxThumbnails() {
+        const list = document.getElementById('lightbox-thumb-list');
+        if (!list) return;
+        list.innerHTML = currentImages.map((img, i) => `
+            <div class="lightbox-thumb-item-container ${i === selectedImageIndex ? 'selected' : ''}" onclick="openLightbox(${i})">
+                <img src="${img}" alt="${escapeHtml(getGalleryImageAlt(i, 'thumb'))}" class="lightbox-thumbnail-item">
+            </div>
+        `).join('');
     }
 
     function setupVariantAccordion() {
