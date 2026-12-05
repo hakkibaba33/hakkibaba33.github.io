@@ -55,9 +55,9 @@ const CATEGORY_CONFIG = {
         defaultTitle: "Bord & Stolar Online | Matbord, Soffbord & Stolar – DEKORIST",
         defaultDescription: "Snygga bord och stolar i skandinavisk design för hem och matplats hos DEKORIST."
     },
-    "rea": {
-        templatePath: "/rea/index.html",
-        defaultTitle: "REA | Fynda Mattor, Gardiner & Inredning – DEKORIST",
+    "erbjdande": {
+        templatePath: "/erbjdande/index.html",
+        defaultTitle: " e rbjudande | Fynda Mattor, Gardiner & Inredning – DEKORIST",
         defaultDescription: "Ta del av aktuella kampanjer och rabatterade priser på utvalda produkter hos DEKORIST."
     }
 };
