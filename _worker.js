@@ -90,7 +90,7 @@ function formatSlugToTitle(slug) {
 
 function getSupabaseConfig(env) {
   return {
-    url: env?.SUPABASE_URL || 'https://mowyhsssmpjrwxzvelax.supabase.co',
+    url: env?.SUPABASE_URL || 'https://supabase.co',
     key: env?.SUPABASE_ANON_KEY || ''
   };
 }
@@ -238,9 +238,6 @@ function injectProductSeo(assetResponse, product) {
   nextYearDate.setFullYear(nextYearDate.getFullYear() + 1);
   const priceValidUntil = nextYearDate.toISOString().slice(0, 10);
 
-  const availabilityUrl = inStock ? 'https://schema.org' : 'https://schema.org';
-  const conditionUrl = 'https://schema.org';
-
   const schemaObj = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -258,8 +255,8 @@ function injectProductSeo(assetResponse, product) {
       priceCurrency: 'SEK',
       price: activePrice > 0 ? activePrice : undefined,
       priceValidUntil: priceValidUntil,
-      availability: availabilityUrl,
-      itemCondition: conditionUrl,
+      availability: inStock ? 'https://schema.org' : 'https://schema.org',
+      itemCondition: 'https://schema.org',
       seller: {
         '@type': 'Organization',
         name: 'DEKORIST'
@@ -300,3 +297,5 @@ function injectProductSeo(assetResponse, product) {
   const robotsMeta = product.noindex ? '<meta name="robots" content="noindex, nofollow">' : '<meta name="robots" content="index, follow">';
 
   const headTags = [
+    robotsMeta,
+    `<meta name="description" content="${escapeHtml(description)}">`,
