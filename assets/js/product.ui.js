@@ -1,5 +1,5 @@
 if (window.__productPageInitialized) {
-    console.log("product.ui.js zaten calistirilmis, atlaniyor.");
+    console.log("product.ui_2.js zaten calistirilmis, atlaniyor.");
 } else {
     window.__productPageInitialized = true;
 
@@ -200,6 +200,60 @@ if (window.__productPageInitialized) {
             });
         });
         return imgs;
+    }
+
+    function toAbsoluteSchemaUrl(rawUrl) {
+        if (!rawUrl || typeof rawUrl !== 'string') return '';
+        const trimmed = rawUrl.trim();
+        if (!trimmed) return '';
+        if (/^https?:\/\//i.test(trimmed)) return trimmed;
+        if (trimmed.startsWith('//')) return 'https:' + trimmed;
+        if (trimmed.startsWith('/')) return 'https://www.dekorist.se' + trimmed;
+        return 'https://www.dekorist.se/' + trimmed.replace(/^\/+/, '');
+    }
+
+    function getSchemaProductImages(product) {
+        const urls = [];
+        const seen = new Set();
+
+        const addUrl = (val) => {
+            if (!val || typeof val !== 'string') return;
+            val.split(',').forEach(part => {
+                const abs = toAbsoluteSchemaUrl(part);
+                if (abs && /^https?:\/\//i.test(abs) && !seen.has(abs)) {
+                    seen.add(abs);
+                    urls.push(abs);
+                }
+            });
+        };
+
+        if (Array.isArray(product?.images)) {
+            product.images.forEach(addUrl);
+        } else if (typeof product?.images === 'string' && product.images.trim()) {
+            try {
+                const parsed = JSON.parse(product.images);
+                if (Array.isArray(parsed)) parsed.forEach(addUrl);
+                else addUrl(product.images);
+            } catch (_) {
+                addUrl(product.images);
+            }
+        }
+
+        if (typeof product?.image === 'string') {
+            addUrl(product.image);
+        }
+
+        if (Array.isArray(product?.product_variants)) {
+            product.product_variants.forEach(v => {
+                normalizeVariantImages(v).forEach(addUrl);
+            });
+        }
+
+        if (urls.length === 0) {
+            addUrl('https://www.dekorist.se/logo.png');
+        }
+
+        return urls;
     }
 
     function applyColorGallery(colorVariants, shouldResetIndex = true) {
@@ -1891,7 +1945,8 @@ if (window.__productPageInitialized) {
         }
         robotsMeta.setAttribute('content', product.noindex ? 'noindex, nofollow' : 'index, follow');
 
-        const ogImage = product.og_image || (product.images && product.images[0] ? product.images[0] : '');
+        const schemaImages = getSchemaProductImages(product);
+        const ogImage = product.og_image ? toAbsoluteSchemaUrl(product.og_image) : (schemaImages[0] || '');
         const ogTitle = pageTitle;
 
         const setMetaProp = (prop, val) => {
@@ -1952,9 +2007,9 @@ if (window.__productPageInitialized) {
             '@context': 'https://schema.org',
             '@type': 'Product',
             'name': product.name,
-            'image': product.images || [],
+            'image': schemaImages,
             'description': cleanDesc,
-            'sku': String(product.id),
+            'sku': String(product.sku || product.id),
             'brand': {
                 '@type': 'Brand',
                 'name': 'DEKORIST'
