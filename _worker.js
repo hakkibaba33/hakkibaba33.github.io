@@ -1,9 +1,13 @@
 // ==========================================
-// CLOUDFLARE PAGES FUNCTIONS - SPA ROUTING & SEO INFRASTRUCTURE
+// CLOUDFLARE PAGES FUNCTIONS - GSC & SEO INFRASTRUCTURE
 // ==========================================
 
 const PRIMARY_HOST = 'www.dekorist.se';
 const BASE_URL = `https://${PRIMARY_HOST}`;
+const SITE_NAME = 'DEKORIST';
+
+const DEFAULT_SUPABASE_URL = 'https://mowyhsssmpjrwxzvelax.supabase.co';
+const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_Fp4Nstc2lpCPNL-5OHPU8w_KD0AC6xf';
 
 const MAIN_CATEGORY_SLUGS = [
   'alla-produkter',
@@ -11,7 +15,23 @@ const MAIN_CATEGORY_SLUGS = [
   'soffor',
   'gardiner',
   'bord-stolar',
-  'erbjudande'
+  'erbjudande',
+  'rea',
+  'metervara',
+  'gangmattor',
+  'badrumsmattor'
+];
+
+const STATIC_TRAILING_SLASH_PATHS = [
+  '/kopvillkor',
+  '/integritetspolicy',
+  '/kontakt'
+];
+
+const NOINDEX_PREFIXES = [
+  '/favoriter',
+  '/kassa',
+  '/tack'
 ];
 
 const STATIC_SITEMAP_PATHS = [
@@ -27,6 +47,15 @@ const STATIC_SITEMAP_PATHS = [
   '/kontakt/'
 ];
 
+const BOT_UA_REGEX = /googlebot|bingbot|yandex|duckduckbot|baiduspider|slurp|facebookexternalhit|twitterbot|linkedinbot|whatsapp|applebot/i;
+
+function getSupabaseConfig(env) {
+  return {
+    url: (env?.SUPABASE_URL || DEFAULT_SUPABASE_URL).replace(/\/+$/, ''),
+    key: env?.SUPABASE_ANON_KEY || DEFAULT_SUPABASE_ANON_KEY
+  };
+}
+
 function escapeXml(value) {
   return String(value || '')
     .replace(/&/g, '&amp;')
@@ -36,25 +65,52 @@ function escapeXml(value) {
     .replace(/'/g, '&apos;');
 }
 
+function escapeHtmlAttr(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function stripHtml(value) {
+  return String(value || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function fetchJson(url, key, timeoutMs = 3500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (_) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function fetchActiveRows(env, tableName, selectCols) {
-  const supabaseUrl = env?.SUPABASE_URL || 'https://mowyhsssmpjrwxzvelax.supabase.co';
-  const supabaseKey = env?.SUPABASE_ANON_KEY || '';
+  const { url: supabaseUrl, key: supabaseKey } = getSupabaseConfig(env);
   if (!supabaseUrl || !supabaseKey) return [];
 
   const endpoint = new URL(`${supabaseUrl}/rest/v1/${tableName}`);
   endpoint.searchParams.set('select', selectCols);
   endpoint.searchParams.set('active', 'eq.true');
 
-  const res = await fetch(endpoint.toString(), {
-    headers: {
-      apikey: supabaseKey,
-      Authorization: `Bearer ${supabaseKey}`,
-      'Content-Type': 'application/json'
-    }
-  });
-
-  if (!res.ok) return [];
-  const rows = await res.json();
+  const rows = await fetchJson(endpoint.toString(), supabaseKey);
   return Array.isArray(rows) ? rows : [];
 }
 
@@ -69,30 +125,26 @@ async function buildDynamicSitemap(env) {
 
   STATIC_SITEMAP_PATHS.forEach((p) => addUrl(p));
 
-  try {
-    const [categories, products] = await Promise.all([
-      fetchActiveRows(env, 'categories', 'slug,updated_at'),
-      fetchActiveRows(env, 'products', 'slug,updated_at')
-    ]);
+  const [categories, products] = await Promise.all([
+    fetchActiveRows(env, 'categories', 'slug,updated_at'),
+    fetchActiveRows(env, 'products', 'slug,updated_at')
+  ]);
 
-    categories.forEach((cat) => {
-      const slug = String(cat?.slug || '').trim();
-      if (slug) {
-        const lastmod = cat.updated_at ? String(cat.updated_at).slice(0, 10) : null;
-        addUrl(`/${encodeURIComponent(slug)}/`, lastmod);
-      }
-    });
+  categories.forEach((cat) => {
+    const slug = String(cat?.slug || '').trim();
+    if (slug) {
+      const lastmod = cat.updated_at ? String(cat.updated_at).slice(0, 10) : null;
+      addUrl(`/${encodeURIComponent(slug)}/`, lastmod);
+    }
+  });
 
-    products.forEach((prod) => {
-      const slug = String(prod?.slug || '').trim();
-      if (slug) {
-        const lastmod = prod.updated_at ? String(prod.updated_at).slice(0, 10) : null;
-        addUrl(`/produkt/${encodeURIComponent(slug)}`, lastmod);
-      }
-    });
-  } catch (err) {
-    console.error('Sitemap Supabase hatasi:', err);
-  }
+  products.forEach((prod) => {
+    const slug = String(prod?.slug || '').trim();
+    if (slug) {
+      const lastmod = prod.updated_at ? String(prod.updated_at).slice(0, 10) : null;
+      addUrl(`/produkt/${encodeURIComponent(slug)}`, lastmod);
+    }
+  });
 
   const body = [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -108,8 +160,240 @@ async function buildDynamicSitemap(env) {
     status: 200,
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600'
+      'Cache-Control': 'public, max-age=3600, s-maxage=3600'
     }
+  });
+}
+
+function isNoindexPath(pathname) {
+  return NOINDEX_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
+function getRobotsTxt() {
+  return [
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /favoriter/',
+    'Disallow: /kassa/',
+    'Disallow: /tack/',
+    '',
+    `Sitemap: ${BASE_URL}/sitemap.xml`
+  ].join('\n');
+}
+
+function injectSeoIntoHtml(response, seoPayload, statusOverride = null) {
+  const {
+    title,
+    description,
+    canonical,
+    ogType = 'website',
+    ogImage = '',
+    noindex = false,
+    jsonLdObjects = []
+  } = seoPayload;
+
+  const jsonLdScriptHtml = jsonLdObjects
+    .filter(Boolean)
+    .map((obj) => `<script type="application/ld+json" data-worker-seo="true">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`)
+    .join('\n');
+
+  const transformed = new HTMLRewriter()
+    .on('title', {
+      element(el) {
+        if (title) el.setInnerContent(title);
+      }
+    })
+    .on('meta[name="description"]', {
+      element(el) {
+        if (description) el.setAttribute('content', description);
+      }
+    })
+    .on('meta[name="robots"]', {
+      element(el) {
+        el.setAttribute('content', noindex ? 'noindex, nofollow' : 'index, follow');
+      }
+    })
+    .on('link[rel="canonical"]', {
+      element(el) {
+        if (canonical) el.setAttribute('href', canonical);
+      }
+    })
+    .on('meta[property="og:type"]', {
+      element(el) {
+        el.setAttribute('content', ogType);
+      }
+    })
+    .on('meta[property="og:title"]', {
+      element(el) {
+        if (title) el.setAttribute('content', title);
+      }
+    })
+    .on('meta[property="og:description"]', {
+      element(el) {
+        if (description) el.setAttribute('content', description);
+      }
+    })
+    .on('meta[property="og:url"]', {
+      element(el) {
+        if (canonical) el.setAttribute('content', canonical);
+      }
+    })
+    .on('meta[property="og:image"]', {
+      element(el) {
+        if (ogImage) el.setAttribute('content', ogImage);
+      }
+    })
+    .on('head', {
+      element(el) {
+        if (ogImage) {
+          el.append(`<meta property="og:image" content="${escapeHtmlAttr(ogImage)}">`, { html: true });
+        }
+        if (jsonLdScriptHtml) {
+          el.append(jsonLdScriptHtml, { html: true });
+        }
+      }
+    })
+    .transform(response);
+
+  const headers = new Headers(transformed.headers);
+  if (noindex) {
+    headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+
+  return new Response(transformed.body, {
+    status: statusOverride || transformed.status,
+    statusText: transformed.statusText,
+    headers
+  });
+}
+
+async function handleProductRequest(request, env, path) {
+  const parts = path.split('/').filter(Boolean);
+  const slug = parts[1] && parts[1] !== 'index.html' ? decodeURIComponent(parts[1]) : null;
+  const assetResponse = await env.ASSETS.fetch(new URL('/produkt/index.html', request.url));
+
+  if (!slug) {
+    return injectSeoIntoHtml(assetResponse, {
+      title: `Produkt | ${SITE_NAME}`,
+      description: `Köp inredning och mattor online hos ${SITE_NAME}.`,
+      canonical: `${BASE_URL}/alla-produkter/`,
+      noindex: true
+    }, 404);
+  }
+
+  const { url: supabaseUrl, key: supabaseKey } = getSupabaseConfig(env);
+  const endpoint = new URL(`${supabaseUrl}/rest/v1/products`);
+  endpoint.searchParams.set('select', '*');
+  endpoint.searchParams.set('slug', `eq.${slug}`);
+  endpoint.searchParams.set('active', 'eq.true');
+
+  const rows = await fetchJson(endpoint.toString(), supabaseKey);
+  const product = Array.isArray(rows) && rows[0] ? rows[0] : null;
+
+  if (!product) {
+    return injectSeoIntoHtml(assetResponse, {
+      title: `Produkten hittades inte | ${SITE_NAME}`,
+      description: `Den begärda produkten kunde inte hittas hos ${SITE_NAME}.`,
+      canonical: `${BASE_URL}/produkt/${encodeURIComponent(slug)}`,
+      noindex: true
+    }, 404);
+  }
+
+  const canonicalUrl = product.canonical_url
+    ? String(product.canonical_url).trim()
+    : `${BASE_URL}/produkt/${encodeURIComponent(product.slug)}`;
+
+  const cleanDesc = product.seo_description || stripHtml(product.description).slice(0, 160);
+  const title = product.seo_title || `${product.name} | ${SITE_NAME}`;
+  const ogImage = product.og_image || (Array.isArray(product.images) ? product.images[0] : '') || '';
+  const price = product.discount_price || product.base_price || 0;
+
+  const productSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    image: Array.isArray(product.images) ? product.images : [],
+    description: cleanDesc,
+    sku: String(product.id),
+    brand: { '@type': 'Brand', name: SITE_NAME },
+    offers: {
+      '@type': 'Offer',
+      url: canonicalUrl,
+      priceCurrency: 'SEK',
+      price: String(price),
+      availability: 'https://schema.org/InStock',
+      seller: { '@type': 'Organization', name: SITE_NAME }
+    }
+  };
+
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Hem', item: `${BASE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: product.name, item: canonicalUrl }
+    ]
+  };
+
+  return injectSeoIntoHtml(assetResponse, {
+    title,
+    description: cleanDesc,
+    canonical: canonicalUrl,
+    ogType: 'product',
+    ogImage,
+    noindex: Boolean(product.noindex),
+    jsonLdObjects: [productSchema, breadcrumbSchema]
+  });
+}
+
+async function handleCategoryRequest(request, env, url, categorySlug) {
+  const assetResponse = await env.ASSETS.fetch(new URL('/index.html', request.url));
+  const subCategory = url.searchParams.get('kategori');
+  const hasFilterParams = Array.from(url.searchParams.keys()).some((k) => k !== 'kategori');
+
+  const { url: supabaseUrl, key: supabaseKey } = getSupabaseConfig(env);
+  const seoEndpoint = new URL(`${supabaseUrl}/rest/v1/seo_content`);
+  seoEndpoint.searchParams.set('select', '*');
+  seoEndpoint.searchParams.set('page_slug', `eq.${categorySlug}`);
+  seoEndpoint.searchParams.set('active', 'eq.true');
+
+  const seoRows = await fetchJson(seoEndpoint.toString(), supabaseKey);
+  const seoItem = Array.isArray(seoRows) && seoRows[0] ? seoRows[0] : null;
+
+  const baseCanonical = seoItem?.canonical_url
+    ? String(seoItem.canonical_url).trim()
+    : `${BASE_URL}/${encodeURIComponent(categorySlug)}/`;
+
+  const title = seoItem?.title || `${categorySlug.replace(/-/g, ' ')} | ${SITE_NAME}`;
+  const description = seoItem?.meta_description || `Köp ${categorySlug.replace(/-/g, ' ')} online hos ${SITE_NAME}.`;
+  const ogImage = seoItem?.og_image || '';
+  const shouldNoindex = Boolean(seoItem?.noindex || hasFilterParams || subCategory);
+
+  const collectionSchema = {
+    '@context': 'https://schema.org',
+    '@type': seoItem?.schema_type || 'CollectionPage',
+    name: title,
+    description,
+    url: baseCanonical
+  };
+
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Hem', item: `${BASE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: title, item: baseCanonical }
+    ]
+  };
+
+  return injectSeoIntoHtml(assetResponse, {
+    title,
+    description,
+    canonical: baseCanonical,
+    ogType: 'website',
+    ogImage,
+    noindex: shouldNoindex,
+    jsonLdObjects: [collectionSchema, breadcrumbSchema]
   });
 }
 
@@ -118,23 +402,16 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    if (url.hostname === 'dekorist.se') {
+    // 1. Apex domain -> www HTTPS 301
+    if (url.hostname === 'dekorist.se' || url.protocol === 'http:') {
       url.hostname = PRIMARY_HOST;
       url.protocol = 'https:';
       return Response.redirect(url.toString(), 301);
     }
 
+    // 2. robots.txt & sitemap.xml
     if (path === '/robots.txt') {
-      const robotsTxt = [
-        'User-agent: *',
-        'Allow: /',
-        'Disallow: /favoriter/',
-        'Disallow: /kassa/',
-        '',
-        `Sitemap: ${BASE_URL}/sitemap.xml`
-      ].join('\n');
-
-      return new Response(robotsTxt, {
+      return new Response(getRobotsTxt(), {
         status: 200,
         headers: {
           'Content-Type': 'text/plain; charset=utf-8',
@@ -147,36 +424,47 @@ export default {
       return buildDynamicSitemap(env);
     }
 
-    // 1. Statik dosyaları olduğu gibi serve et
-    if (path.match(/\.(css|js|png|jpg|jpeg|webp|gif|svg|ico|woff|woff2|ttf|eot)$/)) {
+    // 3. Statik dosyalar
+    if (path.match(/\.(css|js|png|jpg|jpeg|webp|gif|svg|ico|woff|woff2|ttf|eot|xml|txt|json)$/i)) {
       return env.ASSETS.fetch(request);
     }
 
-    // 2. Statik sayfalar
-    if (path === '/kopvillkor' || path === '/kopvillkor/' || path === '/kopvillkor/index.html') {
-      return env.ASSETS.fetch(new URL('/kopvillkor/index.html', request.url));
+    // 4. Statik sayfalarda trailing slash zorunluluğu (301)
+    if (STATIC_TRAILING_SLASH_PATHS.includes(path)) {
+      url.pathname = `${path}/`;
+      return Response.redirect(url.toString(), 301);
     }
 
-    if (path === '/integritetspolicy' || path === '/integritetspolicy/' || path === '/integritetspolicy/index.html') {
-      return env.ASSETS.fetch(new URL('/integritetspolicy/index.html', request.url));
+    // 5. Noindex tutulacak işlem/favori sayfaları
+    if (isNoindexPath(path)) {
+      const res = await env.ASSETS.fetch(request);
+      const headers = new Headers(res.headers);
+      headers.set('X-Robots-Tag', 'noindex, nofollow');
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
     }
 
-    if (path === '/kontakt' || path === '/kontakt/' || path === '/kontakt/index.html') {
-      return env.ASSETS.fetch(new URL('/kontakt/index.html', request.url));
-    }
-
-    // 3. /produkt/slug-adi -> /produkt/index.html
+    // 6. Ürün sayfaları (/produkt/<slug> ve varyant yolları)
     if (path.startsWith('/produkt/') && path !== '/produkt/' && path !== '/produkt/index.html') {
+      const isBot = BOT_UA_REGEX.test(request.headers.get('user-agent') || '');
+      if (isBot) {
+        return handleProductRequest(request, env, path);
+      }
       return env.ASSETS.fetch(new URL('/produkt/index.html', request.url));
     }
 
-    // 4. Güncel ana kategorilerin alt yolları -> /<kategori>/index.html
-    for (const catSlug of MAIN_CATEGORY_SLUGS) {
-      const prefix = `/${catSlug}/`;
-      const indexFile = `${prefix}index.html`;
-      if (path.startsWith(prefix) && path !== prefix && path !== indexFile) {
-        return env.ASSETS.fetch(new URL(indexFile, request.url));
+    // 7. Kategori yolları
+    const cleanParts = path.split('/').filter(Boolean);
+    const firstSegment = cleanParts[0] || '';
+    if (firstSegment && MAIN_CATEGORY_SLUGS.includes(firstSegment)) {
+      if (cleanParts.length === 1 && !path.endsWith('/')) {
+        url.pathname = `${path}/`;
+        return Response.redirect(url.toString(), 301);
       }
+      const isBot = BOT_UA_REGEX.test(request.headers.get('user-agent') || '');
+      if (isBot) {
+        return handleCategoryRequest(request, env, url, firstSegment);
+      }
+      return env.ASSETS.fetch(new URL('/index.html', request.url));
     }
 
     return env.ASSETS.fetch(request);
