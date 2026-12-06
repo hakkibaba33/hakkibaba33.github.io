@@ -13,10 +13,10 @@ const STRIPE_PUBLISHABLE_KEY = process.env.STRIPE_PUBLISHABLE_KEY
     || '';
 
 const STRIPE_SUCCESS_URL = process.env.STRIPE_SUCCESS_URL 
-    || 'https://dikrug.se/tack';
+    || 'https://ekorist.se/tack';
 
 const STRIPE_CANCEL_URL = process.env.STRIPE_CANCEL_URL 
-    || 'https://dikrug.se/kassa';
+    || 'https://dekorist.se/kassa';
 
 console.log('=== BUILD CONFIG START ===');
 console.log('SUPABASE_URL bulundu mu:', SUPABASE_URL ? 'EVET' : 'HAYIR');

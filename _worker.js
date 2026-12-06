@@ -42,6 +42,10 @@ const STATIC_SITEMAP_PATHS = [
   '/gardiner/',
   '/bord-stolar/',
   '/erbjudande/',
+  '/rea/',
+  '/metervara/',
+  '/gangmattor/',
+  '/badrumsmattor/',
   '/kopvillkor/',
   '/integritetspolicy/',
   '/kontakt/'
@@ -181,6 +185,15 @@ function getRobotsTxt() {
   ].join('\n');
 }
 
+async function resolveCategoryAsset(request, env, categorySlug) {
+  const categoryAssetUrl = new URL(`/${encodeURIComponent(categorySlug)}/index.html`, request.url);
+  const categoryRes = await env.ASSETS.fetch(categoryAssetUrl);
+  if (categoryRes && categoryRes.status === 200) {
+    return categoryRes;
+  }
+  return env.ASSETS.fetch(new URL('/index.html', request.url));
+}
+
 function injectSeoIntoHtml(response, seoPayload, statusOverride = null) {
   const {
     title,
@@ -192,6 +205,7 @@ function injectSeoIntoHtml(response, seoPayload, statusOverride = null) {
     jsonLdObjects = []
   } = seoPayload;
 
+  let hasOgImageTag = false;
   const jsonLdScriptHtml = jsonLdObjects
     .filter(Boolean)
     .map((obj) => `<script type="application/ld+json" data-worker-seo="true">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`)
@@ -240,12 +254,13 @@ function injectSeoIntoHtml(response, seoPayload, statusOverride = null) {
     })
     .on('meta[property="og:image"]', {
       element(el) {
+        hasOgImageTag = true;
         if (ogImage) el.setAttribute('content', ogImage);
       }
     })
     .on('head', {
       element(el) {
-        if (ogImage) {
+        if (ogImage && !hasOgImageTag) {
           el.append(`<meta property="og:image" content="${escapeHtmlAttr(ogImage)}">`, { html: true });
         }
         if (jsonLdScriptHtml) {
@@ -347,7 +362,7 @@ async function handleProductRequest(request, env, path) {
 }
 
 async function handleCategoryRequest(request, env, url, categorySlug) {
-  const assetResponse = await env.ASSETS.fetch(new URL('/index.html', request.url));
+  const assetResponse = await resolveCategoryAsset(request, env, categorySlug);
   const subCategory = url.searchParams.get('kategori');
   const hasFilterParams = Array.from(url.searchParams.keys()).some((k) => k !== 'kategori');
 
@@ -464,7 +479,7 @@ export default {
       if (isBot) {
         return handleCategoryRequest(request, env, url, firstSegment);
       }
-      return env.ASSETS.fetch(new URL('/index.html', request.url));
+      return resolveCategoryAsset(request, env, firstSegment);
     }
 
     return env.ASSETS.fetch(request);
