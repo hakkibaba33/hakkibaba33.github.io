@@ -1,5 +1,5 @@
 // ==========================================
-// CLOUDFLARE PAGES FUNCTIONS - SPA ROUTING & EDGE SEO
+// CLOUDFLARE PAGES FUNCTIONS - SPA ROUTING & EDGE SEO (PRODUCTS + CATEGORIES)
 // ==========================================
 
 const PRIMARY_HOST = 'www.dekorist.se';
@@ -13,6 +13,39 @@ const MAIN_CATEGORY_SLUGS = [
   'bord-stolar',
   'erbjudande'
 ];
+
+const CATEGORY_META_MAP = {
+  'alla-produkter': {
+    name: 'Alla Produkter',
+    title: 'Alla Produkter – Mattor, Gardiner & Möbler | DEKORIST',
+    description: 'Utforska hela sortimentet hos DEKORIST. Handplockade mattor, gardiner, soffor, bord och stolar i skandinavisk design med fri hemleverans.'
+  },
+  'mattor': {
+    name: 'Mattor',
+    title: 'Mattor Online – Moderna, Skandinaviska & Ull-mattor | DEKORIST',
+    description: 'Köp kvalitetsmattor online hos DEKORIST. Stort utbud av moderna mattor, gångmattor och badrumsmattor med 30 dagars öppet köp.'
+  },
+  'soffor': {
+    name: 'Soffor',
+    title: 'Soffor – Hörnsoffor, 2-sits & Fåtöljer | DEKORIST',
+    description: 'Hitta din nya soffa hos DEKORIST. Bekväma hörnsoffor, 2-sits soffor, fåtöljer och soffgrupper i tidlös nordisk form.'
+  },
+  'gardiner': {
+    name: 'Gardiner',
+    title: 'Gardiner – Måttbeställda & Färdiga Gardiner | DEKORIST',
+    description: 'Skapa mjukt ljus och harmoniskt fall med gardiner från DEKORIST. Välj bland stilrena tyger i olika färger och längder.'
+  },
+  'bord-stolar': {
+    name: 'Bord & Stolar',
+    title: 'Bord & Stolar – Matbord, Soffbord, TV-bänkar & Stolar | DEKORIST',
+    description: 'Upptäck matbord, soffbord, sidobord, stolar och moderna TV-bänkar hos DEKORIST. Tidlös design för vardagsrum och matplats.'
+  },
+  'erbjudande': {
+    name: 'Erbjudande & REA',
+    title: 'Erbjudande & REA – Upp till 50% Rabatt på Inredning | DEKORIST',
+    description: 'Fynda utvalda favoriter till kampanjpris hos DEKORIST. Upp till 50% REA på mattor, gardiner, soffor och möbler.'
+  }
+};
 
 const STATIC_SITEMAP_PATHS = [
   '/',
@@ -48,9 +81,16 @@ function stripHtml(html) {
   return String(html || '').replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
 }
 
+function formatSlugToTitle(slug) {
+  return String(slug || '')
+    .split('-')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
 function getSupabaseConfig(env) {
   return {
-    url: env?.SUPABASE_URL || 'https://supabase.co',
+    url: env?.SUPABASE_URL || 'https://mowyhsssmpjrwxzvelax.supabase.co',
     key: env?.SUPABASE_ANON_KEY || ''
   };
 }
@@ -105,6 +145,29 @@ async function fetchProductBySlug(env, slug) {
   return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
 }
 
+async function fetchCategoryBySlug(env, slug) {
+  const { url, key } = getSupabaseConfig(env);
+  if (!url || !key || !slug) return null;
+
+  const endpoint = new URL(`${url}/rest/v1/categories`);
+  endpoint.searchParams.set('select', 'id,name,slug');
+  endpoint.searchParams.set('slug', `eq.${slug}`);
+  endpoint.searchParams.set('active', 'eq.true');
+  endpoint.searchParams.set('limit', '1');
+
+  const res = await fetch(endpoint.toString(), {
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json'
+    }
+  });
+
+  if (!res.ok) return null;
+  const rows = await res.json();
+  return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+}
+
 async function buildDynamicSitemap(env) {
   const urls = new Map();
   const addUrl = (loc, lastmod = null) => {
@@ -131,7 +194,7 @@ async function buildDynamicSitemap(env) {
     });
 
     products.forEach((prod) => {
-      if (prod?.noindex === true) return; // noindex ürünleri sitemap'e alma
+      if (prod?.noindex === true) return;
       const slug = String(prod?.slug || '').trim();
       if (slug) {
         const lastmod = prod.updated_at ? String(prod.updated_at).slice(0, 10) : null;
@@ -161,20 +224,28 @@ async function buildDynamicSitemap(env) {
   });
 }
 
-function injectProductSeo(assetResponse, product, requestUrl) {
+function injectProductSeo(assetResponse, product) {
   const title = product.seo_title?.trim() || `${product.name} | DEKORIST`;
   const rawDesc = product.seo_description?.trim() || stripHtml(product.description) || `${product.name} – Handplockad inredning hos DEKORIST.`;
   const description = rawDesc.slice(0, 160);
   const canonical = product.canonical_url?.trim() || `${BASE_URL}/produkt/${encodeURIComponent(product.slug)}`;
-  const primaryImage = product.og_image?.trim() || (Array.isArray(product.images) && product.images[0]) || `${BASE_URL}/assets/images/hero-bg.webp`;
+  const validImages = Array.isArray(product.images) ? product.images.filter(Boolean) : [];
+  const primaryImage = product.og_image?.trim() || validImages[0] || `${BASE_URL}/assets/images/hero-bg.webp`;
   const activePrice = product.discount_price && Number(product.discount_price) > 0 ? Number(product.discount_price) : Number(product.base_price || 0);
   const inStock = product.stock_status !== 'outofstock' && (product.stock === null || Number(product.stock) > 0);
+
+  const nextYearDate = new Date();
+  nextYearDate.setFullYear(nextYearDate.getFullYear() + 1);
+  const priceValidUntil = nextYearDate.toISOString().slice(0, 10);
+
+  const availabilityUrl = inStock ? 'https://schema.org' : 'https://schema.org';
+  const conditionUrl = 'https://schema.org';
 
   const schemaObj = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    image: Array.isArray(product.images) && product.images.length > 0 ? product.images : [primaryImage],
+    image: validImages.length > 0 ? validImages : [primaryImage],
     description: description,
     sku: product.sku || String(product.id),
     brand: {
@@ -186,124 +257,46 @@ function injectProductSeo(assetResponse, product, requestUrl) {
       url: canonical,
       priceCurrency: 'SEK',
       price: activePrice > 0 ? activePrice : undefined,
-      availability: inStock ? 'https://schema.org' : 'https://schema.org',
-      itemCondition: 'https://schema.org'
+      priceValidUntil: priceValidUntil,
+      availability: availabilityUrl,
+      itemCondition: conditionUrl,
+      seller: {
+        '@type': 'Organization',
+        name: 'DEKORIST'
+      },
+      hasMerchantReturnPolicy: {
+        '@type': 'MerchantReturnPolicy',
+        applicableCountry: 'SE',
+        returnPolicyCategory: 'https://schema.org',
+        merchantReturnDays: 30,
+        returnMethod: 'https://schema.org',
+        returnFees: 'https://schema.org'
+      },
+      shippingDetails: {
+        '@type': 'OfferShippingDetails',
+        shippingDestination: {
+          '@type': 'DefinedRegion',
+          addressCountry: 'SE'
+        },
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          handlingTime: {
+            '@type': 'QuantitativeValue',
+            minValue: 1,
+            maxValue: 3,
+            unitCode: 'DAY'
+          },
+          transitTime: {
+            '@type': 'QuantitativeValue',
+            minValue: 3,
+            maxValue: 7,
+            unitCode: 'DAY'
+          }
+        }
+      }
     }
   };
 
   const robotsMeta = product.noindex ? '<meta name="robots" content="noindex, nofollow">' : '<meta name="robots" content="index, follow">';
 
-  const headTags = `
-    ${robotsMeta}
-    <meta name="description" content="${escapeHtml(description)}">
-    <link rel="canonical" href="${escapeHtml(canonical)}">
-    <meta property="og:type" content="product">
-    <meta property="og:title" content="${escapeHtml(title)}">
-    <meta property="og:description" content="${escapeHtml(description)}">
-    <meta property="og:url" content="${escapeHtml(canonical)}">
-    <meta property="og:image" content="${escapeHtml(primaryImage)}">
-    <script type="application/ld+json">${JSON.stringify(schemaObj)}</script>
-  `;
-
-  return new HTMLRewriter()
-    .on('title', {
-      element(el) {
-        el.setInnerContent(title);
-      }
-    })
-    .on('meta[name="description"], link[rel="canonical"], meta[property^="og:"]', {
-      element(el) {
-        el.remove();
-      }
-    })
-    .on('head', {
-      element(el) {
-        el.append(headTags, { html: true });
-      }
-    })
-    .on('h1', {
-      element(el) {
-        el.setInnerContent(product.name);
-      }
-    })
-    .transform(assetResponse);
-}
-
-export default {
-  async fetch(request, env, ctx) {
-    const url = new URL(request.url);
-    const path = url.pathname;
-
-    if (url.hostname === 'dekorist.se') {
-      url.hostname = PRIMARY_HOST;
-      url.protocol = 'https:';
-      return Response.redirect(url.toString(), 301);
-    }
-
-    if (path === '/robots.txt') {
-      const robotsTxt = [
-        'User-agent: *',
-        'Allow: /',
-        'Disallow: /favoriter/',
-        'Disallow: /kassa/',
-        '',
-        `Sitemap: ${BASE_URL}/sitemap.xml`
-      ].join('\n');
-
-      return new Response(robotsTxt, {
-        status: 200,
-        headers: {
-          'Content-Type': 'text/plain; charset=utf-8',
-          'Cache-Control': 'public, max-age=3600'
-        }
-      });
-    }
-
-    if (path === '/sitemap.xml') {
-      return buildDynamicSitemap(env);
-    }
-
-    // 1. Statik dosyaları olduğu gibi serve et
-    if (path.match(/\.(css|js|png|jpg|jpeg|webp|gif|svg|ico|woff|woff2|ttf|eot)$/)) {
-      return env.ASSETS.fetch(request);
-    }
-
-    // 2. Statik sayfalar
-    if (path === '/kopvillkor' || path === '/kopvillkor/' || path === '/kopvillkor/index.html') {
-      return env.ASSETS.fetch(new URL('/kopvillkor/index.html', request.url));
-    }
-
-    if (path === '/integritetspolicy' || path === '/integritetspolicy/' || path === '/integritetspolicy/index.html') {
-      return env.ASSETS.fetch(new URL('/integritetspolicy/index.html', request.url));
-    }
-
-    if (path === '/kontakt' || path === '/kontakt/' || path === '/kontakt/index.html') {
-      return env.ASSETS.fetch(new URL('/kontakt/index.html', request.url));
-    }
-
-    // 3. /produkt/slug-adi -> Dinamik SEO verileriyle /produkt/index.html
-    if (path.startsWith('/produkt/') && path !== '/produkt/' && path !== '/produkt/index.html') {
-      const slug = decodeURIComponent(path.replace('/produkt/', '').replace(/\/$/, ''));
-      const [assetResponse, product] = await Promise.all([
-        env.ASSETS.fetch(new URL('/produkt/index.html', request.url)),
-        fetchProductBySlug(env, slug)
-      ]);
-
-      if (product) {
-        return injectProductSeo(assetResponse, product, url);
-      }
-      return assetResponse;
-    }
-
-    // 4. Güncel ana kategorilerin alt yolları -> /<kategori>/index.html
-    for (const catSlug of MAIN_CATEGORY_SLUGS) {
-      const prefix = `/${catSlug}/`;
-      const indexFile = `${prefix}index.html`;
-      if (path.startsWith(prefix) && path !== prefix && path !== indexFile) {
-        return env.ASSETS.fetch(new URL(indexFile, request.url));
-      }
-    }
-
-    return env.ASSETS.fetch(request);
-  }
-};
+  const headTags = [
