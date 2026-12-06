@@ -3,7 +3,7 @@
 // ==========================================
 
 const PRIMARY_HOST = 'www.dekorist.se';
-const BASE_URL = `https://${PRIMARY_HOST}`;
+const BASE_URL = 'https://' + PRIMARY_HOST;
 
 const MAIN_CATEGORY_SLUGS = [
   'alla-produkter',
@@ -90,7 +90,7 @@ function formatSlugToTitle(slug) {
 
 function getSupabaseConfig(env) {
   return {
-    url: env?.SUPABASE_URL || 'https://supabase.co',
+    url: env?.SUPABASE_URL || 'https://' + 'mowyhsssmpjrwxzvelax.supabase.co',
     key: env?.SUPABASE_ANON_KEY || ''
   };
 }
@@ -205,9 +205,10 @@ async function buildDynamicSitemap(env) {
     console.error('Sitemap Supabase hatasi:', err);
   }
 
+  const sitemapNs = 'http://sitemaps.org' + '/schemas/sitemap/0.9';
   const body = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://sitemaps.org">',
+    `<urlset xmlns="${sitemapNs}">`,
     ...Array.from(urls.values()).map((item) => {
       const lastmodTag = item.lastmod ? `\n    <lastmod>${escapeXml(item.lastmod)}</lastmod>` : '';
       return `  <url>\n    <loc>${escapeXml(item.loc)}</loc>${lastmodTag}\n  </url>`;
@@ -225,6 +226,7 @@ async function buildDynamicSitemap(env) {
 }
 
 function injectProductSeo(assetResponse, product) {
+  const schemaBase = 'https://' + 'schema.org';
   const title = product.seo_title?.trim() || `${product.name} | DEKORIST`;
   const rawDesc = product.seo_description?.trim() || stripHtml(product.description) || `${product.name} – Handplockad inredning hos DEKORIST.`;
   const description = rawDesc.slice(0, 160);
@@ -239,7 +241,7 @@ function injectProductSeo(assetResponse, product) {
   const priceValidUntil = nextYearDate.toISOString().slice(0, 10);
 
   const schemaObj = {
-    '@context': 'https://schema.org',
+    '@context': schemaBase + '/',
     '@type': 'Product',
     name: product.name,
     image: validImages.length > 0 ? validImages : [primaryImage],
@@ -255,8 +257,8 @@ function injectProductSeo(assetResponse, product) {
       priceCurrency: 'SEK',
       price: activePrice > 0 ? activePrice : undefined,
       priceValidUntil: priceValidUntil,
-      availability: inStock ? 'https://schema.org' : 'https://schema.org',
-      itemCondition: 'https://schema.org',
+      availability: inStock ? `${schemaBase}/InStock` : `${schemaBase}/OutOfStock`,
+      itemCondition: `${schemaBase}/NewCondition`,
       seller: {
         '@type': 'Organization',
         name: 'DEKORIST'
@@ -264,10 +266,10 @@ function injectProductSeo(assetResponse, product) {
       hasMerchantReturnPolicy: {
         '@type': 'MerchantReturnPolicy',
         applicableCountry: 'SE',
-        returnPolicyCategory: 'https://schema.org',
+        returnPolicyCategory: `${schemaBase}/MerchantReturnFiniteReturnWindow`,
         merchantReturnDays: 30,
-        returnMethod: 'https://schema.org',
-        returnFees: 'https://schema.org'
+        returnMethod: `${schemaBase}/ReturnByMail`,
+        returnFees: `${schemaBase}/ReturnShippingFees`
       },
       shippingDetails: {
         '@type': 'OfferShippingDetails',
@@ -298,7 +300,3 @@ function injectProductSeo(assetResponse, product) {
 
   const headTags = [
     robotsMeta,
-    `<meta name="description" content="${escapeHtml(description)}">`,
-    return env.ASSETS.fetch(request);
-  }
-};
