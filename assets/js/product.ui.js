@@ -42,7 +42,7 @@ if (window.__productPageInitialized) {
         if (product && product.canonical_url) {
             return String(product.canonical_url).trim();
         }
-        return `https://www.dekorist.se/produkt/${product?.slug || ''}`;
+        return `https://www.dekorist.se/produkt/${encodeURIComponent(product?.slug || '')}`;
     }
 
     function syncVariantUrl(productSlug, colorName, sizeName) {
@@ -55,7 +55,6 @@ if (window.__productPageInitialized) {
         const nextPath = colorSlug ? `${basePath}/${encodeURIComponent(colorSlug)}` : basePath;
         const params = new URLSearchParams(window.location.search);
 
-        // Eski veya gereksiz query parametrelerini temizle
         params.delete('slug');
         params.delete('color');
         params.delete('farg');
@@ -78,6 +77,13 @@ if (window.__productPageInitialized) {
                 '',
                 nextUrl
             );
+        }
+
+        if (currentProduct) {
+            const canonical = document.querySelector('link[rel="canonical"]');
+            if (canonical) {
+                canonical.setAttribute('href', getCanonicalProductUrl(currentProduct));
+            }
         }
     }
 
@@ -225,28 +231,6 @@ if (window.__productPageInitialized) {
         }
     }
 
-    function syncDesktopGalleryIndexes(startIndex = 0) {
-        const cols = document.querySelectorAll('#desktop-gallery .main-image-column');
-        if (!cols.length || !currentImages.length) return;
-
-        cols.forEach((col, slotIdx) => {
-            const imgIdx = (startIndex + slotIdx) % currentImages.length;
-            const img = col.querySelector('img.main-image');
-            col.setAttribute('data-index', imgIdx);
-
-            if (img) {
-                img.src = currentImages[imgIdx];
-                img.alt = `${currentProduct?.name || 'Produkt'} - ${selectedColor || ''} - ${imgIdx + 1}`;
-                img.setAttribute('data-lightbox-index', imgIdx);
-                img.onclick = () => openLightbox(imgIdx);
-            }
-        });
-
-        document.querySelectorAll('#gallery-thumbnail-list .thumbnail-item').forEach((thumb, i) => {
-            thumb.classList.toggle('selected', i === startIndex);
-        });
-    }
-
     function renderColorSwatches(variants, initialVariant = null) {
         const container = document.getElementById('color-selector');
         const swatchesContainer = document.getElementById('color-swatches');
@@ -375,10 +359,54 @@ if (window.__productPageInitialized) {
             if (products.length > 0 && products[0].slug) {
                 window.location.replace('/produkt/' + products[0].slug);
             } else {
-                window.location.href = '/404.html';
+                renderProductNotFound();
             }
         } catch (e) {
-            window.location.href = '/404.html';
+            renderProductNotFound();
+        }
+    }
+
+    function renderProductNotFound() {
+        hideAllSkeletons();
+        document.title = 'Produkten hittades inte | DEKORIST';
+        let robotsMeta = document.querySelector('meta[name="robots"]');
+        if (!robotsMeta) {
+            robotsMeta = document.createElement('meta');
+            robotsMeta.setAttribute('name', 'robots');
+            document.head.appendChild(robotsMeta);
+        }
+        robotsMeta.setAttribute('content', 'noindex, nofollow');
+
+        const pageEl = document.querySelector('.product-page');
+        if (pageEl) {
+            pageEl.innerHTML = '<p style="text-align:center;padding:60px;">Produkt hittades inte. <a href="/">Tillbaka till startsidan</a></p>';
+        }
+    }
+
+    function renderProductBreadcrumb(product) {
+        const nav = document.getElementById('breadcrumb-nav');
+        if (!nav || !product) return;
+
+        let primaryCatSlug = '';
+        if (Array.isArray(product.categories) && product.categories.length > 0) {
+            primaryCatSlug = String(product.categories[0] || '').trim();
+        } else if (typeof product.categories === 'string' && product.categories.trim()) {
+            try {
+                const parsed = JSON.parse(product.categories);
+                if (Array.isArray(parsed) && parsed.length > 0) primaryCatSlug = String(parsed[0]).trim();
+            } catch (_) {
+                primaryCatSlug = product.categories.trim();
+            }
+        }
+
+        const catLabel = primaryCatSlug
+            ? primaryCatSlug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+            : '';
+
+        if (primaryCatSlug && catLabel) {
+            nav.innerHTML = `<a href="/">Hem</a> <span class="sep">/</span> <a href="/${encodeURIComponent(primaryCatSlug)}/">${escapeHtml(catLabel)}</a> <span class="sep">/</span> <span>${escapeHtml(product.name)}</span>`;
+        } else {
+            nav.innerHTML = `<a href="/">Hem</a> <span class="sep">/</span> <span>${escapeHtml(product.name)}</span>`;
         }
     }
 
@@ -455,7 +483,7 @@ if (window.__productPageInitialized) {
         const urlParams = new URLSearchParams(window.location.search);
 
         if (parts.length >= 2 && parts[0] === 'produkt') {
-            slug = parts[1];
+            slug = decodeURIComponent(parts[1]);
             if (slug === 'index.html') slug = null;
             if (parts.length >= 3 && parts[2] && parts[2] !== 'index.html') {
                 requestedColorSlug = toSlug(decodeURIComponent(parts[2]));
@@ -485,22 +513,19 @@ if (window.__productPageInitialized) {
         }
 
         if (!slug) {
-            hideAllSkeletons();
-            document.querySelector('.product-page').innerHTML =
-                '<p style="text-align:center;padding:60px;">Produkt hittades inte. <a href="/">Tillbaka till startsidan</a></p>';
+            renderProductNotFound();
             return;
         }
 
         try {
             const products = await supabaseGet('products', {
                 slug: 'eq.' + slug,
+                active: 'eq.true',
                 select: '*'
             });
 
             if (products.length === 0) {
-                hideAllSkeletons();
-                document.querySelector('.product-page').innerHTML =
-                    '<p style="text-align:center;padding:60px;">Produkt hittades inte. <a href="/">Tillbaka till startsidan</a></p>';
+                renderProductNotFound();
                 return;
             }
 
@@ -530,6 +555,8 @@ if (window.__productPageInitialized) {
             setText('page-title-product-name', f.Name);
             setText('breadcrumb-product-name', f.Name);
             setText('product-main-name-desktop', f.Name);
+            setText('product-main-name-mobile', f.Name);
+            renderProductBreadcrumb(p);
 
             const sizeDisplayEl = document.getElementById('selected-size-display-desktop');
             const sizeValueEl = document.getElementById('selected-size-value');
@@ -542,7 +569,7 @@ if (window.__productPageInitialized) {
 
             setHTML('product-specs', f.Product_info ? formatAccordionText(f.Product_info) : '<div class="specs-content-placeholder"><p>Material, skötselråd och övrig produktinformation visas här.</p></div>');
 
-            setHTML('product-delivery', f.Delivery_return ? '<div class="delivery-content-placeholder">' + f.Delivery_return.split('\n').join('<br>') + '</div>' : '...');
+            setHTML('product-delivery', f.Delivery_return ? '<div class="delivery-content-placeholder">' + f.Delivery_return.split('\n').join('<br>') + '</div>' : '<div class="delivery-content-placeholder"><p>Leveranstid: ' + escapeHtml(f.Delivery_time) + '. 30 dagars öppet köp.</p></div>');
 
             if (typeof setupSizeDrawer === 'function') setupSizeDrawer(f.Size_tooltip, f.Variants);
 
@@ -678,8 +705,10 @@ if (window.__productPageInitialized) {
             isHydratingFromUrl = false;
             console.error("Hata:", e);
             hideAllSkeletons();
-            document.querySelector('.product-page').innerHTML =
-                '<p style="text-align:center;padding:60px;">Kunde inte ladda produkten. <a href="/">Tillbaka till startsidan</a></p>';
+            const pageEl = document.querySelector('.product-page');
+            if (pageEl) {
+                pageEl.innerHTML = '<p style="text-align:center;padding:60px;">Kunde inte ladda produkten. <a href="/">Tillbaka till startsidan</a></p>';
+            }
         }
     }
 
@@ -1187,7 +1216,7 @@ if (window.__productPageInitialized) {
             html += `
                 <div class="mobile-gallery-slide" data-index="${i}">
                     ${i === 0 ? cornerBadgeHTML : ''}${i === 1 ? secondaryBadgeHTML : ''}
-                    <img src="${img}" alt="${currentProduct.name} - ${i + 1}">
+                    <img src="${img}" alt="${escapeHtml(currentProduct.name)} - ${i + 1}">
                 </div>
             `;
         });
@@ -1575,11 +1604,11 @@ if (window.__productPageInitialized) {
                      onclick="selectVariantFromFiltered(${index})">
                     <div class="variant-drawer-image">
                         <img src="${thumbImg}"
-                             alt="${productName} ${variant.size}"
+                             alt="${escapeHtml(productName)} ${escapeHtml(variant.size || '')}"
                              onerror="this.style.display='none'">
                     </div>
                     <div class="variant-drawer-info">
-                        <span class="variant-size">${variant.size || '-'}</span>
+                        <span class="variant-size">${escapeHtml(variant.size || '-')}</span>
                         <span class="variant-price">
                             ${hasDiscount
                                 ? '<span class="current-price price-discount">' + displayPrice + ' Kr</span> <span class="original-price">' + originalPrice + ' Kr</span>'
@@ -1831,11 +1860,9 @@ if (window.__productPageInitialized) {
     function updateProductMetaTags(product) {
         if (!product) return;
 
-        if (product.seo_title) {
-            document.title = product.seo_title;
-        } else {
-            document.title = `${product.name} | DEKORIST`;
-        }
+        const cleanDesc = product.seo_description || product.description?.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().substring(0, 160) || '';
+        const pageTitle = product.seo_title || `${product.name} | DEKORIST`;
+        document.title = pageTitle;
 
         let metaDesc = document.querySelector('meta[name="description"]');
         if (!metaDesc) {
@@ -1843,18 +1870,8 @@ if (window.__productPageInitialized) {
             metaDesc.setAttribute('name', 'description');
             document.head.appendChild(metaDesc);
         }
-        if (product.seo_description) {
-            metaDesc.setAttribute('content', product.seo_description);
-        }
-
-        if (product.seo_keywords) {
-            let metaKeywords = document.querySelector('meta[name="keywords"]');
-            if (!metaKeywords) {
-                metaKeywords = document.createElement('meta');
-                metaKeywords.setAttribute('name', 'keywords');
-                document.head.appendChild(metaKeywords);
-            }
-            metaKeywords.setAttribute('content', product.seo_keywords);
+        if (cleanDesc) {
+            metaDesc.setAttribute('content', cleanDesc);
         }
 
         const canonicalUrl = getCanonicalProductUrl(product);
@@ -1866,110 +1883,56 @@ if (window.__productPageInitialized) {
         }
         canonical.setAttribute('href', canonicalUrl);
 
+        let robotsMeta = document.querySelector('meta[name="robots"]');
+        if (!robotsMeta) {
+            robotsMeta = document.createElement('meta');
+            robotsMeta.setAttribute('name', 'robots');
+            document.head.appendChild(robotsMeta);
+        }
+        robotsMeta.setAttribute('content', product.noindex ? 'noindex, nofollow' : 'index, follow');
+
         const ogImage = product.og_image || (product.images && product.images[0] ? product.images[0] : '');
-        const ogTitle = product.seo_title || product.name;
-        const ogDesc = product.seo_description || product.description?.replace(/<[^>]*>/g, '').substring(0, 160) || '';
+        const ogTitle = pageTitle;
 
-        let ogTitleTag = document.querySelector('meta[property="og:title"]');
-        if (!ogTitleTag) {
-            ogTitleTag = document.createElement('meta');
-            ogTitleTag.setAttribute('property', 'og:title');
-            document.head.appendChild(ogTitleTag);
-        }
-        ogTitleTag.setAttribute('content', ogTitle);
+        const setMetaProp = (prop, val) => {
+            if (!val) return;
+            let tag = document.querySelector(`meta[property="${prop}"]`);
+            if (!tag) {
+                tag = document.createElement('meta');
+                tag.setAttribute('property', prop);
+                document.head.appendChild(tag);
+            }
+            tag.setAttribute('content', val);
+        };
 
-        let ogDescTag = document.querySelector('meta[property="og:description"]');
-        if (!ogDescTag) {
-            ogDescTag = document.createElement('meta');
-            ogDescTag.setAttribute('property', 'og:description');
-            document.head.appendChild(ogDescTag);
-        }
-        ogDescTag.setAttribute('content', ogDesc);
+        const setMetaName = (name, val) => {
+            if (!val) return;
+            let tag = document.querySelector(`meta[name="${name}"]`);
+            if (!tag) {
+                tag = document.createElement('meta');
+                tag.setAttribute('name', name);
+                document.head.appendChild(tag);
+            }
+            tag.setAttribute('content', val);
+        };
 
+        setMetaProp('og:type', 'product');
+        setMetaProp('og:title', ogTitle);
+        setMetaProp('og:description', cleanDesc);
+        setMetaProp('og:url', canonicalUrl);
         if (ogImage) {
-            let ogImageTag = document.querySelector('meta[property="og:image"]');
-            if (!ogImageTag) {
-                ogImageTag = document.createElement('meta');
-                ogImageTag.setAttribute('property', 'og:image');
-                document.head.appendChild(ogImageTag);
-            }
-            ogImageTag.setAttribute('content', ogImage);
-
-            let ogWidth = document.querySelector('meta[property="og:image:width"]');
-            if (!ogWidth) {
-                ogWidth = document.createElement('meta');
-                ogWidth.setAttribute('property', 'og:image:width');
-                document.head.appendChild(ogWidth);
-            }
-            ogWidth.setAttribute('content', '1200');
-
-            let ogHeight = document.querySelector('meta[property="og:image:height"]');
-            if (!ogHeight) {
-                ogHeight = document.createElement('meta');
-                ogHeight.setAttribute('property', 'og:image:height');
-                document.head.appendChild(ogHeight);
-            }
-            ogHeight.setAttribute('content', '630');
+            setMetaProp('og:image', ogImage);
+            setMetaProp('og:image:width', '1200');
+            setMetaProp('og:image:height', '630');
         }
 
-        let ogType = document.querySelector('meta[property="og:type"]');
-        if (!ogType) {
-            ogType = document.createElement('meta');
-            ogType.setAttribute('property', 'og:type');
-            document.head.appendChild(ogType);
-        }
-        ogType.setAttribute('content', 'product');
+        setMetaName('twitter:card', 'summary_large_image');
+        setMetaName('twitter:title', ogTitle);
+        setMetaName('twitter:description', cleanDesc);
+        if (ogImage) setMetaName('twitter:image', ogImage);
 
-        let ogUrl = document.querySelector('meta[property="og:url"]');
-        if (!ogUrl) {
-            ogUrl = document.createElement('meta');
-            ogUrl.setAttribute('property', 'og:url');
-            document.head.appendChild(ogUrl);
-        }
-        ogUrl.setAttribute('content', canonicalUrl);
-
-        let twitterCard = document.querySelector('meta[name="twitter:card"]');
-        if (!twitterCard) {
-            twitterCard = document.createElement('meta');
-            twitterCard.setAttribute('name', 'twitter:card');
-            document.head.appendChild(twitterCard);
-        }
-        twitterCard.setAttribute('content', 'summary_large_image');
-
-        let twitterTitle = document.querySelector('meta[name="twitter:title"]');
-        if (!twitterTitle) {
-            twitterTitle = document.createElement('meta');
-            twitterTitle.setAttribute('name', 'twitter:title');
-            document.head.appendChild(twitterTitle);
-        }
-        twitterTitle.setAttribute('content', ogTitle);
-
-        let twitterDesc = document.querySelector('meta[name="twitter:description"]');
-        if (!twitterDesc) {
-            twitterDesc = document.createElement('meta');
-            twitterDesc.setAttribute('name', 'twitter:description');
-            document.head.appendChild(twitterDesc);
-        }
-        twitterDesc.setAttribute('content', ogDesc);
-
-        if (ogImage) {
-            let twitterImage = document.querySelector('meta[name="twitter:image"]');
-            if (!twitterImage) {
-                twitterImage = document.createElement('meta');
-                twitterImage.setAttribute('name', 'twitter:image');
-                document.head.appendChild(twitterImage);
-            }
-            twitterImage.setAttribute('content', ogImage);
-        }
-
-        if (product.noindex) {
-            let robotsMeta = document.querySelector('meta[name="robots"]');
-            if (!robotsMeta) {
-                robotsMeta = document.createElement('meta');
-                robotsMeta.setAttribute('name', 'robots');
-                document.head.appendChild(robotsMeta);
-            }
-            robotsMeta.setAttribute('content', 'noindex, nofollow');
+        if (document.querySelector('script[data-worker-seo="true"]')) {
+            return;
         }
 
         const displayPrice = product.discount_price || product.base_price || 0;
@@ -1990,7 +1953,7 @@ if (window.__productPageInitialized) {
             '@type': 'Product',
             'name': product.name,
             'image': product.images || [],
-            'description': product.seo_description || product.description?.replace(/<[^>]*>/g, '') || '',
+            'description': cleanDesc,
             'sku': String(product.id),
             'brand': {
                 '@type': 'Brand',
