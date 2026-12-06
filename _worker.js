@@ -299,3 +299,6 @@ function injectProductSeo(assetResponse, product) {
   const headTags = [
     robotsMeta,
     `<meta name="description" content="${escapeHtml(description)}">`,
+    return env.ASSETS.fetch(request);
+  }
+};
