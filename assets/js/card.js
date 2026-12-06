@@ -1,9 +1,8 @@
 // ==========================================
-// CARD.JS v1.2 - DEKORIST Ürün Kartı Modülü
-// Ortak: category.js + index.js (SV/EN i18n destekli)
+// CARD.JS v1.3 - DEKORIST Ürün Kartı Modülü
+// Ortak: category.js + index.js + product.ui.js (SV/EN i18n destekli)
 // ==========================================
 
-// ===== RENK EŞLEŞTİRME - İsveççe -> CSS =====
 const COLOR_MAP = {
     'traventin': '#DFD1B8', 'traventen': '#DFD1B8',
     'atlantek': '#9E734A',
@@ -46,7 +45,6 @@ const COLOR_MAP = {
     'transparent': 'rgba(200,200,200,0.3)',
 };
 
-// Ürün objelerini ID ile saklayalım ki dil değişince kartlar yeniden çizilebilsin
 const __productRegistry = new Map();
 
 function getCardLang() {
@@ -77,9 +75,14 @@ function getColorStyle(colorName) {
     return '#ccc';
 }
 
-// ===== FİYAT HESAPLAMA =====
 function getDisplayPrice(product) {
-    return product.discount_price || product.base_price || 0;
+    if (!product) return 0;
+    const base = Number(product.base_price) || 0;
+    const disc = product.discount_price != null && product.discount_price !== '' ? Number(product.discount_price) : null;
+    if (disc !== null && !Number.isNaN(disc) && disc > 0 && (base <= 0 || disc < base)) {
+        return disc;
+    }
+    return base;
 }
 
 function normalizeVariantSizeList(rawList, formatter) {
@@ -116,7 +119,6 @@ function formatExtraSizeBadge(extraCount) {
     return `<span class="variant-extra-badge"> ${escapeHtml(label)}</span>`;
 }
 
-// ===== VARYANT METNİ =====
 function getVariantDisplayText(product) {
     if (!product) return '';
 
@@ -157,7 +159,6 @@ function getVariantDisplayText(product) {
     return `<span class="variant-main">${escapeHtml(variants[0])}</span>${extraHtml}`;
 }
 
-// ===== HTML ESCAPE =====
 function escapeHtml(text) {
     if (!text) return '';
     const div = document.createElement('div');
@@ -165,7 +166,6 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
-// ===== WISHLIST FONKSIYONLARI =====
 function isInWishlist(productId) {
     try {
         const wishlist = JSON.parse(localStorage.getItem('wishlistItems')) || [];
@@ -228,7 +228,6 @@ function toggleWishlistItem(productId, name, price, image) {
     });
 }
 
-// ===== ÜRÜN KARTI OLUŞTURMA =====
 function truncateWords(text, maxWords) {
     const fallbackName = cardText('card.product_fallback', {}, 'Produkt', 'Product');
     if (!text) return fallbackName;
@@ -237,13 +236,21 @@ function truncateWords(text, maxWords) {
     return words.slice(0, maxWords).join(' ') + '...';
 }
 
-// ===== EKRAN BOYUTUNA GÖRE KELİME SAYISI =====
 function getMaxWords() {
     return window.innerWidth < 768 ? 2 : 3;
 }
 
+function buildProductCardUrl(product) {
+    const cleanSlug = product?.slug ? String(product.slug).trim() : '';
+    if (cleanSlug) {
+        return `/produkt/${encodeURIComponent(cleanSlug)}`;
+    }
+    return `/produkt/?id=${encodeURIComponent(String(product?.id || ''))}`;
+}
+
 function createProductCard(product, isWishlisted) {
-    if (product && product.id != null) {
+    if (!product) return '';
+    if (product.id != null) {
         __productRegistry.set(String(product.id), product);
     }
 
@@ -251,12 +258,13 @@ function createProductCard(product, isWishlisted) {
         ? isWishlisted
         : isInWishlist(product.id);
 
-    const hasDiscount = product.discount_price && product.discount_price < product.base_price;
+    const basePrice = Number(product.base_price) || 0;
     const price = getDisplayPrice(product);
+    const hasDiscount = product.discount_price != null && product.discount_price !== '' && Number(product.discount_price) > 0 && price < basePrice;
 
     const priceHTML = hasDiscount
         ? `<span class="current-price price-discount">${price.toLocaleString('sv-SE')} Kr</span>
-           <span class="original-price">${(product.base_price || 0).toLocaleString('sv-SE')} Kr</span>`
+           <span class="original-price">${basePrice.toLocaleString('sv-SE')} Kr</span>`
         : `<span class="current-price">${price.toLocaleString('sv-SE')} Kr</span>`;
 
     const variantText = getVariantDisplayText(product);
@@ -273,9 +281,7 @@ function createProductCard(product, isWishlisted) {
         ? `<div class="card-badges-wrapper">${cornerBadgeHTML}${secondaryBadgeHTML}</div>`
         : '';
 
-    const productUrl = product.slug
-        ? '/produkt/' + encodeURIComponent(String(product.slug).trim())
-        : '/produkt/index.html?id=' + encodeURIComponent(String(product.id));
+    const productUrl = buildProductCardUrl(product);
 
     const colors = Array.from(
         new Set(
@@ -305,9 +311,9 @@ function createProductCard(product, isWishlisted) {
         ? cardText('wishlist.remove', {}, 'Ta bort från favoriter', 'Remove from wishlist')
         : cardText('wishlist.add', {}, 'Lägg till favoriter', 'Add to wishlist');
 
-    return `<div class="product-card" data-product-id="${String(product.id)}" data-id="${String(product.id)}">
+    return `<div class="product-card" data-product-id="${escapeHtml(String(product.id))}" data-id="${escapeHtml(String(product.id))}">
         <div class="image-box">
-            <a href="${productUrl}">
+            <a href="${escapeHtml(productUrl)}">
                 <img
                     data-src="${escapeHtml(product.image || '')}"
                     alt="${escapeHtml(product.name || '')}"
@@ -318,10 +324,10 @@ function createProductCard(product, isWishlisted) {
             </a>
             ${hasDiscount ? `<span class="discount-badge">${escapeHtml(dealLabel)}</span>` : ''}
             ${badgesWrapperHTML}
-            <button class="wishlist-btn ${resolvedWishlisted ? 'active' : ''}"
-                    data-product-id="${String(product.id)}"
-                    aria-label="${escapeHtml(wishlistAriaLabel)}"
-                    onclick="event.preventDefault(); event.stopPropagation(); toggleWishlistItem('${String(product.id)}', '${escapeHtml(product.name || '')}', ${price}, '${escapeHtml(product.image || '')}')">
+            <button type="button"
+                    class="wishlist-btn ${resolvedWishlisted ? 'active' : ''}"
+                    data-product-id="${escapeHtml(String(product.id))}"
+                    aria-label="${escapeHtml(wishlistAriaLabel)}">
                 <svg class="heart-icon" viewBox="0 0 24 24" fill="${resolvedWishlisted ? '#b1996c' : 'none'}" stroke="${resolvedWishlisted ? '#b1996c' : 'var(--dk-primary, #1a1a1a)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path class="heart-path" d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
                 </svg>
@@ -336,7 +342,7 @@ function createProductCard(product, isWishlisted) {
             </button>
         </div>
         <div class="product-info">
-            <h3 class="product-title">${escapeHtml(truncateWords(product.name, getMaxWords()))}</h3>
+            <h3 class="product-title"><a href="${escapeHtml(productUrl)}">${escapeHtml(truncateWords(product.name, getMaxWords()))}</a></h3>
             <div class="product-variants-row">
                 ${variantText ? `<div class="product-variants">${variantText}</div>` : ''}
             </div>
@@ -348,7 +354,6 @@ function createProductCard(product, isWishlisted) {
     </div>`;
 }
 
-// Dil değiştiğinde ekranda kayıtlı ürün kartlarını tazele
 function refreshRenderedCards() {
     document.querySelectorAll('.product-card[data-product-id]').forEach(cardEl => {
         const pid = cardEl.getAttribute('data-product-id');
@@ -380,7 +385,6 @@ window.addEventListener('dekorist:lang-change', () => {
     refreshRenderedCards();
 });
 
-// ===== LAZY LOADING (Profesyonel Resim Yükleme) =====
 let imageObserver = null;
 
 function initLazyImages() {
@@ -427,7 +431,6 @@ function initLazyImages() {
     });
 }
 
-// ===== WISHLIST EVENT ATTACHMENT (Delegation) =====
 function attachWishlistEvents(containerSelector) {
     const container = document.querySelector(containerSelector || '#product-grid');
     if (!container) return;
@@ -445,12 +448,23 @@ function handleWishlistClick(e) {
     const productId = btn.dataset.productId;
     if (!productId) return;
 
+    const regProduct = __productRegistry.get(String(productId));
+    if (regProduct) {
+        toggleWishlistItem(
+            String(productId),
+            regProduct.name || '',
+            getDisplayPrice(regProduct),
+            regProduct.image || ''
+        );
+        return;
+    }
+
     const card = btn.closest('.product-card');
     const nameEl = card?.querySelector('.product-title');
     const priceEl = card?.querySelector('.current-price');
     const imgEl = card?.querySelector('img');
 
-    const name = nameEl ? nameEl.textContent : '';
+    const name = nameEl ? nameEl.textContent.trim() : '';
     const priceText = priceEl ? priceEl.textContent : '0';
     const price = parseFloat(priceText.replace(/[^0-9]/g, '')) || 0;
     const image = imgEl ? imgEl.getAttribute('data-src') || imgEl.src : '';
@@ -458,7 +472,9 @@ function handleWishlistClick(e) {
     toggleWishlistItem(productId, name, price, image);
 }
 
-// ===== GLOBAL EXPORTS =====
+window.getColorStyle = getColorStyle;
+window.getDisplayPrice = getDisplayPrice;
+
 window.CardModule = {
     COLOR_MAP,
     getColorStyle,

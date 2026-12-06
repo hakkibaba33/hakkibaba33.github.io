@@ -22,6 +22,11 @@ function getCurrentSubCategory() {
     return urlParams.get('kategori');
 }
 
+function hasActiveQueryFilters() {
+    const urlParams = new URLSearchParams(window.location.search);
+    return Array.from(urlParams.keys()).some((k) => k !== 'kategori');
+}
+
 function isReaPage() {
     return window.location.pathname.includes('/rea/');
 }
@@ -41,6 +46,10 @@ const titleMap = {
     'gardiner': 'Gardiner',
     'bord-stolar': 'Bord & Stolar',
     'erbjudande': 'Erbjudande',
+    'rea': 'REA',
+    'metervara': 'Metervara',
+    'gangmattor': 'Gångmattor',
+    'badrumsmattor': 'Badrumsmattor',
     'kontakt': 'Kontakt'
 };
 
@@ -111,13 +120,10 @@ function upsertMetaTag(attrName, attrValue, content) {
     tag.setAttribute('content', content || '');
 }
 
-function normalizeStoreCanonicalUrl(rawCanonical, pathSlug, subCategorySlug) {
+function normalizeStoreCanonicalUrl(rawCanonical, pathSlug) {
     const cleanPathSlug = String(pathSlug || '').replace(/^\/+|\/+$/g, '');
-    const cleanSubSlug = String(subCategorySlug || '').trim();
-    const basePath = cleanPathSlug ? `/${cleanPathSlug}/` : '/';
-    const fallbackUrl = cleanSubSlug
-        ? `https://www.dekorist.se${basePath}?kategori=${encodeURIComponent(cleanSubSlug)}`
-        : `https://www.dekorist.se${basePath}`;
+    const basePath = cleanPathSlug ? `/${encodeURIComponent(cleanPathSlug)}/` : '/';
+    const fallbackUrl = `https://www.dekorist.se${basePath}`;
 
     if (!rawCanonical || !String(rawCanonical).trim()) {
         return fallbackUrl;
@@ -133,7 +139,11 @@ function normalizeStoreCanonicalUrl(rawCanonical, pathSlug, subCategorySlug) {
             parsed.protocol = 'https:';
             parsed.hostname = 'www.dekorist.se';
         }
-        return `${parsed.origin}${parsed.pathname}${parsed.search}`;
+        let cleanPathname = parsed.pathname || '/';
+        if (!cleanPathname.endsWith('/') && !cleanPathname.includes('.')) {
+            cleanPathname += '/';
+        }
+        return `${parsed.origin}${cleanPathname}`;
     } catch (e) {
         return fallbackUrl;
     }
@@ -144,28 +154,27 @@ function updateCategoryMetaTags(seoData) {
 
     const currentCategory = getCurrentCategory();
     const currentSubCategory = getCurrentSubCategory();
+    const hasQueryFilters = hasActiveQueryFilters();
+
     const pageTitle = String(seoData.title || '').trim() || 'Kategori | DEKORIST';
     const metaDescText = String(seoData.meta_description || '').trim();
     const canonicalUrl = normalizeStoreCanonicalUrl(
         seoData.canonical_url,
-        currentCategory,
-        currentSubCategory
+        currentCategory
     );
     const ogImage = String(seoData.og_image || '').trim();
     const isNoindex = Boolean(
         seoData.noindex === true ||
         String(seoData.noindex || '').toLowerCase() === 'true' ||
-        String(seoData.robots || '').toLowerCase().includes('noindex')
+        String(seoData.robots || '').toLowerCase().includes('noindex') ||
+        Boolean(currentSubCategory) ||
+        hasQueryFilters
     );
 
     document.title = pageTitle;
 
     upsertMetaTag('name', 'description', metaDescText);
     upsertMetaTag('name', 'robots', isNoindex ? 'noindex, nofollow' : 'index, follow');
-
-    if (seoData.keywords) {
-        upsertMetaTag('name', 'keywords', seoData.keywords);
-    }
 
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) {
@@ -191,55 +200,46 @@ function updateCategoryMetaTags(seoData) {
         upsertMetaTag('name', 'twitter:image', ogImage);
     }
 
-    const schemaType = seoData.schema_type || 'CollectionPage';
-    const schemaData = {
-        '@context': 'https://schema.org',
-        '@type': schemaType,
-        'name': pageTitle,
-        'description': metaDescText,
-        'url': canonicalUrl
-    };
+    if (!document.querySelector('script[data-worker-seo="true"]')) {
+        const schemaType = seoData.schema_type || 'CollectionPage';
+        const schemaData = {
+            '@context': 'https://schema.org',
+            '@type': schemaType,
+            'name': pageTitle,
+            'description': metaDescText,
+            'url': canonicalUrl
+        };
 
-    const breadcrumbItems = [
-        {
-            '@type': 'ListItem',
-            'position': 1,
-            'name': 'Hem',
-            'item': 'https://www.dekorist.se/'
-        }
-    ];
+        const breadcrumbItems = [
+            {
+                '@type': 'ListItem',
+                'position': 1,
+                'name': 'Hem',
+                'item': 'https://www.dekorist.se/'
+            },
+            {
+                '@type': 'ListItem',
+                'position': 2,
+                'name': pageTitle,
+                'item': canonicalUrl
+            }
+        ];
 
-    if (currentCategory && currentSubCategory) {
-        const parentLabel = titleMap[currentCategory] || currentCategory;
-        breadcrumbItems.push({
-            '@type': 'ListItem',
-            'position': 2,
-            'name': parentLabel,
-            'item': `https://www.dekorist.se/${currentCategory}/`
-        });
+        const breadcrumbSchema = {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            'itemListElement': breadcrumbItems
+        };
+
+        let existingSchema = document.querySelector('script[data-category-schema="true"]');
+        if (existingSchema) existingSchema.remove();
+
+        const schemaScript = document.createElement('script');
+        schemaScript.setAttribute('type', 'application/ld+json');
+        schemaScript.setAttribute('data-category-schema', 'true');
+        schemaScript.textContent = JSON.stringify([schemaData, breadcrumbSchema], null, 2);
+        document.head.appendChild(schemaScript);
     }
-
-    breadcrumbItems.push({
-        '@type': 'ListItem',
-        'position': breadcrumbItems.length + 1,
-        'name': pageTitle,
-        'item': canonicalUrl
-    });
-
-    const breadcrumbSchema = {
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        'itemListElement': breadcrumbItems
-    };
-
-    let existingSchema = document.querySelector('script[data-category-schema="true"]');
-    if (existingSchema) existingSchema.remove();
-
-    const schemaScript = document.createElement('script');
-    schemaScript.setAttribute('type', 'application/ld+json');
-    schemaScript.setAttribute('data-category-schema', 'true');
-    schemaScript.textContent = JSON.stringify([schemaData, breadcrumbSchema], null, 2);
-    document.head.appendChild(schemaScript);
 
     renderSeoContent(seoData);
 }
@@ -267,7 +267,7 @@ function renderSeoContent(seoData) {
                 ${seoData.content || '<p>' + seoData.meta_description + '</p>'}
             </div>
             <div class="seo-read-more-wrapper">
-                <button class="seo-read-more-btn" id="seo-read-more-btn" onclick="toggleSeoContent()">
+                <button class="seo-read-more-btn" id="seo-read-more-btn" type="button" onclick="toggleSeoContent()">
                     Läs mer
                     <svg class="seo-arrow-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M6 9l6 6 6-6"/>
@@ -332,6 +332,25 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const SUPABASE_URL = (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE) ? CONFIG.SUPABASE.URL : '';
     const SUPABASE_KEY = (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE) ? CONFIG.SUPABASE.ANON_KEY : '';
+
+    function resolveProductPrice(product) {
+        if (typeof window.getDisplayPrice === 'function') {
+            return window.getDisplayPrice(product);
+        }
+        const variants = Array.isArray(product?.product_variants) ? product.product_variants : [];
+        const prices = variants
+            .map(v => v.discount_price || v.price)
+            .filter(p => typeof p === 'number' && p > 0);
+        if (prices.length > 0) return Math.min(...prices);
+        return product?.discount_price || product?.base_price || 0;
+    }
+
+    function resolveColorSwatch(colorName) {
+        if (typeof window.getColorStyle === 'function') {
+            return window.getColorStyle(colorName);
+        }
+        return '#ccc';
+    }
 
     async function supabaseGet(endpoint, params) {
         const url = new URL(SUPABASE_URL + '/rest/v1/' + endpoint);
@@ -641,7 +660,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return {
                     id: product.id,
                     name: product.name || 'Urun',
-                    price: getDisplayPrice({ ...product, product_variants: productVariants }),
+                    price: resolveProductPrice({ ...product, product_variants: productVariants }),
                     base_price: product.base_price || 0,
                     discount_price: product.discount_price || null,
                     categories: parseProductCategories(product.categories),
@@ -721,10 +740,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                             meta_description: subLabel
                                 ? `Köp ${subLabel.toLowerCase()} (${baseLabel.toLowerCase()}) online hos DEKORIST. ${item.meta_description || ''}`.trim()
                                 : (item.meta_description || ''),
-                            keywords: item.seo_keywords || item.keywords || '',
                             content: item.content || '',
                             og_image: item.og_image || '',
-                            canonical_url: subCategory ? '' : (item.canonical_url || ''),
+                            canonical_url: item.canonical_url || '',
                             noindex: item.noindex,
                             schema_type: item.schema_type || 'CollectionPage'
                         });
@@ -732,7 +750,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         updateCategoryMetaTags({
                             title: `${effectiveHeading} | DEKORIST`,
                             meta_description: `Köp ${effectiveHeading.toLowerCase()} online hos DEKORIST. Stort utbud och snabb leverans.`,
-                            keywords: `${effectiveHeading}, köpa online, DEKORIST`,
+                            content: '',
                             og_image: '',
                             canonical_url: '',
                             noindex: false,
@@ -746,13 +764,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         } catch (error) {
             console.error('Urun cekme hatasi:', error);
-            grid.innerHTML = `
-                <div style="grid-column:1/-1; text-align:center; padding:80px 20px;">
-                    <p style="font-size:18px; color:#666; margin-bottom:20px;">Kunde inte ladda produkter.</p>
-                    <p style="color:#999; margin-bottom:30px;">${error.message}</p>
-                    <button onclick="location.reload()" class="visa-mer-btn">Forsok igen</button>
-                </div>
-            `;
+            if (grid) {
+                grid.innerHTML = `
+                    <div style="grid-column:1/-1; text-align:center; padding:80px 20px;">
+                        <p style="font-size:18px; color:#666; margin-bottom:20px;">Kunde inte ladda produkter.</p>
+                        <p style="color:#999; margin-bottom:30px;">${error.message}</p>
+                        <button onclick="location.reload()" type="button" class="visa-mer-btn">Forsok igen</button>
+                    </div>
+                `;
+            }
         }
     }
 
@@ -777,13 +797,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         productsToShow.forEach(product => {
-            const isWishlisted = isInWishlist(product.id);
+            const isWishlisted = typeof isInWishlist === 'function' ? isInWishlist(product.id) : false;
             const cardHTML = createProductCard(product, isWishlisted);
             grid.insertAdjacentHTML('beforeend', cardHTML);
         });
 
-        initLazyImages();
-        attachWishlistEvents();
+        if (typeof initLazyImages === 'function') initLazyImages();
+        if (typeof attachWishlistEvents === 'function') attachWishlistEvents();
 
         const shown = (currentPage + 1) * ITEMS_PER_PAGE;
         if (shown >= filteredProducts.length) {
@@ -868,7 +888,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         categorySubPanel.innerHTML = `
             <div class="sub-panel-header">
-                <button class="back-to-main" data-target="category">
+                <button class="back-to-main" type="button" data-target="category">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
                     <span>Kategori</span>
                 </button>
@@ -1042,7 +1062,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (colorSubPanel && allColors.length > 0) {
             colorSubPanel.innerHTML = `
                 <div class="sub-panel-header">
-                    <button class="back-to-main" data-target="color">
+                    <button class="back-to-main" type="button" data-target="color">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
                     <span>Färg</span>
                     </button>
@@ -1057,7 +1077,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                    value="${color}"
                                    data-type="color">
                             <label class="color-circle-wrapper" for="color-${color.replace(/\s/g, '-')}">
-                                <span class="color-circle" style="background: ${getColorStyle(color)};"></span>
+                                <span class="color-circle" style="background: ${resolveColorSwatch(color)};"></span>
                                 <span class="color-name">${color}</span>
                             </label>
                         </div>
@@ -1070,7 +1090,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (sizeSubPanel && allSizes.length > 0) {
             sizeSubPanel.innerHTML = `
                 <div class="sub-panel-header">
-                  <button class="back-to-main" data-target="size">
+                  <button class="back-to-main" type="button" data-target="size">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
                   <span>Storlek</span>
                 </button>
@@ -1097,7 +1117,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (widthSubPanel && showWidthFilter) {
             widthSubPanel.innerHTML = `
                 <div class="sub-panel-header">
-                  <button class="back-to-main" data-target="width">
+                  <button class="back-to-main" type="button" data-target="width">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
                   <span>Bredd</span>
                 </button>
@@ -1207,7 +1227,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (colorPreview) {
             if (filterState.colors.length > 0) {
                 colorPreview.innerHTML = filterState.colors.slice(0, 3).map(c =>
-                    `<span class="preview-dot" style="background: ${getColorStyle(c)};"></span>`
+                    `<span class="preview-dot" style="background: ${resolveColorSwatch(c)};"></span>`
                 ).join('') + (filterState.colors.length > 3 ? `<span class="preview-more">+${filterState.colors.length - 3}</span>` : '');
                 colorPreview.style.display = 'flex';
             } else {
@@ -1509,7 +1529,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     initChipsRouting();
     initClearFilters();
     updateChipsActiveState();
-    updateWishlistBadge();
+    if (typeof updateWishlistBadge === 'function') updateWishlistBadge();
 
     const initialCategory = getCurrentCategory();
     console.log('>>> DOMContentLoaded sonu, initialCategory:', initialCategory);
