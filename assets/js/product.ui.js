@@ -694,23 +694,13 @@ if (window.__productPageInitialized) {
                     }
                 }
 
-                const stockInfo = document.getElementById('stock-info');
-                const stockText = stockInfo?.querySelector('.stock-text');
-                const stockDot = stockInfo?.querySelector('.stock-dot');
-                if (stockInfo && stockText && stockDot) {
-                    stockInfo.classList.add('active');
-                    stockText.textContent = 'I lager';
-                    stockText.className = 'stock-text in-stock';
-                    stockDot.className = 'stock-dot in-stock';
-                }
-
                 const addBtn = document.getElementById('add-to-cart-btn');
-                if (addBtn && !isM2Product && !isGardinProduct) {
-                    addBtn.disabled = false;
-                    addBtn.textContent = 'Lägg i Varukorg';
-                    addBtn.style.opacity = '1';
-                    addBtn.style.pointerEvents = 'auto';
+                if (addBtn && (isM2Product || isGardinProduct)) {
+                    addBtn.dataset.calcLocked = 'true';
+                } else if (addBtn) {
+                    delete addBtn.dataset.calcLocked;
                 }
+                renderStockBadge(currentProduct, null);
             }
 
             if (isM2Product || isGardinProduct) {
@@ -1734,6 +1724,80 @@ if (window.__productPageInitialized) {
         }
     }
 
+    function isBestallningsvaraProduct(product, variant) {
+        const deliveryText = String(
+            (variant && variant.delivery_time) ||
+            (product && product.delivery_time) ||
+            ''
+        )
+            .toLowerCase()
+            .replace(/[–—]/g, '-');
+
+        return (
+            deliveryText.includes('4-8') ||
+            deliveryText.includes('beställningsvara') ||
+            deliveryText.includes('bestallningsvara')
+        );
+    }
+
+    function renderStockBadge(product, variant) {
+        const stockInfo = document.getElementById('stock-info');
+        const stockText = stockInfo?.querySelector('.stock-text');
+        const stockDot = stockInfo?.querySelector('.stock-dot');
+        const addBtn = document.getElementById('add-to-cart-btn');
+
+        if (!stockInfo || !stockText || !stockDot) return;
+
+        stockInfo.classList.add('active');
+
+        if (isBestallningsvaraProduct(product, variant)) {
+            stockText.textContent = 'Beställningsvara';
+            stockText.className = 'stock-text low';
+            stockDot.className = 'stock-dot low';
+            if (addBtn && !addBtn.dataset.calcLocked) {
+                addBtn.disabled = false;
+                addBtn.textContent = 'Lägg i Varukorg';
+                addBtn.style.opacity = '1';
+                addBtn.style.pointerEvents = 'auto';
+            }
+            return;
+        }
+
+        const stockCount = variant ? (Number(variant.stock) || 0) : (Number(product?.stock) || 1);
+
+        if (stockCount <= 0) {
+            stockText.textContent = 'Slutsåld';
+            stockText.className = 'stock-text out';
+            stockDot.className = 'stock-dot out';
+            if (addBtn) {
+                addBtn.disabled = true;
+                addBtn.textContent = 'Slutsåld';
+                addBtn.style.opacity = '1';
+                addBtn.style.pointerEvents = 'auto';
+            }
+        } else if (stockCount <= 3) {
+            stockText.textContent = 'Endast ' + stockCount + ' tillgängliga - Klar för leverans';
+            stockText.className = 'stock-text low';
+            stockDot.className = 'stock-dot low';
+            if (addBtn) {
+                addBtn.disabled = false;
+                addBtn.textContent = 'Lägg i Varukorg';
+                addBtn.style.opacity = '1';
+                addBtn.style.pointerEvents = 'auto';
+            }
+        } else {
+            stockText.textContent = 'I lager';
+            stockText.className = 'stock-text in-stock';
+            stockDot.className = 'stock-dot in-stock';
+            if (addBtn) {
+                addBtn.disabled = false;
+                addBtn.textContent = 'Lägg i Varukorg';
+                addBtn.style.opacity = '1';
+                addBtn.style.pointerEvents = 'auto';
+            }
+        }
+    }
+
     window.selectVariantFromFiltered = function(index, closeDrawer = true, updateUrl = true) {
         selectedVariant = currentFilteredVariants[index];
         if (!selectedVariant) return;
@@ -1763,35 +1827,7 @@ if (window.__productPageInitialized) {
             }
         }
 
-        const stockInfo = document.getElementById('stock-info');
-        const stockText = stockInfo?.querySelector('.stock-text');
-        const stockDot = stockInfo?.querySelector('.stock-dot');
-
-        if (stockInfo && stockText && stockDot) {
-            stockInfo.classList.add('active');
-
-            if (selectedVariant.stock <= 0) {
-                stockText.textContent = 'Slutsåld';
-                stockText.className = 'stock-text out';
-                stockDot.className = 'stock-dot out';
-            } else if (selectedVariant.stock <= 3) {
-                stockText.textContent = 'Endast ' + selectedVariant.stock + ' tillgängliga - Klar för leverans';
-                stockText.className = 'stock-text low';
-                stockDot.className = 'stock-dot low';
-            } else {
-                stockText.textContent = 'I lager';
-                stockText.className = 'stock-text in-stock';
-                stockDot.className = 'stock-dot in-stock';
-            }
-        }
-
-        const addBtn = document.getElementById('add-to-cart-btn');
-        if (addBtn) {
-            addBtn.disabled = selectedVariant.stock <= 0;
-            addBtn.textContent = selectedVariant.stock > 0 ? 'Lägg i Varukorg' : 'Slutsåld';
-            addBtn.style.opacity = '1';
-            addBtn.style.pointerEvents = 'auto';
-        }
+        renderStockBadge(currentProduct, selectedVariant);
 
         const sizeDisplayText = document.getElementById('selected-size-display-text');
         if (sizeDisplayText && selectedVariant) {

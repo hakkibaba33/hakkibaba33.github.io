@@ -253,7 +253,8 @@ function renderSeoContent(seoData) {
         return;
     }
 
-    if (!seoData.content && !seoData.meta_description) {
+    const htmlBody = seoData.content_html || seoData.content || '';
+    if (!htmlBody && !seoData.meta_description) {
         container.style.display = 'none';
         return;
     }
@@ -264,7 +265,7 @@ function renderSeoContent(seoData) {
         <div class="seo-content-wrapper">
             <h2 class="seo-auto-title">${seoData.title || ''}</h2>
             <div class="seo-text-body" id="seo-text-body">
-                ${seoData.content || '<p>' + seoData.meta_description + '</p>'}
+                ${htmlBody || '<p>' + seoData.meta_description + '</p>'}
             </div>
             <div class="seo-read-more-wrapper">
                 <button class="seo-read-more-btn" id="seo-read-more-btn" type="button" onclick="toggleSeoContent()">
