@@ -150,6 +150,14 @@ function initDekoristMegaMenu() {
             .replace(/'/g, '&#39;');
     }
 
+    function runWhenIdle(fn, timeout = 1500) {
+        if (typeof window.requestIdleCallback === 'function') {
+            window.requestIdleCallback(() => fn(), { timeout });
+        } else {
+            setTimeout(fn, 80);
+        }
+    }
+
     function getSupabaseConfig() {
         if (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE && CONFIG.SUPABASE.URL && CONFIG.SUPABASE.ANON_KEY) {
             return { url: CONFIG.SUPABASE.URL, key: CONFIG.SUPABASE.ANON_KEY };
@@ -334,7 +342,7 @@ function initDekoristMegaMenu() {
 
         const featHtml = data.featured ? `
             <a class="mega-menu-featured" href="${escapeHtml(data.featured.href)}">
-                <img src="${escapeHtml(data.featured.image)}" alt="${escapeHtml(data.featured.title)}" loading="lazy">
+                <img src="${escapeHtml(data.featured.image)}" alt="${escapeHtml(data.featured.title)}" width="290" height="218" loading="lazy" decoding="async">
                 <div class="mega-menu-featured-caption">
                     <span>${escapeHtml(data.featured.title)}</span>
                     <span class="mega-menu-featured-cta">${escapeHtml(data.featured.cta || 'Utforska →')}</span>
@@ -367,8 +375,84 @@ function initDekoristMegaMenu() {
         }, CLOSE_DELAY_MS);
     }
 
-    let mobileDrillBound = false;
+    let desktopEventsBound = false;
+    let mobileEventsBound = false;
     let resetMobileDrillFn = null;
+
+    function bindDesktopDelegation() {
+        if (!desktopList || desktopEventsBound) return;
+        desktopEventsBound = true;
+
+        desktopList.addEventListener('mouseover', (e) => {
+            if (window.innerWidth <= 1024) return;
+            const link = e.target.closest('a');
+            if (!link || !desktopList.contains(link)) return;
+
+            const megaHref = link.getAttribute('data-mega-href');
+            if (megaHref) {
+                scheduleOpenPanel(megaHref);
+            } else {
+                clearTimeout(openTimer);
+                clearTimeout(closeTimer);
+                closePanel();
+            }
+        });
+
+        desktopList.addEventListener('mouseout', (e) => {
+            if (window.innerWidth <= 1024) return;
+            const link = e.target.closest('a[data-mega-href]');
+            if (link) {
+                clearTimeout(openTimer);
+            }
+        });
+
+        desktopList.addEventListener('click', (e) => {
+            if (window.innerWidth <= 1024) return;
+            const link = e.target.closest('a[data-mega-href]');
+            if (!link || !desktopList.contains(link)) return;
+
+            const href = link.getAttribute('data-mega-href');
+            if (!href) return;
+
+            e.preventDefault();
+            clearTimeout(openTimer);
+            clearTimeout(closeTimer);
+            if (activeHref === href && panel?.classList.contains('open')) {
+                closePanel();
+            } else {
+                openPanel(href);
+            }
+        });
+    }
+
+    function bindMobileDelegation(drillStage, resetDrillStage, openSubLevel) {
+        if (!mobileList || mobileEventsBound) return;
+        mobileEventsBound = true;
+
+        mobileList.addEventListener('click', (e) => {
+            const nextBtn = e.target.closest('.mobile-drill-next');
+            if (!nextBtn || !mobileList.contains(nextBtn)) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+            const idx = parseInt(nextBtn.getAttribute('data-main-idx') || '-1', 10);
+            const mainItem = MENU_CONFIG[idx];
+            if (mainItem) openSubLevel(mainItem);
+        });
+
+        const closeBtn = document.getElementById('close-mobile-menu');
+        const overlay = document.getElementById('mobile-menu-overlay');
+        closeBtn?.addEventListener('click', () => resetMobileDrillFn && resetMobileDrillFn());
+        overlay?.addEventListener('click', () => resetMobileDrillFn && resetMobileDrillFn());
+
+        if (drillStage) {
+            drillStage.addEventListener('click', (e) => {
+                if (e.target.closest('[data-action="back-to-main"]')) {
+                    resetDrillStage();
+                }
+            });
+        }
+    }
 
     function renderNavigation() {
         if (desktopList) {
@@ -381,42 +465,7 @@ function initDekoristMegaMenu() {
                     </a>
                 </li>
             `).join('');
-
-            desktopList.querySelectorAll('a[data-mega-href]').forEach(link => {
-                const href = link.getAttribute('data-mega-href');
-                if (!href) return;
-
-                link.addEventListener('mouseenter', () => {
-                    if (window.innerWidth > 1024) scheduleOpenPanel(href);
-                });
-
-                link.addEventListener('mouseleave', () => {
-                    clearTimeout(openTimer);
-                });
-
-                link.addEventListener('click', (e) => {
-                    if (window.innerWidth > 1024) {
-                        e.preventDefault();
-                        clearTimeout(openTimer);
-                        clearTimeout(closeTimer);
-                        if (activeHref === href && panel?.classList.contains('open')) {
-                            closePanel();
-                        } else {
-                            openPanel(href);
-                        }
-                    }
-                });
-            });
-
-            desktopList.querySelectorAll('a:not([data-mega-href])').forEach(link => {
-                link.addEventListener('mouseenter', () => {
-                    if (window.innerWidth > 1024) {
-                        clearTimeout(openTimer);
-                        clearTimeout(closeTimer);
-                        closePanel();
-                    }
-                });
-            });
+            bindDesktopDelegation();
         }
 
         if (mobileList) {
@@ -475,7 +524,6 @@ function initDekoristMegaMenu() {
                 `;
 
                 presentDrillStage();
-                drillStage.querySelector('[data-action="back-to-main"]')?.addEventListener('click', resetDrillStage);
             }
 
             mobileList.innerHTML = MENU_CONFIG.map((item, idx) => {
@@ -503,34 +551,20 @@ function initDekoristMegaMenu() {
                 `;
             }).join('');
 
-            mobileList.querySelectorAll('.mobile-drill-next').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const idx = parseInt(btn.getAttribute('data-main-idx') || '-1', 10);
-                    const mainItem = MENU_CONFIG[idx];
-                    if (mainItem) openSubLevel(mainItem);
-                });
-            });
-
-            if (!mobileDrillBound) {
-                mobileDrillBound = true;
-                const closeBtn = document.getElementById('close-mobile-menu');
-                const overlay = document.getElementById('mobile-menu-overlay');
-                closeBtn?.addEventListener('click', () => resetMobileDrillFn && resetMobileDrillFn());
-                overlay?.addEventListener('click', () => resetMobileDrillFn && resetMobileDrillFn());
-            }
+            bindMobileDelegation(drillStage, resetDrillStage, openSubLevel);
         }
     }
 
     renderNavigation();
 
-    fetchDynamicCategoriesAndSubs().then(({ categories, subCategories }) => {
-        if (categories.length > 0 || subCategories.length > 0) {
-            buildMenuFromSupabase(categories, subCategories);
-            renderNavigation();
-        }
-    });
+    runWhenIdle(() => {
+        fetchDynamicCategoriesAndSubs().then(({ categories, subCategories }) => {
+            if (categories.length > 0 || subCategories.length > 0) {
+                buildMenuFromSupabase(categories, subCategories);
+                renderNavigation();
+            }
+        });
+    }, 1200);
 
     if (header) {
         header.addEventListener('mouseleave', () => {
@@ -542,18 +576,27 @@ function initDekoristMegaMenu() {
     }
 
     window.addEventListener('scroll', () => {
-        clearTimeout(openTimer);
+        if (openTimer) {
+            clearTimeout(openTimer);
+            openTimer = null;
+        }
         if (panel?.classList.contains('open')) closePanel();
     }, { passive: true });
 
     document.addEventListener('click', (e) => {
-        clearTimeout(openTimer);
+        if (openTimer) {
+            clearTimeout(openTimer);
+            openTimer = null;
+        }
         if (!e.target.closest('#main-header')) closePanel();
     });
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-            clearTimeout(openTimer);
+            if (openTimer) {
+                clearTimeout(openTimer);
+                openTimer = null;
+            }
             closePanel();
         }
     });
