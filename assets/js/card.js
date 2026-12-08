@@ -1,6 +1,6 @@
 // ==========================================
-// CARD.JS v1.3 - DEKORIST Ürün Kartı Modülü
-// Ortak: category.js + index.js + product.ui.js (SV/EN i18n destekli)
+// CARD.JS v1.4 - DEKORIST Ürün Kartı Modülü
+// Ortak: category.js + index.js + product.ui.js (SV/EN i18n + LCP & 4:5 Lazy Load)
 // ==========================================
 
 const COLOR_MAP = {
@@ -46,6 +46,14 @@ const COLOR_MAP = {
 };
 
 const __productRegistry = new Map();
+
+const HTML_ESCAPE_MAP = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+};
 
 function getCardLang() {
     const l = window.DekoristLang?.getLang?.() || document.documentElement.lang || 'sv';
@@ -160,10 +168,8 @@ function getVariantDisplayText(product) {
 }
 
 function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+    if (text == null) return '';
+    return String(text).replace(/[&<>"']/g, ch => HTML_ESCAPE_MAP[ch]);
 }
 
 function isInWishlist(productId) {
@@ -248,7 +254,25 @@ function buildProductCardUrl(product) {
     return `/produkt/?id=${encodeURIComponent(String(product?.id || ''))}`;
 }
 
-function createProductCard(product, isWishlisted) {
+function markImageLoaded(img) {
+    if (!img) return;
+    img.classList.add('loaded');
+    const imageBox = img.closest('.image-box');
+    if (imageBox) {
+        imageBox.classList.add('img-loaded');
+    }
+}
+
+function markImageError(img) {
+    if (!img) return;
+    img.classList.add('error');
+    const imageBox = img.closest('.image-box');
+    if (imageBox) {
+        imageBox.classList.add('error-state');
+    }
+}
+
+function createProductCard(product, isWishlisted, options = {}) {
     if (!product) return '';
     if (product.id != null) {
         __productRegistry.set(String(product.id), product);
@@ -257,6 +281,9 @@ function createProductCard(product, isWishlisted) {
     const resolvedWishlisted = typeof isWishlisted === 'boolean'
         ? isWishlisted
         : isInWishlist(product.id);
+
+    const isEager = Boolean(options && options.eager);
+    const fetchPriority = options?.priority || (isEager ? 'high' : 'auto');
 
     const basePrice = Number(product.base_price) || 0;
     const price = getDisplayPrice(product);
@@ -311,15 +338,20 @@ function createProductCard(product, isWishlisted) {
         ? cardText('wishlist.remove', {}, 'Ta bort från favoriter', 'Remove from wishlist')
         : cardText('wishlist.add', {}, 'Lägg till favoriter', 'Add to wishlist');
 
+    const safeSrc = escapeHtml(product.image || '');
+    const imgAttrs = isEager
+        ? `src="${safeSrc}" loading="eager" fetchpriority="${escapeHtml(fetchPriority)}" decoding="async"`
+        : `data-src="${safeSrc}" loading="lazy" fetchpriority="${escapeHtml(fetchPriority)}" decoding="async"`;
+
     return `<div class="product-card" data-product-id="${escapeHtml(String(product.id))}" data-id="${escapeHtml(String(product.id))}">
         <div class="image-box">
             <a href="${escapeHtml(productUrl)}">
                 <img
-                    data-src="${escapeHtml(product.image || '')}"
+                    ${imgAttrs}
                     alt="${escapeHtml(product.name || '')}"
                     class="product-img"
-                    loading="lazy"
-                    onerror="this.style.display='none'"
+                    onload="markImageLoaded(this)"
+                    onerror="markImageError(this)"
                 >
             </a>
             ${hasDiscount ? `<span class="discount-badge">${escapeHtml(dealLabel)}</span>` : ''}
@@ -355,23 +387,23 @@ function createProductCard(product, isWishlisted) {
 }
 
 function refreshRenderedCards() {
-    document.querySelectorAll('.product-card[data-product-id]').forEach(cardEl => {
+    document.querySelectorAll('.product-card[data-product-id]').forEach((cardEl, idx) => {
         const pid = cardEl.getAttribute('data-product-id');
         const product = pid ? __productRegistry.get(String(pid)) : null;
         if (!product) return;
 
         const temp = document.createElement('div');
-        temp.innerHTML = createProductCard(product, isInWishlist(product.id)).trim();
+        temp.innerHTML = createProductCard(product, isInWishlist(product.id), { eager: idx < 4 }).trim();
         const freshCard = temp.firstElementChild;
         if (!freshCard) return;
 
         const oldImg = cardEl.querySelector('img.product-img');
         const newImg = freshCard.querySelector('img.product-img');
-        if (oldImg && newImg && (oldImg.classList.contains('loaded') || oldImg.src)) {
-            newImg.src = oldImg.src;
+        if (oldImg && newImg && (oldImg.classList.contains('loaded') || oldImg.getAttribute('src'))) {
+            newImg.removeAttribute('data-src');
+            newImg.src = oldImg.getAttribute('src') || oldImg.getAttribute('data-src') || '';
             if (oldImg.classList.contains('loaded')) {
-                newImg.classList.add('loaded');
-                freshCard.querySelector('.image-box')?.classList.add('img-loaded');
+                markImageLoaded(newImg);
             }
         }
 
@@ -392,6 +424,20 @@ function initLazyImages() {
         imageObserver.disconnect();
     }
 
+    const pendingImgs = Array.from(document.querySelectorAll('img[data-src]:not(.loaded)'));
+    if (pendingImgs.length === 0) return;
+
+    if (!('IntersectionObserver' in window)) {
+        pendingImgs.forEach(img => {
+            const src = img.getAttribute('data-src');
+            if (src) {
+                img.src = src;
+                img.removeAttribute('data-src');
+            }
+        });
+        return;
+    }
+
     imageObserver = new IntersectionObserver((entries, observer) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
@@ -400,33 +446,30 @@ function initLazyImages() {
 
                 if (src) {
                     img.onload = function () {
-                        img.classList.add('loaded');
-                        const imageBox = img.closest('.image-box');
-                        if (imageBox) {
-                            imageBox.classList.add('img-loaded');
-                        }
+                        markImageLoaded(img);
                     };
 
                     img.onerror = function () {
-                        img.classList.add('error');
-                        const imageBox = img.closest('.image-box');
-                        if (imageBox) {
-                            imageBox.classList.add('error-state');
-                        }
+                        markImageError(img);
                     };
 
                     img.src = src;
+                    img.removeAttribute('data-src');
                 }
 
                 observer.unobserve(img);
             }
         });
     }, {
-        rootMargin: '200px 0px',
-        threshold: 0
+        rootMargin: '250px 0px',
+        threshold: 0.01
     });
 
-    document.querySelectorAll('img[data-src]:not(.loaded)').forEach(img => {
+    pendingImgs.forEach(img => {
+        if (img.complete && img.naturalWidth > 0) {
+            markImageLoaded(img);
+            return;
+        }
         imageObserver.observe(img);
     });
 }
@@ -472,6 +515,8 @@ function handleWishlistClick(e) {
     toggleWishlistItem(productId, name, price, image);
 }
 
+window.markImageLoaded = markImageLoaded;
+window.markImageError = markImageError;
 window.getColorStyle = getColorStyle;
 window.getDisplayPrice = getDisplayPrice;
 

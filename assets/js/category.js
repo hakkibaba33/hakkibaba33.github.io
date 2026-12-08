@@ -298,6 +298,71 @@ function toggleSeoContent() {
     }
 }
 
+// ==========================================
+// GÖRSEL MANTIĞI YARDIMCILARI (KATEGORİ KARTI & DETAY)
+// ==========================================
+
+function getCategoryOnlyUrlsForProduct(productId) {
+    if (!productId) return new Set();
+    try {
+        const raw = localStorage.getItem('dkrug_category_only_imgs_' + productId);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr.map(u => String(u).trim()).filter(Boolean) : []);
+    } catch (_) {
+        return new Set();
+    }
+}
+
+function hasAnyVariantImages(prodVariants = []) {
+    return (prodVariants || []).some(v => {
+        if (!v) return false;
+        if (Array.isArray(v.variant_images) && v.variant_images.some(u => String(u || '').trim())) return true;
+        if (typeof v.variant_images === 'string' && v.variant_images.trim()) return true;
+        if (typeof v.variant_image === 'string' && v.variant_image.trim()) return true;
+        return false;
+    });
+}
+
+function getFirstVariantImage(prodVariants = []) {
+    for (const v of (prodVariants || [])) {
+        if (!v) continue;
+        if (Array.isArray(v.variant_images) && v.variant_images.length > 0) {
+            const firstArr = String(v.variant_images[0] || '').split(',')[0].trim();
+            if (firstArr) return firstArr;
+        }
+        if (typeof v.variant_images === 'string' && v.variant_images.trim()) {
+            const firstStr = v.variant_images.split(',')[0].trim();
+            if (firstStr) return firstStr;
+        }
+        if (typeof v.variant_image === 'string' && v.variant_image.trim()) {
+            const firstImg = v.variant_image.split(',')[0].trim();
+            if (firstImg) return firstImg;
+        }
+    }
+    return '';
+}
+
+function getCategoryCardImage(product, prodVariants = []) {
+    const rawImages = Array.isArray(product?.images)
+        ? product.images.map(u => String(u || '').trim()).filter(Boolean)
+        : [];
+    return rawImages[0] || getFirstVariantImage(prodVariants);
+}
+
+function getDetailGalleryImages(product, prodVariants = []) {
+    const rawImages = Array.isArray(product?.images)
+        ? product.images.map(u => String(u || '').trim()).filter(Boolean)
+        : [];
+    const categoryOnlySet = getCategoryOnlyUrlsForProduct(product?.id);
+    const filteredMainImages = rawImages.filter(url => !categoryOnlySet.has(url));
+
+    if (product?.product_type === 'variable' && hasAnyVariantImages(prodVariants)) {
+        return [];
+    }
+
+    return filteredMainImages;
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
 
     if (window.__categoryInitDone) {
@@ -323,9 +388,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     let activeCategoriesList = [];
     let activeSubCategoriesList = [];
     let currentPage = 0;
-    const ITEMS_PER_PAGE = 12;
+    const ITEMS_PER_PAGE = 16;
 
     const grid = document.getElementById('product-grid');
+    const loadMoreContainer = document.getElementById('load-more-container');
     const loadMoreBtn = document.getElementById('load-more-btn');
     const currentCountEl = document.getElementById('current-count');
     const totalCountEl = document.getElementById('total-count');
@@ -487,13 +553,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        chipsContainer.style.opacity = '0';
-        setTimeout(() => {
-            chipsContainer.innerHTML = chipsHTML;
-            initChipsRouting();
-            updateChipsActiveState();
-            chipsContainer.style.opacity = '1';
-        }, 150);
+        chipsContainer.innerHTML = chipsHTML;
+        initChipsRouting();
+        updateChipsActiveState();
+        chipsContainer.style.opacity = '1';
     }
 
     function productMatchesSubCategory(product, targetSubSlug) {
@@ -609,33 +672,23 @@ document.addEventListener('DOMContentLoaded', async () => {
                 queryParams.categories = 'cs.{"' + currentCategory + '"}';
             }
 
-            const [products, variants] = await Promise.all([
-                supabaseGet('products', queryParams),
-                supabaseGet('product_variants', { select: '*' })
-            ]);
+            const products = await supabaseGet('products', queryParams);
+            const productIds = Array.from(
+                new Set((products || []).map(p => p && p.id).filter(id => id != null))
+            );
 
-            const data = products.map(p => ({
-                ...p,
-                product_variants: variants.filter(v => String(v.product_id) === String(p.id))
-            }));
-
-            function getFirstVariantImage(prodVariants = []) {
-                for (const v of prodVariants) {
-                    if (Array.isArray(v.variant_images) && v.variant_images.length > 0) {
-                        const firstArr = String(v.variant_images[0]).split(',')[0].trim();
-                        if (firstArr) return firstArr;
-                    }
-                    if (typeof v.variant_images === 'string' && v.variant_images.trim()) {
-                        const firstStr = v.variant_images.split(',')[0].trim();
-                        if (firstStr) return firstStr;
-                    }
-                    if (typeof v.variant_image === 'string' && v.variant_image.trim()) {
-                        const firstImg = v.variant_image.split(',')[0].trim();
-                        if (firstImg) return firstImg;
-                    }
-                }
-                return '';
+            let variants = [];
+            if (productIds.length > 0) {
+                variants = await supabaseGet('product_variants', {
+                    product_id: 'in.(' + productIds.join(',') + ')',
+                    select: '*'
+                });
             }
+
+            const data = (products || []).map(p => ({
+                ...p,
+                product_variants: (variants || []).filter(v => String(v.product_id) === String(p.id))
+            }));
 
             let mappedProducts = data.map(product => {
                 let productVariants = product.product_variants || [];
@@ -654,8 +707,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     ? product.m2_available_widths.map(w => normalizeSlugOrWidth(w)).filter(Boolean)
                     : [];
 
-                const mainImg = (Array.isArray(product.images) && product.images[0]) ? product.images[0] : '';
-                const resolvedImage = mainImg || getFirstVariantImage(productVariants);
+                const resolvedImage = getCategoryCardImage(product, productVariants);
+                const detailImages = getDetailGalleryImages(product, productVariants);
                 const normalizedColors = collectNormalizedColors(product, productVariants);
 
                 return {
@@ -667,7 +720,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     categories: parseProductCategories(product.categories),
                     sub_category: product.sub_category || null,
                     image: resolvedImage,
-                    images: mainImg ? product.images : (resolvedImage ? [resolvedImage] : []),
+                    images: detailImages.length > 0 ? detailImages : (resolvedImage ? [resolvedImage] : []),
                     slug: product.slug || '',
                     description: product.description || '',
                     variants: productVariants,
@@ -777,6 +830,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
+    function setLoadMoreVisibility(hasMore) {
+        const containerEl = loadMoreContainer || document.getElementById('load-more-container');
+        const btnEl = loadMoreBtn || document.getElementById('load-more-btn');
+
+        if (containerEl) {
+            containerEl.style.display = hasMore ? 'block' : 'none';
+        }
+        if (btnEl) {
+            btnEl.style.display = hasMore ? 'inline-flex' : 'none';
+        }
+    }
+
     function renderProducts(append = false) {
         if (!append) {
             grid.innerHTML = '';
@@ -793,25 +858,22 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <p style="font-size:18px; color:#666;">Inga produkter hittades.</p>
                 </div>
             `;
-            document.getElementById('load-more-container').style.display = 'none';
+            setLoadMoreVisibility(false);
             return;
         }
 
-        productsToShow.forEach(product => {
+        productsToShow.forEach((product, idx) => {
             const isWishlisted = typeof isInWishlist === 'function' ? isInWishlist(product.id) : false;
-            const cardHTML = createProductCard(product, isWishlisted);
+            const isEager = !append && idx < 4;
+            const cardHTML = createProductCard(product, isWishlisted, { eager: isEager });
             grid.insertAdjacentHTML('beforeend', cardHTML);
         });
 
         if (typeof initLazyImages === 'function') initLazyImages();
         if (typeof attachWishlistEvents === 'function') attachWishlistEvents();
 
-        const shown = (currentPage + 1) * ITEMS_PER_PAGE;
-        if (shown >= filteredProducts.length) {
-            document.getElementById('load-more-container').style.display = 'none';
-        } else {
-            document.getElementById('load-more-container').style.display = 'block';
-        }
+        const shown = Math.min((currentPage + 1) * ITEMS_PER_PAGE, filteredProducts.length);
+        setLoadMoreVisibility(shown < filteredProducts.length);
     }
 
     let filterState = {
@@ -1444,13 +1506,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    const handleLoadMore = (e) => {
+        if (e) e.preventDefault();
+        const shown = (currentPage + 1) * ITEMS_PER_PAGE;
+        if (shown >= filteredProducts.length) {
+            setLoadMoreVisibility(false);
+            return;
+        }
+        currentPage++;
+        renderProducts(true);
+        updateProgress();
+    };
+
     if (loadMoreBtn) {
-        loadMoreBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            currentPage++;
-            renderProducts(true);
-            updateProgress();
-        });
+        loadMoreBtn.addEventListener('click', handleLoadMore);
+        loadMoreBtn.onclick = handleLoadMore;
     }
 
     function updateProgress() {
@@ -1536,7 +1606,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     console.log('>>> DOMContentLoaded sonu, initialCategory:', initialCategory);
     updatePageTitle(initialCategory);
 
-    console.log('Category.js v6.3 baslatildi');
+    console.log('Category.js v6.4 baslatildi');
 
     window.addEventListener('popstate', () => {
         console.log('URL degisti, filtreler ve chip aktifligi guncelleniyor...');

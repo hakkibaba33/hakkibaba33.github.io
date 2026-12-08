@@ -20,6 +20,11 @@
     <meta property="og:image" content="https://dekorist.se/assets/images/og-image.jpg">
     <meta property="og:url" content="https://dekorist.se/">
 
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+
     <link rel="preload" as="image" href="assets/images/hero-bg.webp" type="image/webp">
     <link rel="preconnect" href="https://mowyhsssmpjrwxzvelax.supabase.co">
     <link rel="stylesheet" href="assets/css/reset.css">
@@ -27,7 +32,7 @@
     <link rel="stylesheet" href="assets/css/card.css">
     <link rel="stylesheet" href="assets/css/index.css" data-page-css="true">
 </head>
-<body class="dk-nordic-home">
+<body class="dk-stream-home">
 
 <!-- ========== TOP BAR ========== -->
 <div class="top-bar" id="top-bar">
@@ -46,7 +51,6 @@
                     <img src="/assets/images/door.svg" alt="Hemleverans" width="28" height="28">
                     Hemleverans
                 </div>
-                <!-- Tekrar başa dönmek için ilk item kopyası -->
                 <div class="top-bar-item">
                     <img src="/assets/images/truck.svg" alt="Leveranstid" width="28" height="28">
                     Beställningsvara • Leverans 4–8 veckor
@@ -54,7 +58,7 @@
             </div>
         </div>
         <div class="top-bar-right">
-            🔥 Upp till 50% REA på alla produkter!
+            Upp till 50% REA på utvalda produkter
         </div>
     </div>
 </div>
@@ -173,145 +177,98 @@
     </div>
 </div>
 
-<main class="main-content nordic-main">
+<main class="stream-main">
 
-    <!-- ========== 1. NORDIC HERO ========== -->
-    <section class="nordic-hero">
-        <div class="container">
-            <div class="nordic-hero-card">
-                <img src="assets/images/hero-bg.webp" alt="DEKORIST mattor, gardiner och möbler" class="nordic-hero-img" fetchpriority="high">
-                <div class="nordic-hero-overlay"></div>
-                <div class="nordic-hero-content">
-                    <span class="nordic-kicker">Handplockat sedan 2021</span>
-                    <h1>Lugn nordisk form för hela hemmet</h1>
-                    <p>Mattor, gardiner, soffor samt bord &amp; stolar utvalda för naturlig balans och vardaglig komfort.</p>
-                    <div class="nordic-hero-actions">
-                        <a href="/mattor/" class="nordic-btn nordic-btn-primary">Utforska sortimentet</a>
-                        <a href="/erbjudande/" class="nordic-btn nordic-btn-secondary">Se erbjudanden</a>
-                    </div>
+    <!-- ========== 1. TAM GENİŞLİK SİNEMATİK HERO ========== -->
+    <section class="stream-hero">
+        <img src="assets/images/hero-bg.webp" alt="DEKORIST mattor, gardiner och möbler" class="stream-hero-bg" fetchpriority="high">
+        <div class="stream-hero-veil"></div>
+        <div class="stream-wrap stream-hero-inner">
+            <div class="stream-hero-box">
+                <span class="stream-kicker">DEKORIST • SEDAN 2021</span>
+                <h1>Ett lugnare hem börjar på golvet</h1>
+                <p>Mattor, gardiner, soffor samt bord &amp; stolar utvalda för skandinavisk enkelhet, taktila material och hållbar form.</p>
+                <div class="stream-hero-actions">
+                    <a href="/mattor/" class="stream-btn stream-btn-light">Utforska mattor</a>
+                    <a href="/erbjudande/" class="stream-btn stream-btn-outline">Se kampanjer</a>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- ========== 2. İNCE GÜVEN ŞERİDİ ========== -->
-    <section class="trust-bar-section nordic-trust">
-        <div class="container">
-            <div class="nordic-trust-grid">
-                <div class="nordic-trust-item">
-                    <strong>Trygg leverans</strong>
-                    <span>Paket &amp; hemleverans</span>
-                </div>
-                <div class="nordic-trust-item">
-                    <strong>30 dagars öppet köp</strong>
-                    <span>Smidig retur</span>
-                </div>
-                <div class="nordic-trust-item">
-                    <strong>Säker betalning</strong>
-                    <span>Klarna, Visa &amp; Mastercard</span>
-                </div>
-                <div class="nordic-trust-item">
-                    <strong>Utvalt sortiment</strong>
-                    <span>Kvalitet i fokus</span>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ========== 3. 5 KATEGORİ (2 ÜST + 3 ALT) ========== -->
-    <section class="nordic-section categories-preview">
-        <div class="container">
-            <div class="nordic-sec-head fade-in">
-                <div>
-                    <span class="nordic-eyebrow">Kategorier</span>
-                    <h2>Handla efter rum &amp; behov</h2>
-                </div>
+    <!-- ========== 2. YATAY KOLEKSİYON ŞERİDİ ========== -->
+    <section class="stream-block">
+        <div class="stream-wrap">
+            <div class="stream-head">
+                <h2>Utforska avdelningar</h2>
+                <a href="/mattor/" class="stream-more">Visa allt →</a>
             </div>
 
-            <div class="nordic-cat-top">
-                <a href="/mattor/" class="nordic-cat-card nordic-cat-featured fade-in">
-                    <div class="nordic-cat-img">
-                        <img src="assets/images/cat-moderna.webp" alt="Mattor">
-                    </div>
-                    <div class="nordic-cat-body">
-                        <div>
-                            <h3>Mattor</h3>
-                            <p>Basen som samlar vardagsrum och matplats</p>
-                        </div>
-                        <span class="nordic-arrow">→</span>
+            <div class="stream-dept-rail">
+                <a href="/mattor/" class="dept-rail-card fade-in">
+                    <div class="dept-rail-img"><img src="assets/images/cat-moderna.webp" alt="Mattor"></div>
+                    <div class="dept-rail-meta">
+                        <h3>Mattor</h3>
+                        <span>Ull, modern stil &amp; mått</span>
                     </div>
                 </a>
 
-                <a href="/soffor/" class="nordic-cat-card nordic-cat-featured fade-in">
-                    <div class="nordic-cat-img">
-                        <img src="assets/images/soffor.webp" alt="Soffor">
-                    </div>
-                    <div class="nordic-cat-body">
-                        <div>
-                            <h3>Soffor</h3>
-                            <p>Hörnsoffor, 2-sits, fåtöljer &amp; soffgrupper</p>
-                        </div>
-                        <span class="nordic-arrow">→</span>
-                    </div>
-                </a>
-            </div>
-
-            <div class="nordic-cat-bottom">
-                <a href="/gardiner/" class="nordic-cat-card fade-in">
-                    <div class="nordic-cat-img">
-                        <img src="assets/images/cat-gardiner.webp" alt="Gardiner">
-                    </div>
-                    <div class="nordic-cat-body">
-                        <div>
-                            <h3>Gardiner</h3>
-                            <p>Mjukt ljus och harmoniskt fall</p>
-                        </div>
-                        <span class="nordic-arrow">→</span>
+                <a href="/soffor/" class="dept-rail-card fade-in">
+                    <div class="dept-rail-img"><img src="assets/images/soffor.webp" alt="Soffor"></div>
+                    <div class="dept-rail-meta">
+                        <h3>Soffor</h3>
+                        <span>Hörnsoffor &amp; fåtöljer</span>
                     </div>
                 </a>
 
-                <a href="/bord-stolar/" class="nordic-cat-card fade-in">
-                    <div class="nordic-cat-img">
-                        <img src="assets/images/style-scandi.jpg" alt="Bord & Stolar">
-                    </div>
-                    <div class="nordic-cat-body">
-                        <div>
-                            <h3>Bord &amp; Stolar</h3>
-                            <p>Matbord, soffbord, sidobord, stolar &amp; TV-bord</p>
-                        </div>
-                        <span class="nordic-arrow">→</span>
+                <a href="/gardiner/" class="dept-rail-card fade-in">
+                    <div class="dept-rail-img"><img src="assets/images/cat-gardiner.webp" alt="Gardiner"></div>
+                    <div class="dept-rail-meta">
+                        <h3>Gardiner</h3>
+                        <span>Ljusfiltrering &amp; fall</span>
                     </div>
                 </a>
 
-                <a href="/erbjudande/" class="nordic-cat-card nordic-cat-offer fade-in">
-                    <div class="nordic-cat-img">
-                        <img src="assets/images/cat-rea.webp" alt="Erbjudande">
+                <a href="/bord-stolar/" class="dept-rail-card fade-in">
+                    <div class="dept-rail-img"><img src="assets/images/yan-sehpa.webp" alt="Bord & Stolar"></div>
+                    <div class="dept-rail-meta">
+                        <h3>Bord &amp; Stolar</h3>
+                        <span>Matbord, soffbord &amp; stolar</span>
                     </div>
-                    <div class="nordic-cat-body">
-                        <div>
-                            <h3>Erbjudande</h3>
-                            <p>Utvalda favoriter till kampanjpris</p>
-                        </div>
-                        <span class="nordic-arrow">→</span>
+                </a>
+
+                <a href="/erbjudande/" class="dept-rail-card fade-in">
+                    <div class="dept-rail-img"><img src="assets/images/cat-rea.webp" alt="Erbjudande"></div>
+                    <div class="dept-rail-meta">
+                        <h3>Erbjudande</h3>
+                        <span>Upp till 50% rabatt</span>
                     </div>
                 </a>
             </div>
         </div>
     </section>
 
-    <!-- ========== 5. ERBJUDANDE / REA KARUSELİ ========== -->
-    <section class="nordic-section carousel-section">
-        <div class="container">
+    <!-- ========== 3. BÄSTSÄLJARE VİTRİNİ ========== -->
+    <section class="stream-block stream-tint">
+        <div class="stream-wrap">
+            <div class="stream-head">
+                <h2>Bästsäljare just nu</h2>
+                <a href="/mattor/" class="stream-more">Se fler →</a>
+            </div>
+            <div class="product-grid" id="featured-products"></div>
+        </div>
+    </section>
+
+    <!-- ========== 4. KAMPANYA ÜRÜNLERİ KARUSELİ ========== -->
+    <section class="stream-block">
+        <div class="stream-wrap">
             <div class="carousel-header fade-in">
-                <div>
-                    <span class="nordic-eyebrow">Kampanjpriser</span>
-                    <h2>Aktuella erbjudanden</h2>
-                </div>
+                <h2>Utvalda erbjudanden</h2>
                 <div class="carousel-nav">
-                    <button class="carousel-nav-btn" id="sale-carousel-prev" aria-label="Föregående">
+                    <button type="button" class="carousel-nav-btn" id="sale-carousel-prev" aria-label="Föregående">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
                     </button>
-                    <button class="carousel-nav-btn" id="sale-carousel-next" aria-label="Nästa">
+                    <button type="button" class="carousel-nav-btn" id="sale-carousel-next" aria-label="Nästa">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
                     </button>
                 </div>
@@ -323,92 +280,69 @@
         </div>
     </section>
 
-    <!-- ========== 6. EDİTORYAL İLHAM BLOĞU ========== -->
-    <section class="nordic-section nordic-band-warm">
-        <div class="container">
-            <div class="nordic-editorial-split fade-in">
-                <div class="nordic-editorial-photo">
-                    <img src="assets/images/style-scandi.jpg" alt="Skandinavisk inredning och matplats">
+    <!-- ========== 5. YAN YANA HİKÂYE + STİL ŞERİDİ ========== -->
+    <section class="stream-block stream-tint">
+        <div class="stream-wrap">
+            <div class="stream-feature-row fade-in">
+                <div class="stream-feature-media">
+                    <img src="assets/images/style-scandi.jpg" alt="Nordisk inredning hos DEKORIST">
                 </div>
-                <div class="nordic-editorial-text">
-                    <span class="nordic-eyebrow">Nordisk balans</span>
-                    <h2>Så binder du samman rummet med rätt proportioner</h2>
-                    <p>När en soffa, ett matbord och en mjuk matta får dela samma färgmässiga lugn upplevs rummet större och mer sammanhållet. Lägg till lätta gardiner vid fönstret för att mjuka upp dagslyset.</p>
-                    <a href="/bord-stolar/" class="nordic-inline-link">Utforska bord &amp; stolar →</a>
+                <div class="stream-feature-copy">
+                    <span class="stream-kicker">INRED EFTER RUM</span>
+                    <h2>Skapa rätt känsla i varje del av hemmet</h2>
+                    <p>Oavsett om du möblerar vardagsrummet från grunden eller vill mjuka upp matplatsen med en ny matta och gardiner har vi samlat rätt delar för varje rum.</p>
+                    <ul class="stream-perks">
+                        <li>30 dagars öppet köp</li>
+                        <li>Paket- &amp; hemleverans</li>
+                        <li>Säker betalning med Klarna &amp; kort</li>
+                    </ul>
+                    <a href="/soffor/" class="stream-btn stream-btn-dark">Utforska vardagsrum</a>
                 </div>
             </div>
-        </div>
-    </section>
 
-    <!-- ========== 7. BÄSTSÄLJARE ========== -->
-    <section class="nordic-section best-sellers">
-        <div class="container">
-            <div class="nordic-sec-head fade-in">
-                <div>
-                    <span class="nordic-eyebrow">Populärt just nu</span>
-                    <h2>Bästsäljare</h2>
-                </div>
-                <a href="/mattor/" class="nordic-inline-link">Se hela sortimentet →</a>
-            </div>
-            <div class="product-grid" id="featured-products"></div>
-        </div>
-    </section>
-
-    <!-- ========== 8. HİTTA DİN STİL ========== -->
-    <section class="nordic-section nordic-band-warm style-explorer">
-        <div class="container">
-            <div class="nordic-sec-head fade-in">
-                <div>
-                    <span class="nordic-eyebrow">Inspiration</span>
-                    <h2>Hitta din stil</h2>
-                </div>
-            </div>
-            <div class="nordic-style-grid">
-                <a href="/mattor/?stil=modern" class="nordic-style-card fade-in">
-                    <img src="assets/images/style-modern.jpg" alt="Modern stil">
-                    <div class="nordic-style-meta">
-                        <h3>Modern</h3>
-                        <span>Rena linjer</span>
+            <div class="stream-style-strip">
+                <a href="/soffor/" class="stream-style-pill fade-in">
+                    <img src="assets/images/soffor.webp" alt="Vardagsrum">
+                    <div class="room-pill-text">
+                        <strong>Vardagsrum</strong>
+                        <span>Soffor, mattor &amp; soffbord</span>
                     </div>
                 </a>
-                <a href="/mattor/?stil=orientalisk" class="nordic-style-card fade-in">
-                    <img src="assets/images/style-oriental.jpg" alt="Orientalisk stil">
-                    <div class="nordic-style-meta">
-                        <h3>Orientalisk</h3>
-                        <span>Klassiska mönster</span>
+                <a href="/bord-stolar/" class="stream-style-pill fade-in">
+                    <img src="assets/images/yan-sehpa.webp" alt="Matplats">
+                    <div class="room-pill-text">
+                        <strong>Matplats</strong>
+                        <span>Matbord, stolar &amp; mattor</span>
                     </div>
                 </a>
-                <a href="/mattor/?stil=skandinavisk" class="nordic-style-card fade-in">
-                    <img src="assets/images/style-scandi.jpg" alt="Skandinavisk stil">
-                    <div class="nordic-style-meta">
-                        <h3>Skandinavisk</h3>
-                        <span>Ljust &amp; naturligt</span>
+                <a href="/gardiner/" class="stream-style-pill fade-in">
+                    <img src="assets/images/cat-gardiner.webp" alt="Sovrum">
+                    <div class="room-pill-text">
+                        <strong>Sovrum</strong>
+                        <span>Gardiner &amp; mjuka mattor</span>
                     </div>
                 </a>
-                <a href="/mattor/?stil=bohem" class="nordic-style-card fade-in">
-                    <img src="assets/images/style-boho.jpg" alt="Bohem stil">
-                    <div class="nordic-style-meta">
-                        <h3>Bohem</h3>
-                        <span>Varma toner</span>
+                <a href="/mattor/" class="stream-style-pill fade-in">
+                    <img src="assets/images/cat-moderna.webp" alt="Hall och entré">
+                    <div class="room-pill-text">
+                        <strong>Hall &amp; Entré</strong>
+                        <span>Gångmattor &amp; sidobord</span>
                     </div>
                 </a>
             </div>
         </div>
     </section>
 
-    <!-- ========== 9. NYA PRODUKTER KARUSELİ ========== -->
-    <section class="nordic-section carousel-section">
-        <div class="container">
+    <!-- ========== 6. NYA PRODUKTER KARUSELİ ========== -->
+    <section class="stream-block">
+        <div class="stream-wrap">
             <div class="carousel-header fade-in">
-                <div>
-                    <span class="nordic-eyebrow">Nyinkommet</span>
-                    <h2>Nya produkter</h2>
-                </div>
+                <h2>Nya produkter</h2>
                 <div class="carousel-nav">
-                    <button class="carousel-nav-btn" id="new-carousel-prev" aria-label="Föregående">
+                    <button type="button" class="carousel-nav-btn" id="new-carousel-prev" aria-label="Föregående">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
                     </button>
-                    <button class="carousel-nav-btn" id="new-carousel-next" aria-label="Nästa">
+                    <button type="button" class="carousel-nav-btn" id="new-carousel-next" aria-label="Nästa">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
                     </button>
                 </div>
@@ -420,7 +354,7 @@
         </div>
     </section>
 
-    <!-- ========== 10. GOOGLE REVIEWS ========== -->
+    <!-- ========== 7. GOOGLE REVIEWS ========== -->
     <section class="google-reviews-section">
         <div class="reviews-container">
             <div class="reviews-header">
@@ -472,7 +406,7 @@
             </div>
 
             <div class="reviews-footer">
-                <a href="https://g.page/r/Ccgg-v-8e685EBM/review" target="_blank" class="view-all-reviews">
+                <a href="https://g.page/r/Ccgg-v-8e685EBM/review" target="_blank" rel="noopener noreferrer" class="view-all-reviews">
                     Läs alla recensioner på Google
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </a>
@@ -486,7 +420,7 @@
         <div class="footer-inner">
             <div class="grid-container">
                 <div class="footer-col brand-col">
-                    <h2 class="footer-logo">DEKORIST Rug &amp; Gardiner</h2>
+                    <h2 class="footer-logo">DEKORIST</h2>
                     <p>Kvalitetsmattor, gardiner och möbler för varje hem. Vi handplockar varje produkt med omsorg och passion.</p>
                 </div>
                 <div class="footer-col acc-col">
@@ -543,16 +477,16 @@
             </div>
             <div class="bottom-right">
                 <div class="footer-socials">
-                    <a href="#" target="_blank" title="Instagram">
+                    <a href="#" target="_blank" rel="noopener noreferrer" title="Instagram">
                         <img src="/assets/images/instagram.svg" alt="Instagram" width="24" height="24">
                     </a>
-                    <a href="https://www.facebook.com/dekoristanbul.se/?locale=sv_SE" target="_blank" title="Facebook">
+                    <a href="https://www.facebook.com/dekoristanbul.se/?locale=sv_SE" target="_blank" rel="noopener noreferrer" title="Facebook">
                         <img src="/assets/images/facebook.svg" alt="Facebook" width="24" height="24">
                     </a>
-                    <a href="#" target="_blank" title="Pinterest">
+                    <a href="#" target="_blank" rel="noopener noreferrer" title="Pinterest">
                         <img src="/assets/images/pinterest.svg" alt="Pinterest" width="24" height="24">
                     </a>
-                    <a href="#" target="_blank" title="TikTok">
+                    <a href="#" target="_blank" rel="noopener noreferrer" title="TikTok">
                         <img src="/assets/images/tiktok.svg" alt="TikTok" width="24" height="24">
                     </a>
                 </div>
@@ -561,9 +495,6 @@
     </div>
 </footer>
 
-<!-- ============================================
-     WHATSAPP FLOATING BUTTON
-     ============================================ -->
 <a href="https://wa.me/46763016775?text=Hej!%20Jag%20har%20en%20fr%C3%A5ga%20om%20DEKORIST."
    target="_blank"
    rel="noopener noreferrer"
@@ -574,44 +505,11 @@
     </svg>
 </a>
 
-<!-- Scripts -->
 <script src="assets/js/config.js"></script>
 <script src="assets/js/mega-menu.js"></script>
 <script src="assets/js/common.js"></script>
 <script src="assets/js/card.js"></script>
 <script src="assets/js/index.js"></script>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    if (typeof initIndexPage === 'function') {
-        initIndexPage();
-    }
-
-    if (!window.__fadeObserver) {
-        window.__fadeObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) entry.target.classList.add('visible');
-            });
-        }, { threshold: 0.1 });
-    }
-
-    document.querySelectorAll('.fade-in').forEach(el => window.__fadeObserver.observe(el));
-
-    const bar = document.getElementById('announcement-bar');
-    const closeBtn = document.getElementById('announcement-close');
-    if (bar && closeBtn) {
-        const closedAt = localStorage.getItem('announcementClosedAt');
-        if (closedAt && (Date.now() - parseInt(closedAt, 10)) < 24 * 60 * 60 * 1000) {
-            bar.style.display = 'none';
-        }
-
-        closeBtn.addEventListener('click', function() {
-            bar.style.display = 'none';
-            localStorage.setItem('announcementClosedAt', Date.now().toString());
-        });
-    }
-});
-</script>
 
 </body>
 </html>

@@ -202,6 +202,76 @@ if (window.__productPageInitialized) {
         return imgs;
     }
 
+    function getExcludedDetailImageSet(product) {
+        const excluded = new Set();
+        if (!product || !product.id) return excluded;
+        try {
+            const raw = localStorage.getItem('dkrug_category_only_imgs_' + product.id);
+            const list = raw ? JSON.parse(raw) : [];
+            if (Array.isArray(list)) {
+                list.forEach(u => {
+                    if (u) excluded.add(String(u).trim());
+                });
+            }
+        } catch (_) {}
+        return excluded;
+    }
+
+    function buildProductDetailImages(product, variants = []) {
+        if (!product) return [];
+        const excludedSet = getExcludedDetailImageSet(product);
+        const hasVariantImages = (variants || []).some(v => normalizeVariantImages(v).length > 0);
+
+        // Varyasyonlu ürünlerde ana görseli detay galerisinde tekrarlama
+        if (product.product_type === 'variable' && hasVariantImages) {
+            const firstColor = variants.find(v => v.color)?.color || null;
+            if (firstColor) {
+                const firstColorImgs = getColorGalleryImages(variants.filter(v => v.color === firstColor));
+                if (firstColorImgs.length > 0) return firstColorImgs;
+            }
+            return getColorGalleryImages(variants);
+        }
+
+        const baseList = Array.isArray(product.images)
+            ? product.images.map(u => String(u || '').trim()).filter(Boolean)
+            : [];
+
+        return baseList.filter(url => !excludedSet.has(url));
+    }
+
+    function getProductCardImage(product) {
+        if (Array.isArray(product?.images)) {
+            const firstArrImg = product.images.find(img => typeof img === 'string' && img.trim());
+            if (firstArrImg) return firstArrImg.trim();
+        } else if (typeof product?.images === 'string' && product.images.trim()) {
+            try {
+                const parsed = JSON.parse(product.images);
+                if (Array.isArray(parsed)) {
+                    const firstParsed = parsed.find(img => typeof img === 'string' && img.trim());
+                    if (firstParsed) return firstParsed.trim();
+                }
+            } catch (_) {
+                const firstSplit = product.images.split(',')[0]?.trim();
+                if (firstSplit) return firstSplit;
+            }
+        }
+
+        if (typeof product?.image === 'string' && product.image.trim()) {
+            return product.image.trim();
+        }
+
+        const variants = Array.isArray(product?.product_variants)
+            ? product.product_variants
+            : (Array.isArray(product?.variants) ? product.variants : []);
+
+        for (const v of variants) {
+            const vImgs = normalizeVariantImages(v);
+            if (vImgs.length > 0) return vImgs[0];
+        }
+
+        return '';
+    }
+
     function toAbsoluteSchemaUrl(rawUrl) {
         if (!rawUrl || typeof rawUrl !== 'string') return '';
         const trimmed = rawUrl.trim();
@@ -258,7 +328,8 @@ if (window.__productPageInitialized) {
 
     function applyColorGallery(colorVariants, shouldResetIndex = true) {
         const colorImgs = getColorGalleryImages(colorVariants);
-        const finalGallery = colorImgs.length > 0 ? colorImgs : [...(productImages || [])];
+        const fallbackImgs = buildProductDetailImages(currentProduct, currentVariants);
+        const finalGallery = colorImgs.length > 0 ? colorImgs : (fallbackImgs.length > 0 ? fallbackImgs : [...(productImages || [])]);
         if (!finalGallery.length) return;
 
         currentImages = finalGallery;
@@ -627,13 +698,6 @@ if (window.__productPageInitialized) {
 
             if (typeof setupSizeDrawer === 'function') setupSizeDrawer(f.Size_tooltip, f.Variants);
 
-            productImages = Array.isArray(p.images) ? [...p.images] : [];
-            currentImages = [...productImages];
-            if (currentImages.length > 0) {
-                if (isMobile) renderMobileGallery();
-                else renderDesktopGallery();
-            }
-
             currentVariants = f.Variants;
             if (currentVariants.length > 0) {
                 currentVariants.sort(function(a, b) {
@@ -641,7 +705,16 @@ if (window.__productPageInitialized) {
                     var priceB = b.discount_price || b.price || 999999;
                     return priceA - priceB;
                 });
+            }
 
+            productImages = buildProductDetailImages(p, currentVariants);
+            currentImages = [...productImages];
+            if (currentImages.length > 0) {
+                if (isMobile) renderMobileGallery();
+                else renderDesktopGallery();
+            }
+
+            if (currentVariants.length > 0) {
                 isHydratingFromUrl = true;
                 const initialVariant = resolveInitialVariant(currentVariants, requestedColorSlug, requestedSizeSlug);
                 renderColorSwatches(currentVariants, initialVariant);
@@ -766,6 +839,24 @@ if (window.__productPageInitialized) {
         if (el) { el.innerHTML = ''; el.innerHTML = html || ''; }
     }
 
+    function extractCategorySlugs(product) {
+        const cats = product?.categories;
+        if (!cats) return [];
+        if (Array.isArray(cats)) return cats.map(c => String(c).trim()).filter(Boolean);
+        if (typeof cats === 'string') {
+            const trimmed = cats.trim();
+            if (!trimmed) return [];
+            if (trimmed.startsWith('[')) {
+                try {
+                    const parsed = JSON.parse(trimmed);
+                    if (Array.isArray(parsed)) return parsed.map(c => String(c).trim()).filter(Boolean);
+                } catch (_) {}
+            }
+            return trimmed.replace(/^\{|\}$/g, '').split(',').map(c => c.replace(/^"+|"+$/g, '').trim()).filter(Boolean);
+        }
+        return [];
+    }
+
     async function loadRelatedSlider() {
         if (!currentProduct || !currentProduct.id) {
             setTimeout(loadRelatedSlider, 1000);
@@ -779,45 +870,58 @@ if (window.__productPageInitialized) {
         }
 
         try {
-            let firstCategory = 'mattor';
-            const cats = currentProduct.categories;
+            const targetCount = 8;
+            const collected = [];
+            const seenIds = new Set([String(currentProduct.id)]);
 
-            if (cats) {
-                if (Array.isArray(cats) && cats.length > 0) {
-                    firstCategory = cats[0];
-                } else if (typeof cats === 'string') {
-                    try {
-                        const parsed = JSON.parse(cats);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            firstCategory = parsed[0];
-                        }
-                    } catch (e) {
-                        firstCategory = cats;
-                    }
-                }
-            }
+            const addUniqueProducts = (items) => {
+                (items || []).forEach(item => {
+                    if (!item || item.id == null) return;
+                    const key = String(item.id);
+                    if (seenIds.has(key) || collected.length >= targetCount) return;
+                    seenIds.add(key);
+                    collected.push(item);
+                });
+            };
 
-            let relatedProducts = await supabaseGet('products', {
-                categories: 'cs.{"' + firstCategory + '"}',
-                id: 'neq.' + currentProduct.id,
-                active: 'eq.true',
-                select: '*'
-            }, { limit: 8 });
-
-            if (!relatedProducts || relatedProducts.length === 0) {
-                relatedProducts = await supabaseGet('products', {
+            const subCat = String(currentProduct.sub_category || '').trim();
+            if (subCat) {
+                const subMatches = await supabaseGet('products', {
+                    sub_category: 'eq.' + subCat,
                     id: 'neq.' + currentProduct.id,
                     active: 'eq.true',
                     select: '*'
-                }, { limit: 8 });
+                }, { limit: targetCount });
+                addUniqueProducts(subMatches);
             }
 
-            if (!relatedProducts || relatedProducts.length === 0) {
+            if (collected.length < targetCount) {
+                const catSlugs = extractCategorySlugs(currentProduct);
+                const firstCategory = catSlugs[0] || 'mattor';
+                const catMatches = await supabaseGet('products', {
+                    categories: 'cs.{"' + firstCategory + '"}',
+                    id: 'neq.' + currentProduct.id,
+                    active: 'eq.true',
+                    select: '*'
+                }, { limit: targetCount });
+                addUniqueProducts(catMatches);
+            }
+
+            if (collected.length < targetCount) {
+                const fallbackMatches = await supabaseGet('products', {
+                    id: 'neq.' + currentProduct.id,
+                    active: 'eq.true',
+                    select: '*'
+                }, { limit: targetCount });
+                addUniqueProducts(fallbackMatches);
+            }
+
+            if (collected.length === 0) {
                 if (section) section.style.display = 'none';
                 return;
             }
 
-            const productIds = relatedProducts.map(p => p.id);
+            const productIds = collected.map(p => p.id);
             let relatedVariants = [];
 
             if (productIds.length > 0) {
@@ -832,8 +936,8 @@ if (window.__productPageInitialized) {
                 }
             }
 
-            const enrichedProducts = relatedProducts.map(product => {
-                const productVariants = relatedVariants.filter(v => v.product_id === product.id);
+            const enrichedProducts = collected.map(product => {
+                const productVariants = relatedVariants.filter(v => String(v.product_id) === String(product.id));
                 return { ...product, product_variants: productVariants };
             });
 
@@ -854,12 +958,13 @@ if (window.__productPageInitialized) {
         if (!track || !section) return;
 
         track.innerHTML = products.map(product => {
+            const cardImage = getProductCardImage(product);
             const cardProduct = {
                 id: product.id,
                 name: product.name,
                 base_price: product.base_price || 0,
                 discount_price: product.discount_price || null,
-                image: product.images && product.images[0] ? product.images[0] : '',
+                image: cardImage,
                 slug: product.slug || '',
                 colors: product.colors || [],
                 variants: (product.product_variants || []).map(v => ({
@@ -867,7 +972,9 @@ if (window.__productPageInitialized) {
                     color: v.color || null,
                     price: v.price || 0,
                     discount_price: v.discount_price || null,
-                    stock: v.stock || 0
+                    stock: v.stock || 0,
+                    variant_images: v.variant_images || null,
+                    variant_image: v.variant_image || null
                 })),
                 measurements: product.measurements || [],
                 m2_available_widths: product.m2_available_widths || [],
@@ -1496,7 +1603,7 @@ if (window.__productPageInitialized) {
     }
 
     function handleTouchMovePan(e) {
-        if (!isPanning || !isZoomed) return;
+        if (!isZoomed) return;
         const touch = e.touches[0];
         movePan({ clientX: touch.clientX, clientY: touch.clientY, preventDefault: () => e.preventDefault() });
     }

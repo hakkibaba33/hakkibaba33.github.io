@@ -21,10 +21,8 @@ body.modal-open {
     width: 100%;
     font-size: 25px;
     font-weight: 700;
-    margin: 10px 0;
+    margin: 10px 0 5px;
     padding-left: 20px;
-    margin-top: 20;
-    margin-bottom: 5px;
     color: var(--dk-primary);
     font-family: var(--dk-font-heading);
 }
@@ -32,7 +30,7 @@ body.modal-open {
 .category-chips-wrapper {
     max-width: 1800px;
     padding-left: 0;
-    margin: 5px 0 5px 0;
+    margin: 5px auto 5px 0;
     padding-bottom: 0;
     padding-top: 0;
     overflow-x: auto;
@@ -41,7 +39,6 @@ body.modal-open {
     -ms-overflow-style: none;
     scrollbar-width: none;
     text-align: center;
-    margin-right: auto;
 }
 
 .category-chips-wrapper::-webkit-scrollbar {
@@ -167,18 +164,17 @@ body.modal-open {
     margin: 5px auto 10px auto;
     border-top: 1px solid var(--dk-border);
     border-bottom: 1px solid var(--dk-border);
-    padding: 0;
+    padding: 0 0 5px 0;
     display: flex;
     gap: 10px;
     overflow-x: auto;
     white-space: nowrap;
-    padding-bottom: 5px;
 }
 
 .filter-trigger-main {
     background-color: var(--dk-white);
     color: var(--dk-primary);
-    padding: 10px 20px;
+    padding: 10px 20px 10px 20px;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -237,7 +233,7 @@ body.modal-open {
 }
 
 /* ============================================================
-   7. FILTER DRAWER (Filtre Çekmecesi)
+   7. FILTER DRAWER (Filtre Cekmecesi)
    ============================================================ */
 
 #filter-sidebar.filter-drawer {
@@ -246,24 +242,21 @@ body.modal-open {
     left: -100%;
     width: 420px;
     max-width: 95vw;
-    height: 100%;
+    height: 100vh;
+    height: 100dvh;
     background: var(--dk-white);
-    z-index: 99999;
+    z-index: 1000001;
     transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     display: flex;
     flex-direction: column;
     box-shadow: 10px 0 30px rgba(0,0,0,0.1);
     direction: ltr;
-    padding: 20px;
-    padding-top: 20px;
+    padding: 0;
+    overflow: hidden;
 }
 
 #filter-sidebar.filter-drawer.active {
     left: 0;
-}
-
-.filter-drawer {
-    z-index: 1000001;
 }
 
 .drawer-header {
@@ -310,13 +303,11 @@ body.modal-open {
     opacity: 0.8;
 }
 
-/* -----------------------------------------------------------
-   7.1 Drawer Body & Panels
-   ----------------------------------------------------------- */
-
 .drawer-body {
     position: relative;
-    flex: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
     overflow: hidden;
     direction: ltr;
     padding: 0 20px;
@@ -324,23 +315,37 @@ body.modal-open {
 
 .drawer-panel {
     position: absolute;
-    top: 0;
-    left: 0;
+    inset: 0;
     width: 100%;
     height: 100%;
+    max-height: 100%;
     background: var(--dk-white);
     transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
-    overflow-y: auto;
-    padding-bottom: 100px;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding-bottom: 32px;
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(26, 26, 26, 0.32) transparent;
 }
 
 .drawer-panel::-webkit-scrollbar {
-    width: 4px;
+    width: 6px;
+}
+
+.drawer-panel::-webkit-scrollbar-track {
+    background: transparent;
 }
 
 .drawer-panel::-webkit-scrollbar-thumb {
-    background: var(--dk-border);
-    border-radius: 10px;
+    background: rgba(26, 26, 26, 0.32);
+    border-radius: 999px;
+}
+
+.drawer-panel::-webkit-scrollbar-thumb:hover {
+    background: rgba(26, 26, 26, 0.5);
 }
 
 .main-panel {
@@ -366,10 +371,6 @@ body.modal-open {
     visibility: visible;
     opacity: 1;
 }
-
-/* -----------------------------------------------------------
-   7.2 Filter Menu Items (Main Panel)
-   ----------------------------------------------------------- */
 
 .filter-menu-item {
     display: flex;
@@ -440,10 +441,6 @@ body.modal-open {
     font-weight: 600;
 }
 
-/* -----------------------------------------------------------
-   7.3 Sub Panel Header
-   ----------------------------------------------------------- */
-
 .sub-panel-header {
     display: flex;
     align-items: center;
@@ -453,7 +450,7 @@ body.modal-open {
     background: var(--dk-secondary);
     position: sticky;
     top: 0;
-    z-index: 10;
+    z-index: 20;
 }
 
 .back-to-main {
@@ -484,10 +481,6 @@ body.modal-open {
     color: var(--dk-text-light);
     font-weight: 500;
 }
-
-/* -----------------------------------------------------------
-   7.4 Color Filter Grid
-   ----------------------------------------------------------- */
 
 .color-filter-grid {
     display: grid;
@@ -547,10 +540,6 @@ body.modal-open {
     font-weight: 500;
 }
 
-/* -----------------------------------------------------------
-   7.5 Size Filter Grid
-   ----------------------------------------------------------- */
-
 .size-filter-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -602,10 +591,6 @@ body.modal-open {
     font-weight: 600;
 }
 
-/* -----------------------------------------------------------
-   7.6 Grid Filter (General)
-   ----------------------------------------------------------- */
-
 .filter-grid-layout {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -642,10 +627,6 @@ body.modal-open {
     border-color: var(--dk-accent);
 }
 
-/* -----------------------------------------------------------
-   7.7 Filter Badge & Reset
-   ----------------------------------------------------------- */
-
 .filter-badge {
     background-color: var(--dk-accent);
     color: var(--dk-white);
@@ -670,10 +651,6 @@ body.modal-open {
 .reset-link:hover {
     color: var(--dk-accent);
 }
-
-/* -----------------------------------------------------------
-   7.8 Apply Button & Sticky Footer
-   ----------------------------------------------------------- */
 
 .sticky-filter-footer {
     padding: 20px 25px;
@@ -702,10 +679,6 @@ body.modal-open {
     transform: translateY(-2px);
     box-shadow: var(--dk-shadow);
 }
-
-/* -----------------------------------------------------------
-   7.9 Clear All Button
-   ----------------------------------------------------------- */
 
 .filter-clear-all {
     display: none;
@@ -742,10 +715,6 @@ body.modal-open {
     color: var(--dk-accent);
 }
 
-/* -----------------------------------------------------------
-   7.10 Overlay
-   ----------------------------------------------------------- */
-
 #sort-overlay, #filter-overlay {
     position: fixed;
     top: 0;
@@ -762,7 +731,7 @@ body.modal-open {
 }
 
 /* ============================================================
-   8. SORT DRAWER (Sıralama Çekmecesi)
+   8. SORT DRAWER (Siralama Cekmecesi)
    ============================================================ */
 
 .sort-drawer {
@@ -951,6 +920,8 @@ body.modal-open {
     padding: 50px 20px;
     border-top: 1px solid var(--dk-border);
     margin-top: 50px;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 320px;
 }
 
 .seo-content-wrapper {
@@ -986,7 +957,6 @@ body.modal-open {
     max-height: 4000px;
 }
 
-/* Altta gradient fade efekti */
 .seo-text-body::after {
     content: '';
     position: absolute;
@@ -1060,7 +1030,6 @@ body.modal-open {
 }
 
 @media (max-width: 768px) {
-
     .color-filter-grid {
         grid-template-columns: repeat(4, 1fr);
         gap: 12px;
@@ -1129,9 +1098,8 @@ body.modal-open {
         width: 100%;
         font-size: 25px;
         font-weight: 700;
-        margin: 30px 0;
+        margin: 30px 0 5px;
         padding-left: 10px;
-        margin-bottom: 5px;
     }
 
     .category-chips-wrapper {
@@ -1199,17 +1167,15 @@ body.modal-open {
 }
 
 /* ============================================================
-   LAYOUT STABILIZATION - Zıplama Önleme
+   LAYOUT STABILIZATION - Ziplama Onleme
    ============================================================ */
 
-/* H1 - Sabit yükseklik */
 .category-header-bar {
     min-height: 50px;
     display: flex;
     align-items: center;
 }
 
-/* Chips - Sabit yükseklik + layout izolasyonu */
 .category-chips-wrapper {
     min-height: 52px;
     contain: layout;
@@ -1222,75 +1188,15 @@ body.modal-open {
     transition: opacity 0.2s ease;
 }
 
-/* Filtre bar - Sabit yükseklik */
 .filter-controls-wrapper {
     min-height: 50px;
     contain: layout;
     align-items: center;
 }
 
-/* Smooth geçişler */
 .filter-badge,
 .filter-clear-all {
     transition: opacity 0.2s ease, visibility 0.2s ease;
-}
-
-/* ============================================================
-   7.11 DRAWER INNER SCROLL & SUB-CATEGORY BLOCK
-   ============================================================ */
-
-#filter-sidebar.filter-drawer {
-    height: 100vh;
-    height: 100dvh;
-    overflow: hidden;
-    padding: 0;
-}
-
-.drawer-body {
-    position: relative;
-    flex: 1 1 auto;
-    min-height: 0;
-    height: 100%;
-    overflow: hidden;
-}
-
-.drawer-panel {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    max-height: 100%;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
-    padding-bottom: 32px;
-    box-sizing: border-box;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(26, 26, 26, 0.32) transparent;
-}
-
-.drawer-panel::-webkit-scrollbar {
-    width: 6px;
-}
-
-.drawer-panel::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.drawer-panel::-webkit-scrollbar-thumb {
-    background: rgba(26, 26, 26, 0.32);
-    border-radius: 999px;
-}
-
-.drawer-panel::-webkit-scrollbar-thumb:hover {
-    background: rgba(26, 26, 26, 0.5);
-}
-
-.sub-panel-header {
-    position: sticky;
-    top: 0;
-    z-index: 20;
 }
 
 .sub-category-block {

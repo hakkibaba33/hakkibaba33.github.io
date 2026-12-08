@@ -1,131 +1,137 @@
 /* ==========================================
-   DEKORIST — INDEX.CSS (Nordic Minimal & Warm)
+   DEKORIST — INDEX.CSS (Full-Bleed Nordic Stream)
    ========================================== */
 
 :root {
-    --nd-white: #ffffff;
-    --nd-warm: #f7f5f0;
-    --nd-warm-2: #efeae0;
-    --nd-ink: #191816;
-    --nd-ink-2: #5c5852;
-    --nd-ink-3: #858078;
-    --nd-accent: #8e6f47;
-    --nd-accent-dark: #6e5332;
-    --nd-offer: #a84332;
-    --nd-line: #e7e3dc;
-    --nd-line-strong: #d4cec3;
-    --nd-r-sm: 4px;
-    --nd-r-md: 8px;
+    --st-bg: #ffffff;
+    --st-tint: #f6f4ef;
+    --st-ink: #161615;
+    --st-ink-2: #575550;
+    --st-ink-3: #838078;
+    --st-line: #e7e4dc;
+    --st-line-2: #cfc9bc;
+    --st-accent: #7a603e;
+    --st-radius: 6px;
 }
 
-.dk-nordic-home,
-.dk-nordic-home .nordic-main {
-    background-color: var(--nd-white);
-    color: var(--nd-ink);
+.dk-stream-home,
+.dk-stream-home .stream-main {
+    background: var(--st-bg);
+    color: var(--st-ink);
+    overflow-x: clip;
 }
 
-.dk-nordic-home .container {
-    max-width: 1320px;
+.dk-stream-home .stream-wrap {
+    max-width: 1400px;
     margin: 0 auto;
-    padding: 0 24px;
+    padding: 0 32px;
 }
 
-/* ---------- Tipografi & Butonlar ---------- */
-.dk-nordic-home .nordic-eyebrow {
-    display: block;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--nd-accent-dark);
-    margin-bottom: 8px;
+/* ---------- Bölümler ---------- */
+.dk-stream-home .stream-block {
+    padding: 76px 0;
 }
 
-.dk-nordic-home .nordic-sec-head {
+.dk-stream-home .stream-tint {
+    background: var(--st-tint);
+    border-top: 1px solid var(--st-line);
+    border-bottom: 1px solid var(--st-line);
+}
+
+.dk-stream-home .stream-head,
+.dk-stream-home .carousel-header {
     display: flex;
-    align-items: flex-end;
+    align-items: baseline;
     justify-content: space-between;
     gap: 16px;
     margin-bottom: 28px;
 }
 
-.dk-nordic-home .nordic-sec-head h2,
-.dk-nordic-home .carousel-header h2 {
-    font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+.dk-stream-home .stream-head h2,
+.dk-stream-home .carousel-header h2 {
+    font-size: clamp(1.5rem, 2.5vw, 2.1rem);
     font-weight: 500;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-    color: var(--nd-ink);
+    letter-spacing: -0.025em;
+    line-height: 1.15;
     margin: 0;
 }
 
-.dk-nordic-home .nordic-btn {
+.dk-stream-home .stream-more {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--st-ink);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.dk-stream-home .stream-more:hover {
+    color: var(--st-accent);
+}
+
+.dk-stream-home .stream-kicker {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--st-accent);
+    margin-bottom: 10px;
+}
+
+/* ---------- Butonlar ---------- */
+.dk-stream-home .stream-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     padding: 12px 24px;
-    border-radius: var(--nd-r-sm);
     font-size: 0.86rem;
     font-weight: 600;
-    letter-spacing: 0.02em;
     text-decoration: none;
-    border: 1px solid transparent;
-    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    border-radius: 4px;
+    transition: all 0.2s ease;
 }
 
-.dk-nordic-home .nordic-btn-primary {
-    background: var(--nd-ink);
-    color: var(--nd-white);
-    border-color: var(--nd-ink);
+.dk-stream-home .stream-btn-light {
+    background: #ffffff;
+    color: var(--st-ink);
 }
 
-.dk-nordic-home .nordic-btn-primary:hover {
-    background: var(--nd-accent-dark);
-    border-color: var(--nd-accent-dark);
+.dk-stream-home .stream-btn-light:hover {
+    background: #f0ece4;
 }
 
-.dk-nordic-home .nordic-btn-secondary {
-    background: rgba(255, 255, 255, 0.92);
-    color: var(--nd-ink);
-    border-color: var(--nd-white);
+.dk-stream-home .stream-btn-outline {
+    background: transparent;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.55);
 }
 
-.dk-nordic-home .nordic-btn-secondary:hover {
-    background: var(--nd-white);
+.dk-stream-home .stream-btn-outline:hover {
+    border-color: #ffffff;
+    background: rgba(255, 255, 255, 0.1);
 }
 
-.dk-nordic-home .nordic-inline-link {
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: var(--nd-ink);
-    text-decoration: none;
-    border-bottom: 1px solid var(--nd-accent);
-    padding-bottom: 2px;
-    transition: color 0.2s ease, border-color 0.2s ease;
+.dk-stream-home .stream-btn-dark {
+    background: var(--st-ink);
+    color: #ffffff;
 }
 
-.dk-nordic-home .nordic-inline-link:hover {
-    color: var(--nd-accent-dark);
-    border-color: var(--nd-accent-dark);
+.dk-stream-home .stream-btn-dark:hover {
+    background: var(--st-accent);
 }
 
-/* ---------- 1. Hero ---------- */
-.dk-nordic-home .nordic-hero {
-    padding: 24px 0 0;
-}
-
-.dk-nordic-home .nordic-hero-card {
+/* ---------- 1. Tam Genişlik Hero ---------- */
+.dk-stream-home .stream-hero {
     position: relative;
-    min-height: min(66vh, 560px);
-    border-radius: var(--nd-r-md);
-    overflow: hidden;
+    min-height: min(74vh, 640px);
     display: flex;
     align-items: flex-end;
-    background: #23201c;
-    border: 1px solid var(--nd-line);
+    background: #1a1815;
+    overflow: hidden;
 }
 
-.dk-nordic-home .nordic-hero-img {
+.dk-stream-home .stream-hero-bg {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -133,141 +139,87 @@
     object-fit: cover;
 }
 
-.dk-nordic-home .nordic-hero-overlay {
+.dk-stream-home .stream-hero-veil {
     position: absolute;
     inset: 0;
     background: linear-gradient(
-        0deg,
-        rgba(20, 18, 15, 0.8) 0%,
-        rgba(20, 18, 15, 0.28) 55%,
-        rgba(20, 18, 15, 0.05) 100%
+        90deg,
+        rgba(16, 15, 13, 0.78) 0%,
+        rgba(16, 15, 13, 0.36) 55%,
+        rgba(16, 15, 13, 0.12) 100%
     );
 }
 
-.dk-nordic-home .nordic-hero-content {
+.dk-stream-home .stream-hero-inner {
     position: relative;
     z-index: 2;
-    max-width: 560px;
-    padding: 36px 40px;
-    color: var(--nd-white);
+    width: 100%;
+    padding-top: 56px;
+    padding-bottom: 56px;
 }
 
-.dk-nordic-home .nordic-kicker {
-    display: inline-block;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #e6d3b3;
-    margin-bottom: 10px;
+.dk-stream-home .stream-hero-box {
+    max-width: 540px;
+    color: #ffffff;
 }
 
-.dk-nordic-home .nordic-hero-content h1 {
-    font-size: clamp(1.95rem, 3.6vw, 3rem);
+.dk-stream-home .stream-hero-box .stream-kicker {
+    color: #e5d2b2;
+}
+
+.dk-stream-home .stream-hero-box h1 {
+    font-size: clamp(2.1rem, 4.2vw, 3.35rem);
     font-weight: 500;
-    line-height: 1.12;
-    letter-spacing: -0.02em;
-    color: var(--nd-white);
-    margin: 0 0 10px;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    color: #ffffff;
+    margin: 0 0 14px;
 }
 
-.dk-nordic-home .nordic-hero-content p {
-    font-size: 0.95rem;
-    line-height: 1.55;
+.dk-stream-home .stream-hero-box p {
+    font-size: 0.98rem;
+    line-height: 1.62;
     color: rgba(255, 255, 255, 0.88);
-    margin: 0 0 22px;
+    margin: 0 0 26px;
 }
 
-.dk-nordic-home .nordic-hero-actions {
+.dk-stream-home .stream-hero-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
 }
 
-/* ---------- 2. İnce Güven Şeridi ---------- */
-.dk-nordic-home .nordic-trust {
-    margin-top: 24px;
-    padding: 18px 0;
-    background: var(--nd-warm);
-    border-top: 1px solid var(--nd-line);
-    border-bottom: 1px solid var(--nd-line);
-}
-
-.dk-nordic-home .nordic-trust-grid {
+/* ---------- 2. Yatay Bölüm Şeridi ---------- */
+.dk-stream-home .stream-dept-rail {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 18px;
 }
 
-.dk-nordic-home .nordic-trust-item {
-    padding-right: 12px;
-}
-
-.dk-nordic-home .nordic-trust-item strong {
-    display: block;
-    font-size: 0.86rem;
-    font-weight: 600;
-    color: var(--nd-ink);
-}
-
-.dk-nordic-home .nordic-trust-item span {
-    font-size: 0.78rem;
-    color: var(--nd-ink-3);
-}
-
-/* ---------- 3. Bölüm Arka Planları ---------- */
-.dk-nordic-home .nordic-section {
-    padding: 60px 0;
-}
-
-.dk-nordic-home .nordic-band-warm {
-    background: var(--nd-warm);
-    border-top: 1px solid var(--nd-line);
-    border-bottom: 1px solid var(--nd-line);
-}
-
-/* ---------- 4. 5 Kategori (2 Üst + 3 Alt) ---------- */
-.dk-nordic-home .nordic-cat-top {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-    margin-bottom: 20px;
-}
-
-.dk-nordic-home .nordic-cat-bottom {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-}
-
-.dk-nordic-home .nordic-cat-card {
+.dk-stream-home .dept-rail-card {
     display: flex;
     flex-direction: column;
-    background: var(--nd-white);
-    border: 1px solid var(--nd-line);
-    border-radius: var(--nd-r-md);
-    overflow: hidden;
     text-decoration: none;
-    color: var(--nd-ink);
-    transition: border-color 0.2s ease, transform 0.25s ease;
-}
-
-.dk-nordic-home .nordic-cat-card:hover {
-    border-color: var(--nd-accent);
-    transform: translateY(-2px);
-}
-
-.dk-nordic-home .nordic-cat-img {
-    aspect-ratio: 16 / 10;
-    background: var(--nd-warm-2);
+    color: var(--st-ink);
+    background: var(--st-tint);
+    border: 1px solid var(--st-line);
+    border-radius: var(--st-radius);
     overflow: hidden;
+    transition: border-color 0.22s ease, transform 0.25s ease;
 }
 
-.dk-nordic-home .nordic-cat-featured .nordic-cat-img {
-    aspect-ratio: 16 / 9;
+.dk-stream-home .dept-rail-card:hover {
+    border-color: var(--st-accent);
+    transform: translateY(-3px);
 }
 
-.dk-nordic-home .nordic-cat-img img {
+.dk-stream-home .dept-rail-img {
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: #ece7de;
+}
+
+.dk-stream-home .dept-rail-img img {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -275,318 +227,212 @@
     transition: transform 0.45s ease;
 }
 
-.dk-nordic-home .nordic-cat-card:hover .nordic-cat-img img {
-    transform: scale(1.03);
+.dk-stream-home .dept-rail-card:hover .dept-rail-img img {
+    transform: scale(1.04);
 }
 
-.dk-nordic-home .nordic-cat-body {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 16px 20px;
+.dk-stream-home .dept-rail-meta {
+    padding: 14px 16px;
 }
 
-.dk-nordic-home .nordic-cat-body h3 {
-    font-size: 1rem;
+.dk-stream-home .dept-rail-meta h3 {
+    font-size: 0.96rem;
     font-weight: 600;
-    color: var(--nd-ink);
     margin: 0 0 3px;
 }
 
-.dk-nordic-home .nordic-cat-body p {
-    font-size: 0.82rem;
-    color: var(--nd-ink-2);
-    margin: 0;
+.dk-stream-home .dept-rail-meta span {
+    font-size: 0.78rem;
+    color: var(--st-ink-3);
 }
 
-.dk-nordic-home .nordic-cat-offer .nordic-cat-body h3 {
-    color: var(--nd-offer);
-}
-
-.dk-nordic-home .nordic-arrow {
-    font-size: 1rem;
-    color: var(--nd-ink-3);
-    transition: transform 0.2s ease, color 0.2s ease;
-}
-
-.dk-nordic-home .nordic-cat-card:hover .nordic-arrow {
-    color: var(--nd-ink);
-    transform: translateX(3px);
-}
-
-/* ---------- 5. Kampanya / Erbjudande Bandı ---------- */
-.dk-nordic-home .nordic-offer-box {
+/* ---------- 3. Ürün Grid & Karusel ---------- */
+.dk-stream-home .product-grid {
     display: grid;
-    grid-template-columns: 1.05fr 0.95fr;
-    gap: 36px;
-    align-items: center;
-    background: var(--nd-white);
-    border: 1px solid var(--nd-line);
-    border-radius: var(--nd-r-md);
-    padding: 36px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
 }
 
-.dk-nordic-home .nordic-offer-copy h2 {
-    font-size: clamp(1.5rem, 2.6vw, 2.1rem);
-    font-weight: 500;
-    line-height: 1.18;
-    color: var(--nd-ink);
-    margin: 0 0 10px;
-}
-
-.dk-nordic-home .nordic-offer-copy h2 span {
-    color: var(--nd-offer);
-}
-
-.dk-nordic-home .nordic-offer-copy p {
-    font-size: 0.92rem;
-    line-height: 1.6;
-    color: var(--nd-ink-2);
-    margin: 0 0 22px;
-}
-
-.dk-nordic-home .countdown-timer {
+.dk-stream-home .carousel-nav {
     display: flex;
-    gap: 10px;
-    margin-bottom: 24px;
+    gap: 8px;
 }
 
-.dk-nordic-home .countdown-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    min-width: 54px;
-}
-
-.dk-nordic-home .countdown-num {
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--nd-ink);
-    background: var(--nd-warm);
-    border: 1px solid var(--nd-line);
-    border-radius: var(--nd-r-sm);
-    padding: 8px 10px;
-    min-width: 48px;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-}
-
-.dk-nordic-home .countdown-label {
-    font-size: 0.68rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--nd-ink-3);
-}
-
-.dk-nordic-home .nordic-offer-media {
-    aspect-ratio: 4 / 3;
-    border-radius: var(--nd-r-sm);
-    overflow: hidden;
-    background: var(--nd-warm-2);
-}
-
-.dk-nordic-home .nordic-offer-media img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-/* ---------- 6. Karusel & Bästsäljare Grid ---------- */
-.dk-nordic-home .carousel-header {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 24px;
-}
-
-.dk-nordic-home .carousel-nav {
-    display: flex;
-    gap: 6px;
-}
-
-.dk-nordic-home .carousel-nav-btn {
+.dk-stream-home .carousel-nav-btn {
     width: 36px;
     height: 36px;
-    border-radius: var(--nd-r-sm);
-    border: 1px solid var(--nd-line-strong);
-    background: var(--nd-white);
-    color: var(--nd-ink);
+    border-radius: 4px;
+    border: 1px solid var(--st-line-2);
+    background: var(--st-bg);
+    color: var(--st-ink);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    transition: all 0.2s ease;
 }
 
-.dk-nordic-home .carousel-nav-btn:hover:not(:disabled) {
-    background: var(--nd-ink);
-    color: var(--nd-white);
-    border-color: var(--nd-ink);
+.dk-stream-home .carousel-nav-btn:hover:not(:disabled) {
+    background: var(--st-ink);
+    color: #ffffff;
+    border-color: var(--st-ink);
 }
 
-.dk-nordic-home .carousel-nav-btn:disabled {
+.dk-stream-home .carousel-nav-btn:disabled {
     opacity: 0.3;
     cursor: not-allowed;
 }
 
-.dk-nordic-home .carousel-nav-btn svg {
+.dk-stream-home .carousel-nav-btn svg {
     width: 15px;
     height: 15px;
 }
 
-.dk-nordic-home .product-carousel-track {
+.dk-stream-home .product-carousel-track {
     display: flex;
-    gap: 18px;
+    gap: 20px;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scroll-behavior: smooth;
     scrollbar-width: none;
-    padding-bottom: 8px;
+    padding-bottom: 6px;
 }
 
-.dk-nordic-home .product-carousel-track::-webkit-scrollbar {
+.dk-stream-home .product-carousel-track::-webkit-scrollbar {
     display: none;
 }
 
-.dk-nordic-home .carousel-slide {
-    flex: 0 0 calc(25% - 13.5px);
+.dk-stream-home .carousel-slide {
+    flex: 0 0 calc(25% - 15px);
     min-width: 240px;
     scroll-snap-align: start;
 }
 
-.dk-nordic-home .product-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 18px;
-}
-
-.dk-nordic-home .carousel-dots {
+.dk-stream-home .carousel-dots {
     display: flex;
     justify-content: center;
     gap: 6px;
-    margin-top: 18px;
+    margin-top: 20px;
 }
 
-.dk-nordic-home .carousel-dot {
+.dk-stream-home .carousel-dot {
     width: 6px;
     height: 6px;
     border-radius: 50%;
     border: none;
-    background: var(--nd-line-strong);
+    background: var(--st-line-2);
     padding: 0;
     cursor: pointer;
 }
 
-.dk-nordic-home .carousel-dot.active {
+.dk-stream-home .carousel-dot.active {
     width: 20px;
     border-radius: 3px;
-    background: var(--nd-ink);
+    background: var(--st-ink);
 }
 
-/* ---------- 7. Editoryal İkili Blok ---------- */
-.dk-nordic-home .nordic-editorial-split {
+/* ---------- 4. Hikâye + Stil Şeridi ---------- */
+.dk-stream-home .stream-feature-row {
     display: grid;
-    grid-template-columns: 1.05fr 0.95fr;
-    gap: 40px;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 48px;
     align-items: center;
+    margin-bottom: 48px;
 }
 
-.dk-nordic-home .nordic-editorial-photo {
-    aspect-ratio: 4 / 3;
-    border-radius: var(--nd-r-md);
+.dk-stream-home .stream-feature-media {
+    aspect-ratio: 16 / 10;
+    border-radius: var(--st-radius);
     overflow: hidden;
-    background: var(--nd-warm-2);
-    border: 1px solid var(--nd-line);
+    background: #eae5db;
 }
 
-.dk-nordic-home .nordic-editorial-photo img {
+.dk-stream-home .stream-feature-media img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
 }
 
-.dk-nordic-home .nordic-editorial-text h2 {
-    font-size: clamp(1.45rem, 2.5vw, 2rem);
+.dk-stream-home .stream-feature-copy h2 {
+    font-size: clamp(1.55rem, 2.6vw, 2.2rem);
     font-weight: 500;
-    line-height: 1.2;
-    color: var(--nd-ink);
-    margin: 0 0 12px;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    margin: 0 0 14px;
 }
 
-.dk-nordic-home .nordic-editorial-text p {
+.dk-stream-home .stream-feature-copy p {
     font-size: 0.94rem;
     line-height: 1.65;
-    color: var(--nd-ink-2);
+    color: var(--st-ink-2);
     margin: 0 0 20px;
 }
 
-/* ---------- 8. Hitta Din Stil ---------- */
-.dk-nordic-home .nordic-style-grid {
+.dk-stream-home .stream-perks {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.86rem;
+    font-weight: 500;
+    color: var(--st-ink);
+}
+
+.dk-stream-home .stream-perks li::before {
+    content: "— ";
+    color: var(--st-accent);
+}
+
+.dk-stream-home .stream-style-strip {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 18px;
+    gap: 16px;
 }
 
-.dk-nordic-home .nordic-style-card {
-    display: block;
+.dk-stream-home .stream-style-pill {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    background: var(--st-bg);
+    border: 1px solid var(--st-line);
+    border-radius: var(--st-radius);
     text-decoration: none;
-    color: var(--nd-ink);
-    background: var(--nd-white);
-    border: 1px solid var(--nd-line);
-    border-radius: var(--nd-r-md);
-    overflow: hidden;
-    transition: border-color 0.2s ease, transform 0.25s ease;
+    color: var(--st-ink);
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: border-color 0.2s ease, transform 0.2s ease;
 }
 
-.dk-nordic-home .nordic-style-card:hover {
-    border-color: var(--nd-accent);
+.dk-stream-home .stream-style-pill:hover {
+    border-color: var(--st-accent);
     transform: translateY(-2px);
 }
 
-.dk-nordic-home .nordic-style-card img {
-    width: 100%;
-    aspect-ratio: 4 / 3;
+.dk-stream-home .stream-style-pill img {
+    width: 54px;
+    height: 54px;
+    border-radius: 4px;
     object-fit: cover;
-    display: block;
+    flex-shrink: 0;
 }
 
-.dk-nordic-home .nordic-style-meta {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 14px 16px;
+/* ---------- 5. Google Yorumları ---------- */
+.dk-stream-home .google-reviews-section {
+    padding: 64px 32px 72px;
+    background: var(--st-tint);
+    border-top: 1px solid var(--st-line);
 }
 
-.dk-nordic-home .nordic-style-meta h3 {
-    font-size: 0.94rem;
-    font-weight: 600;
-    margin: 0;
-}
-
-.dk-nordic-home .nordic-style-meta span {
-    font-size: 0.78rem;
-    color: var(--nd-ink-3);
-}
-
-/* ---------- 9. Google Yorumları ---------- */
-.dk-nordic-home .google-reviews-section {
-    padding: 56px 24px 68px;
-    border-top: 1px solid var(--nd-line);
-    background: var(--nd-warm);
-}
-
-.dk-nordic-home .reviews-container {
-    max-width: 1320px;
+.dk-stream-home .reviews-container {
+    max-width: 1400px;
     margin: 0 auto;
 }
 
-.dk-nordic-home .reviews-header {
+.dk-stream-home .reviews-header {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -595,176 +441,214 @@
     margin-bottom: 24px;
 }
 
-.dk-nordic-home .reviews-title {
-    font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+.dk-stream-home .reviews-title {
+    font-size: clamp(1.4rem, 2.3vw, 1.85rem);
     font-weight: 500;
+    letter-spacing: -0.02em;
     margin: 0;
 }
 
-.dk-nordic-home .google-badge {
+.dk-stream-home .google-badge {
     display: flex;
     align-items: center;
-    gap: 10px;
-    background: var(--nd-white);
-    border: 1px solid var(--nd-line);
-    padding: 8px 14px;
-    border-radius: var(--nd-r-sm);
+    gap: 12px;
+    background: var(--st-bg);
+    border: 1px solid var(--st-line);
+    padding: 9px 15px;
+    border-radius: 4px;
 }
 
-.dk-nordic-home .google-logo {
+.dk-stream-home .google-logo {
     width: 24px;
     height: 24px;
 }
 
-.dk-nordic-home .rating-row {
+.dk-stream-home .rating-row {
     display: flex;
     align-items: center;
     gap: 6px;
 }
 
-.dk-nordic-home .rating-score {
+.dk-stream-home .rating-score {
     font-weight: 700;
     font-size: 0.95rem;
 }
 
-.dk-nordic-home .stars-outer {
+.dk-stream-home .stars-outer {
     position: relative;
     display: inline-block;
     color: #d6cfc2;
     font-size: 0.85rem;
 }
 
-.dk-nordic-home .stars-inner {
+.dk-stream-home .stars-inner {
     position: absolute;
     top: 0;
     left: 0;
     overflow: hidden;
     white-space: nowrap;
-    color: #c9922b;
+    color: #c68d25;
 }
 
-.dk-nordic-home .review-count {
+.dk-stream-home .review-count {
     font-size: 0.76rem;
-    color: var(--nd-ink-3);
+    color: var(--st-ink-3);
 }
 
-.dk-nordic-home .reviews-grid {
+.dk-stream-home .reviews-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 18px;
 }
 
-.dk-nordic-home .review-card {
-    background: var(--nd-white);
-    border: 1px solid var(--nd-line);
-    border-radius: var(--nd-r-sm);
+.dk-stream-home .review-card {
+    background: var(--st-bg);
+    border: 1px solid var(--st-line);
+    border-radius: var(--st-radius);
     padding: 20px;
 }
 
-.dk-nordic-home .review-meta {
+.dk-stream-home .review-meta {
     display: flex;
     justify-content: space-between;
     margin-bottom: 6px;
 }
 
-.dk-nordic-home .reviewer-name {
+.dk-stream-home .reviewer-name {
     font-weight: 600;
     font-size: 0.88rem;
 }
 
-.dk-nordic-home .review-date {
+.dk-stream-home .review-date {
     font-size: 0.76rem;
-    color: var(--nd-ink-3);
+    color: var(--st-ink-3);
 }
 
-.dk-nordic-home .review-stars {
-    color: #c9922b;
+.dk-stream-home .review-stars {
+    color: #c68d25;
     font-size: 0.84rem;
     margin-bottom: 8px;
 }
 
-.dk-nordic-home .review-text {
+.dk-stream-home .review-text {
     font-size: 0.86rem;
-    line-height: 1.55;
-    color: var(--nd-ink-2);
+    line-height: 1.58;
+    color: var(--st-ink-2);
     margin: 0;
 }
 
-.dk-nordic-home .reviews-footer {
-    margin-top: 22px;
+.dk-stream-home .reviews-footer {
+    margin-top: 24px;
     text-align: center;
 }
 
-.dk-nordic-home .view-all-reviews {
+.dk-stream-home .view-all-reviews {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     font-size: 0.86rem;
     font-weight: 600;
-    color: var(--nd-ink);
+    color: var(--st-ink);
     text-decoration: none;
-    border-bottom: 1px solid var(--nd-accent);
+    border-bottom: 1px solid var(--st-accent);
     padding-bottom: 2px;
 }
 
 /* ---------- Fade-In ---------- */
-.dk-nordic-home .fade-in {
+.dk-stream-home .fade-in {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(14px);
     transition: opacity 0.45s ease, transform 0.45s ease;
 }
 
-.dk-nordic-home .fade-in.visible {
+.dk-stream-home .fade-in.visible {
     opacity: 1;
     transform: translateY(0);
 }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 1024px) {
-    .dk-nordic-home .nordic-offer-box,
-    .dk-nordic-home .nordic-editorial-split,
-    .dk-nordic-home .nordic-cat-bottom {
+@media (max-width: 1100px) {
+    .dk-stream-home .stream-dept-rail {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .dk-stream-home .stream-feature-row {
         grid-template-columns: 1fr;
+        gap: 28px;
     }
 
-    .dk-nordic-home .product-grid,
-    .dk-nordic-home .nordic-style-grid {
+    .dk-stream-home .product-grid,
+    .dk-stream-home .stream-style-strip {
         grid-template-columns: repeat(2, 1fr);
     }
 
-    .dk-nordic-home .carousel-slide {
-        flex: 0 0 calc(33.333% - 12px);
-    }
-
-    .dk-nordic-home .nordic-trust-grid {
-        grid-template-columns: repeat(2, 1fr);
+    .dk-stream-home .carousel-slide {
+        flex: 0 0 calc(33.333% - 13.33px);
     }
 }
 
 @media (max-width: 768px) {
-    .dk-nordic-home .nordic-cat-top,
-    .dk-nordic-home .nordic-trust-grid,
-    .dk-nordic-home .product-grid,
-    .dk-nordic-home .nordic-style-grid,
-    .dk-nordic-home .reviews-grid {
+    .dk-stream-home .stream-wrap {
+        padding: 0 18px;
+    }
+
+    .dk-stream-home .stream-block {
+        padding: 52px 0;
+    }
+
+    .dk-stream-home .stream-dept-rail {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        padding-bottom: 4px;
+    }
+
+    .dk-stream-home .stream-dept-rail::-webkit-scrollbar {
+        display: none;
+    }
+
+    .dk-stream-home .dept-rail-card {
+        flex: 0 0 62%;
+        scroll-snap-align: start;
+    }
+
+    .dk-stream-home .product-grid,
+    .dk-stream-home .stream-style-strip,
+    .dk-stream-home .reviews-grid {
         grid-template-columns: 1fr;
     }
 
-    .dk-nordic-home .nordic-hero-content {
-        padding: 24px;
+    .dk-stream-home .carousel-slide {
+        flex: 0 0 78%;
     }
 
-    .dk-nordic-home .nordic-offer-box {
-        padding: 22px;
-    }
-
-    .dk-nordic-home .carousel-slide {
-        flex: 0 0 76%;
-    }
-
-    .dk-nordic-home .nordic-sec-head,
-    .dk-nordic-home .carousel-header {
+    .dk-stream-home .stream-head,
+    .dk-stream-home .carousel-header {
         flex-direction: column;
         align-items: flex-start;
     }
+
+    .dk-stream-home .google-reviews-section {
+        padding: 52px 18px 60px;
+    }
+}
+
+
+.dk-stream-home .room-pill-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.dk-stream-home .room-pill-text strong {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--st-ink);
+}
+
+.dk-stream-home .room-pill-text span {
+    font-size: 0.76rem;
+    font-weight: 400;
+    color: var(--st-ink-3);
 }
