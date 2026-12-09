@@ -143,6 +143,47 @@ if (window.__indexPageInitialized) {
         }
     }
 
+    async function fetchHomeSeoContent() {
+        if (!SUPABASE_URL || !SUPABASE_KEY) return;
+
+        try {
+            const seoRows = await supabaseGet('seo_content', {
+                page_slug: 'eq.home',
+                active: 'eq.true',
+                select: '*',
+                order: 'sort_order.asc'
+            });
+
+            if (!Array.isArray(seoRows) || seoRows.length === 0) return;
+
+            const section = document.querySelector('.seo-section');
+            if (!section) return;
+
+            const primaryItem = seoRows[0];
+            const headingEl = section.querySelector('h2');
+            const bodyEl = section.querySelector('.seo-body');
+
+            if (primaryItem.title && headingEl) {
+                headingEl.textContent = primaryItem.title;
+            }
+
+            const combinedHtml = seoRows
+                .map(row => row.content_html || row.content || '')
+                .filter(Boolean)
+                .join('\n');
+
+            if (combinedHtml && bodyEl) {
+                bodyEl.innerHTML = combinedHtml;
+            }
+
+            if (typeof initHomeSeoToggle === 'function') {
+                initHomeSeoToggle();
+            }
+        } catch (err) {
+            console.error('[Index] SEO icerigi cekme hatasi:', err);
+        }
+    }
+
     function renderAllSections() {
         renderBestSellersGrid();
         renderSaleCarousel();
@@ -363,9 +404,25 @@ if (window.__indexPageInitialized) {
         });
     }, { threshold: 0.1 });
 
+    function initHomeSeoToggle() {
+        document.querySelectorAll('[data-seo-collapsible]').forEach((section) => {
+            const btn = section.querySelector('.seo-toggle-btn');
+            if (!btn || btn.dataset.bound === 'true') return;
+            btn.dataset.bound = 'true';
+
+            btn.addEventListener('click', () => {
+                const expanded = section.classList.toggle('is-expanded');
+                btn.setAttribute('aria-expanded', String(expanded));
+                btn.textContent = expanded ? 'Visa mindre' : 'Läs mer';
+            });
+        });
+    }
+
     function initIndexPage() {
         showSkeletons();
         fetchAllProducts();
+        fetchHomeSeoContent();
+        initHomeSeoToggle();
         if (typeof updateWishlistBadge === 'function') updateWishlistBadge();
         document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
     }

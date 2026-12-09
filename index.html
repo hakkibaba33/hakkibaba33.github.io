@@ -20,10 +20,12 @@
     <meta property="og:image" content="https://dekorist.se/assets/images/og-image.jpg">
     <meta property="og:url" content="https://dekorist.se/">
 
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
-    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+
 
     <link rel="preload" as="image" href="assets/images/hero-bg.webp" type="image/webp">
     <link rel="preconnect" href="https://mowyhsssmpjrwxzvelax.supabase.co">
@@ -177,7 +179,7 @@
     </div>
 </div>
 
-<main class="stream-main">
+<main class="stream-main main-content">
 
     <!-- ========== 1. TAM GENİŞLİK SİNEMATİK HERO ========== -->
     <section class="stream-hero">
@@ -195,6 +197,33 @@
             </div>
         </div>
     </section>
+
+<!-- ========== 1B. GÜVEN & HİZMET ŞERİDİ ========== -->
+<div class="stream-trust-bar">
+    <div class="stream-wrap">
+        <ul class="stream-trust-list">
+            <li>
+                <strong>30 dagars öppet köp</strong>
+                <span>Trygg hemma-provning i lugn och ro</span>
+            </li>
+            <li>
+                <strong class="stream-trust-inline">
+                    Betala tryggt och enkelt med
+                    <span class="stream-klarna-word" aria-label="Klarna">Klarna</span>
+                </strong>
+                <span>Smidiga betalningsalternativ vid utcheckning</span>
+            </li>
+            <li>
+                <strong>Hemleverans</strong>
+                <span>Paket- &amp; hemleverans i hela Sverige</span>
+            </li>
+            <li>
+                <strong>Handplockat sedan 2021</strong>
+                <span>Mattor, gardiner &amp; möbler med omsorg</span>
+            </li>
+        </ul>
+    </div>
+</div>
 
     <!-- ========== 2. YATAY KOLEKSİYON ŞERİDİ ========== -->
     <section class="stream-block">
@@ -280,12 +309,12 @@
         </div>
     </section>
 
-    <!-- ========== 5. YAN YANA HİKÂYE + STİL ŞERİDİ ========== -->
+    <!-- ========== 5. YAN YANA HİKÂYE + STİL & ÖLÇÜ ŞERİDİ ========== -->
     <section class="stream-block stream-tint">
         <div class="stream-wrap">
             <div class="stream-feature-row fade-in">
                 <div class="stream-feature-media">
-                    <img src="assets/images/style-scandi.jpg" alt="Nordisk inredning hos DEKORIST">
+                    <img src="assets/images/room.webp" alt="Nordisk inredning hos DEKORIST">
                 </div>
                 <div class="stream-feature-copy">
                     <span class="stream-kicker">INRED EFTER RUM</span>
@@ -322,13 +351,24 @@
                         <span>Gardiner &amp; mjuka mattor</span>
                     </div>
                 </a>
-                <a href="/mattor/" class="stream-style-pill fade-in">
+                <a href="/mattor/?kategori=gangmattor" class="stream-style-pill fade-in">
                     <img src="assets/images/cat-moderna.webp" alt="Hall och entré">
                     <div class="room-pill-text">
                         <strong>Hall &amp; Entré</strong>
                         <span>Gångmattor &amp; sidobord</span>
                     </div>
                 </a>
+            </div>
+
+            <div class="stream-quick-formats fade-in">
+                <span class="stream-formats-label">Populära mattyper &amp; format:</span>
+                <div class="stream-formats-chips">
+                    <a href="/mattor/?kategori=gangmattor">Gångmattor</a>
+                    <a href="/mattor/?kategori=badrumsmattor">Badrumsmattor</a>
+                    <a href="/mattor/?kategori=metervara">Metervara</a>
+                    <a href="/gardiner/?kategori=linnegardiner">Linnegardiner</a>
+                    <a href="/gardiner/?kategori=morklaggningsgardiner">Mörkläggningsgardiner</a>
+                </div>
             </div>
         </div>
     </section>
@@ -413,6 +453,21 @@
             </div>
         </div>
     </section>
+
+    <!-- ========== 8. MARKA & SEO KAPANISI ========== -->
+    <section class="seo-section seo-section--collapsible" data-seo-collapsible>
+    <div class="container">
+        <div class="seo-inner">
+            <h2 id="category-seo-title">Inredning med värme och funktion hos DEKORIST</h2>
+            <div class="seo-body" id="category-seo-body">
+                <!-- Admin panelinden çekilen kategori SEO metni buraya basılır -->
+            </div>
+            <button type="button" class="seo-toggle-btn" aria-expanded="false" aria-controls="category-seo-body">
+                Läs mer
+            </button>
+        </div>
+    </div>
+</section>
 </main>
 
 <footer class="modern-footer">

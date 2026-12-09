@@ -15,11 +15,7 @@ const MAIN_CATEGORY_SLUGS = [
   'soffor',
   'gardiner',
   'bord-stolar',
-  'erbjudande',
-  'rea',
-  'metervara',
-  'gangmattor',
-  'badrumsmattor'
+  'erbjudande'
 ];
 
 const STATIC_TRAILING_SLASH_PATHS = [
@@ -42,10 +38,6 @@ const STATIC_SITEMAP_PATHS = [
   '/gardiner/',
   '/bord-stolar/',
   '/erbjudande/',
-  '/rea/',
-  '/metervara/',
-  '/gangmattor/',
-  '/badrumsmattor/',
   '/kopvillkor/',
   '/integritetspolicy/',
   '/kontakt/'

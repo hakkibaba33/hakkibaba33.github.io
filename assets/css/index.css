@@ -124,7 +124,7 @@
 /* ---------- 1. Tam Genişlik Hero ---------- */
 .dk-stream-home .stream-hero {
     position: relative;
-    min-height: min(74vh, 640px);
+    min-height: clamp(540px, 78vh, 760px);
     display: flex;
     align-items: flex-end;
     background: #1a1815;
@@ -159,7 +159,7 @@
 }
 
 .dk-stream-home .stream-hero-box {
-    max-width: 540px;
+    max-width: 580px;
     color: #ffffff;
 }
 
@@ -187,6 +187,41 @@
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
+}
+
+/* ---------- 1B. Güven & Hizmet Şeridi ---------- */
+.dk-stream-home .stream-trust-bar {
+    background: var(--st-tint);
+    border-bottom: 1px solid var(--st-line);
+    padding: 18px 0;
+}
+
+.dk-stream-home .stream-trust-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.dk-stream-home .stream-trust-list li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-left: 14px;
+    border-left: 2px solid var(--st-accent);
+}
+
+.dk-stream-home .stream-trust-list strong {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--st-ink);
+}
+
+.dk-stream-home .stream-trust-list span {
+    font-size: 0.78rem;
+    color: var(--st-ink-3);
 }
 
 /* ---------- 2. Yatay Bölüm Şeridi ---------- */
@@ -331,7 +366,7 @@
     background: var(--st-ink);
 }
 
-/* ---------- 4. Hikâye + Stil Şeridi ---------- */
+/* ---------- 4. Hikâye + Stil & Hızlı Format Şeridi ---------- */
 .dk-stream-home .stream-feature-row {
     display: grid;
     grid-template-columns: 1.15fr 0.85fr;
@@ -418,6 +453,66 @@
     border-radius: 4px;
     object-fit: cover;
     flex-shrink: 0;
+}
+
+.dk-stream-home .room-pill-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.dk-stream-home .room-pill-text strong {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--st-ink);
+}
+
+.dk-stream-home .room-pill-text span {
+    font-size: 0.76rem;
+    font-weight: 400;
+    color: var(--st-ink-3);
+}
+
+.dk-stream-home .stream-quick-formats {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--st-line);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+}
+
+.dk-stream-home .stream-formats-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--st-ink-3);
+}
+
+.dk-stream-home .stream-formats-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.dk-stream-home .stream-formats-chips a {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 13px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--st-ink);
+    background: var(--st-bg);
+    border: 1px solid var(--st-line-2);
+    border-radius: 999px;
+    text-decoration: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.dk-stream-home .stream-formats-chips a:hover {
+    border-color: var(--st-ink);
+    background: var(--st-ink);
+    color: #ffffff;
 }
 
 /* ---------- 5. Google Yorumları ---------- */
@@ -568,6 +663,10 @@
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
+    .dk-stream-home .stream-trust-list {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
     .dk-stream-home .stream-dept-rail {
         grid-template-columns: repeat(3, 1fr);
     }
@@ -580,6 +679,42 @@
     .dk-stream-home .product-grid,
     .dk-stream-home .stream-style-strip {
         grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+    }
+
+    .dk-stream-home .stream-style-pill {
+        padding: 9px 12px;
+        gap: 12px;
+    }
+
+    .dk-stream-home .stream-style-pill img {
+        width: 48px;
+        height: 48px;
+    }
+
+    .dk-stream-home .stream-quick-formats {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .dk-stream-home .stream-formats-chips {
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 4px;
+    }
+
+    .dk-stream-home .stream-formats-chips::-webkit-scrollbar {
+        display: none;
+    }
+
+    .dk-stream-home .stream-formats-chips a {
+        flex-shrink: 0;
+        scroll-snap-align: start;
     }
 
     .dk-stream-home .carousel-slide {
@@ -594,6 +729,15 @@
 
     .dk-stream-home .stream-block {
         padding: 52px 0;
+    }
+
+    .dk-stream-home .stream-hero {
+        min-height: 460px;
+    }
+
+    .dk-stream-home .stream-trust-list {
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
     }
 
     .dk-stream-home .stream-dept-rail {
@@ -613,11 +757,82 @@
         scroll-snap-align: start;
     }
 
-    .dk-stream-home .product-grid,
-    .dk-stream-home .stream-style-strip,
-    .dk-stream-home .reviews-grid {
-        grid-template-columns: 1fr;
+    .dk-stream-home #featured-products.product-grid {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scroll-behavior: smooth;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 12px;
+        padding-bottom: 4px;
     }
+
+    .dk-stream-home #featured-products.product-grid::-webkit-scrollbar {
+        display: none;
+    }
+
+    .dk-stream-home #featured-products.product-grid > * {
+        flex: 0 0 72%;
+        max-width: 72%;
+        scroll-snap-align: start;
+    }
+
+    .dk-stream-home .stream-style-strip {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scroll-behavior: smooth;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 12px;
+        padding-bottom: 4px;
+    }
+
+    .dk-stream-home .stream-style-strip::-webkit-scrollbar {
+        display: none;
+    }
+
+    .dk-stream-home .stream-style-pill {
+        flex: 0 0 74%;
+        max-width: 74%;
+        scroll-snap-align: start;
+        padding: 10px 12px;
+    }
+
+    .dk-stream-home .room-pill-text strong {
+        font-size: 0.88rem;
+    }
+
+    .dk-stream-home .room-pill-text span {
+        font-size: 0.74rem;
+    }
+
+    @media (max-width: 768px) {
+    .dk-stream-home .reviews-grid {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scroll-behavior: smooth;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 12px;
+        padding-bottom: 4px;
+    }
+
+    .dk-stream-home .reviews-grid::-webkit-scrollbar {
+        display: none;
+    }
+
+    .dk-stream-home .reviews-grid > * {
+        flex: 0 0 82%;
+        max-width: 82%;
+        scroll-snap-align: start;
+    }
+}
 
     .dk-stream-home .carousel-slide {
         flex: 0 0 78%;
@@ -634,21 +849,111 @@
     }
 }
 
+/* ---------- 1B. Güven & Hizmet Şeridi ---------- */
+.dk-stream-home .stream-trust-bar {
+    background: var(--st-tint);
+    border-bottom: 1px solid var(--st-line);
+    padding: 15px 0;
+}
 
-.dk-stream-home .room-pill-text {
+.dk-stream-home .stream-trust-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+}
+
+.dk-stream-home .stream-trust-list li {
     display: flex;
     flex-direction: column;
     gap: 2px;
+    padding-left: 12px;
+    border-left: 1.5px solid var(--st-line-2);
 }
 
-.dk-stream-home .room-pill-text strong {
-    font-size: 0.92rem;
+.dk-stream-home .stream-trust-list strong {
+    font-size: 0.84rem;
     font-weight: 600;
     color: var(--st-ink);
+    line-height: 1.3;
 }
 
-.dk-stream-home .room-pill-text span {
+.dk-stream-home .stream-trust-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+
+
+.dk-stream-home .stream-trust-list span {
     font-size: 0.76rem;
-    font-weight: 400;
     color: var(--st-ink-3);
+    line-height: 1.35;
+}
+
+.dk-stream-home .stream-trust-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.dk-stream-home .stream-trust-list .stream-klarna-word {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 10px;
+    background: #ffb3c7;
+    color: #0a0a0a;
+    opacity: 1;
+    border-radius: 5px;
+    font-family: var(--dk-font-body, 'Inter', sans-serif);
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+}
+
+
+.seo-toggle-btn {
+    display: none;
+    margin-top: 12px;
+    padding: 0;
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--st-ink, #161615);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+@media (max-width: 768px) {
+    .seo-section--collapsible:not(.is-expanded) .seo-body {
+        position: relative;
+        max-height: 6.4em; /* Yaklaşık 4 satır yükseklik */
+        overflow: hidden;
+    }
+
+    .seo-section--collapsible:not(.is-expanded) .seo-body::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 28px;
+        background: linear-gradient(to bottom, rgba(255, 255, 255, 0), var(--st-bg, #ffffff));
+        pointer-events: none;
+    }
+
+    .seo-section--collapsible .seo-toggle-btn {
+        display: inline-flex;
+        align-items: center;
+    }
 }

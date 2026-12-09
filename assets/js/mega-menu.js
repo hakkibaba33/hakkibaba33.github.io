@@ -2,11 +2,13 @@ function initDekoristMegaMenu() {
     if (window.__dekoristMegaMenuInitialized) return;
     window.__dekoristMegaMenuInitialized = true;
 
+    const HIDDEN_HEADER_SLUGS = new Set(['alla-produkter']);
+    const SUB_CATEGORY_CHUNK_SIZE = 5;
+
     const DEFAULT_MENU_CONFIG = [
-        { label: 'Alla produkter', href: '/alla-produkter/', hasMega: false },
         { label: 'Mattor', href: '/mattor/', hasMega: true },
-        { label: 'Gardiner', href: '/gardiner/', hasMega: true },
         { label: 'Soffor', href: '/soffor/', hasMega: true },
+        { label: 'Gardiner', href: '/gardiner/', hasMega: true },
         { label: 'Bord & Stolar', href: '/bord-stolar/', hasMega: true },
         { label: 'Erbjudande', href: '/erbjudande/', hasMega: true, sale: true }
     ];
@@ -16,58 +18,27 @@ function initDekoristMegaMenu() {
             categorySlug: 'mattor',
             columns: [
                 {
-                    title: 'Kategorier',
+                    title: 'Mattor',
                     links: [
-                        { label: 'Alla mattor', href: '/mattor/', categorySlug: 'mattor' },
-                        { label: 'Gångmattor', href: '/gangmattor/', categorySlug: 'gangmattor' },
-                        { label: 'Badrumsmattor', href: '/badrumsmattor/', categorySlug: 'badrumsmattor' },
-                        { label: 'Metervara', href: '/metervara/', categorySlug: 'metervara' }
-                    ]
-                },
-                {
-                    title: 'Stilar',
-                    links: [
-                        { label: 'Moderna mattor', href: '/mattor/?stil=modern', categorySlug: 'mattor' },
-                        { label: 'Orientaliska mattor', href: '/mattor/?stil=orientalisk', categorySlug: 'mattor' },
-                        { label: 'Skandinaviska mattor', href: '/mattor/?stil=skandinavisk', categorySlug: 'mattor' },
-                        { label: 'Bohem mattor', href: '/mattor/?stil=bohem', categorySlug: 'mattor' }
+                        { label: 'Gångmattor', href: '/mattor/?kategori=gangmattor', categorySlug: 'mattor', subCategorySlug: 'gangmattor' },
+                        { label: 'Badrumsmattor', href: '/mattor/?kategori=badrumsmattor', categorySlug: 'mattor', subCategorySlug: 'badrumsmattor' },
+                        { label: 'Metervara', href: '/mattor/?kategori=metervara', categorySlug: 'mattor', subCategorySlug: 'metervara' }
                     ]
                 }
             ],
             featured: {
-                title: 'Utforska alla mattor',
+                title: 'Utforska mattor',
                 cta: 'Utforska →',
                 image: '/assets/images/cat-orientaliska.webp',
                 href: '/mattor/'
-            }
-        },
-        '/gardiner/': {
-            categorySlug: 'gardiner',
-            columns: [
-                {
-                    title: 'Kategorier & typer',
-                    links: [
-                        { label: 'Alla gardiner', href: '/gardiner/', categorySlug: 'gardiner' },
-                        { label: 'Linnegardiner', href: '/gardiner/?typ=linne', categorySlug: 'gardiner' },
-                        { label: 'Mörkläggningsgardiner', href: '/gardiner/?typ=morklaggning', categorySlug: 'gardiner' },
-                        { label: 'Ljusinsläpp & Skira', href: '/gardiner/?typ=skira', categorySlug: 'gardiner' }
-                    ]
-                }
-            ],
-            featured: {
-                title: 'Stilrena gardiner',
-                cta: 'Utforska →',
-                image: '/assets/images/cat-gardiner.webp',
-                href: '/gardiner/'
             }
         },
         '/soffor/': {
             categorySlug: 'soffor',
             columns: [
                 {
-                    title: 'Kategorier',
+                    title: 'Soffor',
                     links: [
-                        { label: 'Alla soffor', href: '/soffor/', categorySlug: 'soffor' },
                         { label: 'Hörnsoffor', href: '/soffor/?kategori=hornsoffor', categorySlug: 'soffor', subCategorySlug: 'hornsoffor' },
                         { label: '2-sits soffor', href: '/soffor/?kategori=2-sits-soffor', categorySlug: 'soffor', subCategorySlug: '2-sits-soffor' },
                         { label: '1-sits & Fåtöljer', href: '/soffor/?kategori=1-sits-fataloger', categorySlug: 'soffor', subCategorySlug: '1-sits-fataloger' },
@@ -82,17 +53,44 @@ function initDekoristMegaMenu() {
                 href: '/soffor/'
             }
         },
+        '/gardiner/': {
+            categorySlug: 'gardiner',
+            columns: [
+                {
+                    title: 'Gardiner',
+                    links: [
+                        { label: 'Linnegardiner', href: '/gardiner/?kategori=linnegardiner', categorySlug: 'gardiner', subCategorySlug: 'linnegardiner' },
+                        { label: 'Mörkläggningsgardiner', href: '/gardiner/?kategori=morklaggningsgardiner', categorySlug: 'gardiner', subCategorySlug: 'morklaggningsgardiner' },
+                        { label: 'Ljusinsläpp & Skira', href: '/gardiner/?kategori=ljusinslapp-skira', categorySlug: 'gardiner', subCategorySlug: 'ljusinslapp-skira' },
+                        { label: 'Rullgardiner', href: '/gardiner/?kategori=rullgardiner', categorySlug: 'gardiner', subCategorySlug: 'rullgardiner' },
+                        { label: 'Duo rullgardiner', href: '/gardiner/?kategori=duo-rullgardiner', categorySlug: 'gardiner', subCategorySlug: 'duo-rullgardiner' }
+                    ]
+                }
+            ],
+            featured: {
+                title: 'Stilrena gardiner',
+                cta: 'Utforska →',
+                image: '/assets/images/cat-gardiner.webp',
+                href: '/gardiner/'
+            }
+        },
         '/bord-stolar/': {
             categorySlug: 'bord-stolar',
             columns: [
                 {
-                    title: 'Bord & stolar',
+                    title: 'Bord & Stolar',
                     links: [
-                        { label: 'Alla bord & stolar', href: '/bord-stolar/', categorySlug: 'bord-stolar' },
                         { label: 'Matbord', href: '/bord-stolar/?kategori=matbord', categorySlug: 'bord-stolar', subCategorySlug: 'matbord' },
                         { label: 'Soffbord', href: '/bord-stolar/?kategori=soffbord', categorySlug: 'bord-stolar', subCategorySlug: 'soffbord' },
                         { label: 'Sidobord', href: '/bord-stolar/?kategori=sidobord', categorySlug: 'bord-stolar', subCategorySlug: 'sidobord' },
-                        { label: 'Stolar', href: '/bord-stolar/?kategori=stolar', categorySlug: 'bord-stolar', subCategorySlug: 'stolar' }
+                        { label: 'Stolar', href: '/bord-stolar/?kategori=stolar', categorySlug: 'bord-stolar', subCategorySlug: 'stolar' },
+                        { label: 'Tv bord', href: '/bord-stolar/?kategori=tv-bord', categorySlug: 'bord-stolar', subCategorySlug: 'tv-bord' }
+                    ]
+                },
+                {
+                    title: '\u00A0',
+                    links: [
+                        { label: 'Skoskåp', href: '/bord-stolar/?kategori=skoskap', categorySlug: 'bord-stolar', subCategorySlug: 'skoskap' }
                     ]
                 }
             ],
@@ -109,10 +107,9 @@ function initDekoristMegaMenu() {
                 {
                     title: 'Erbjudande',
                     links: [
-                        { label: 'Alla erbjudanden', href: '/erbjudande/', categorySlug: 'erbjudande' },
                         { label: 'Mattor', href: '/mattor/', categorySlug: 'mattor' },
-                        { label: 'Gardiner', href: '/gardiner/', categorySlug: 'gardiner' },
                         { label: 'Soffor', href: '/soffor/', categorySlug: 'soffor' },
+                        { label: 'Gardiner', href: '/gardiner/', categorySlug: 'gardiner' },
                         { label: 'Bord & Stolar', href: '/bord-stolar/', categorySlug: 'bord-stolar' }
                     ]
                 }
@@ -148,6 +145,16 @@ function initDekoristMegaMenu() {
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;');
+    }
+
+    function chunkLinks(links, chunkSize = SUB_CATEGORY_CHUNK_SIZE) {
+        const list = Array.isArray(links) ? links : [];
+        if (list.length <= chunkSize) return [list];
+        const chunks = [];
+        for (let i = 0; i < list.length; i += chunkSize) {
+            chunks.push(list.slice(i, i + chunkSize));
+        }
+        return chunks;
     }
 
     function runWhenIdle(fn, timeout = 1500) {
@@ -220,17 +227,10 @@ function initDekoristMegaMenu() {
         sortedCats.forEach(cat => {
             if (!cat || !cat.slug || !cat.name) return;
             const slug = String(cat.slug).trim();
+            if (HIDDEN_HEADER_SLUGS.has(slug)) return;
+
             const href = `/${slug}/`;
             seenHrefs.add(href);
-
-            if (slug === 'alla-produkter') {
-                nextMenu.push({
-                    label: cat.name,
-                    href,
-                    hasMega: false
-                });
-                return;
-            }
 
             const catSubs = subCategories
                 .filter(sub => sub && String(sub.category_id) === String(cat.id) && sub.slug && sub.name)
@@ -240,26 +240,31 @@ function initDekoristMegaMenu() {
             const addUniqueLink = (linkObj) => {
                 if (!linkObj || !linkObj.href || !linkObj.label) return;
                 const normalizedHref = linkObj.href.replace(/\/+$/, '/') || '/';
-                if (!uniqueLinksMap.has(normalizedHref)) {
-                    uniqueLinksMap.set(normalizedHref, { ...linkObj, href: normalizedHref });
+                const key = linkObj.href.includes('?') ? linkObj.href : normalizedHref;
+                if (!uniqueLinksMap.has(key)) {
+                    uniqueLinksMap.set(key, { ...linkObj, href: key });
                 }
             };
 
-            addUniqueLink({ label: `Alla ${cat.name.toLowerCase()}`, href, categorySlug: slug });
-
             catSubs.forEach(sub => {
-                const subHref = `/${slug}/?kategori=${encodeURIComponent(sub.slug)}`;
+                const cleanSubSlug = String(sub.slug).trim();
+                const subHref = `/${slug}/?kategori=${encodeURIComponent(cleanSubSlug)}`;
                 addUniqueLink({
                     label: sub.name,
                     href: subHref,
                     categorySlug: slug,
-                    subCategorySlug: sub.slug
+                    subCategorySlug: cleanSubSlug
                 });
             });
 
-            const existingExtraCols = (nextPanels[href]?.columns || []).filter(
-                col => col.title && !['kategorier', 'kategorier & typer', 'bord & stolar', 'soffor', 'gardiner', 'mattor', 'erbjudande', String(cat.name).toLowerCase()].includes(String(col.title).trim().toLowerCase())
-            );
+            const fallbackLinks = (DEFAULT_MEGA_PANELS[href]?.columns || []).flatMap(col => col.links || []);
+            const finalLinks = uniqueLinksMap.size > 0 ? Array.from(uniqueLinksMap.values()) : fallbackLinks;
+
+            const linkChunks = chunkLinks(finalLinks, SUB_CATEGORY_CHUNK_SIZE);
+            const columns = linkChunks.map((chunk, idx) => ({
+                title: idx === 0 ? cat.name : '\u00A0',
+                links: chunk
+            }));
 
             const featured = nextPanels[href]?.featured || {
                 title: cat.name,
@@ -270,10 +275,7 @@ function initDekoristMegaMenu() {
 
             nextPanels[href] = {
                 categorySlug: slug,
-                columns: [
-                    { title: cat.name, links: Array.from(uniqueLinksMap.values()) },
-                    ...existingExtraCols
-                ],
+                columns,
                 featured
             };
 
