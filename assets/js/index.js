@@ -443,7 +443,7 @@ if (window.__indexPageInitialized) {
         });
     }, { threshold: 0.1 });
 
-    function initHomeSeoToggle() {
+  function initHomeSeoToggle() {
         document.querySelectorAll('[data-seo-collapsible]').forEach((section) => {
             const btn = section.querySelector('.seo-toggle-btn');
             if (!btn || btn.dataset.bound === 'true') return;
@@ -457,11 +457,23 @@ if (window.__indexPageInitialized) {
         });
     }
 
+    function initNewsletterForm() {
+        const form = document.getElementById('footer-newsletter-form') || document.querySelector('.m-newsletter-form');
+        if (!form || form.dataset.bound === 'true') return;
+        form.dataset.bound = 'true';
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await window.handleNewsletterSubmit(form);
+        });
+    }
+
     function initIndexPage() {
         showSkeletons();
         fetchAllProducts();
         fetchHomeSeoContent();
         initHomeSeoToggle();
+        initNewsletterForm();
         if (typeof updateWishlistBadge === 'function') updateWishlistBadge();
         document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
     }
