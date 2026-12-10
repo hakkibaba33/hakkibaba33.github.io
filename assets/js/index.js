@@ -120,7 +120,7 @@ if (window.__indexPageInitialized) {
                     stock: finalVariants.length > 0
                         ? (finalVariants.some(v => v.stock > 0) ? 'In Stock' : 'Out of Stock')
                         : 'In Stock',
-                    delivery_time: p.delivery_time || '3-7 arbetsdagar',
+                    delivery_time: p.delivery_time || '4-8 veckor',
                     is_bestseller: p.is_bestseller || false,
                     featured: p.featured || false,
                     card_badge: p.card_badge || '',

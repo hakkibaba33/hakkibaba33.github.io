@@ -2,12 +2,11 @@ function initDekoristMegaMenu() {
     if (window.__dekoristMegaMenuInitialized) return;
     window.__dekoristMegaMenuInitialized = true;
 
-    const HIDDEN_HEADER_SLUGS = new Set(['alla-produkter']);
+    const HIDDEN_HEADER_SLUGS = new Set(['alla-produkter', 'soffor']);
     const SUB_CATEGORY_CHUNK_SIZE = 5;
 
     const DEFAULT_MENU_CONFIG = [
         { label: 'Mattor', href: '/mattor/', hasMega: true },
-        { label: 'Soffor', href: '/soffor/', hasMega: true },
         { label: 'Gardiner', href: '/gardiner/', hasMega: true },
         { label: 'Bord & Stolar', href: '/bord-stolar/', hasMega: true },
         { label: 'Erbjudande', href: '/erbjudande/', hasMega: true, sale: true }
@@ -31,26 +30,6 @@ function initDekoristMegaMenu() {
                 cta: 'Utforska →',
                 image: '/assets/images/cat-orientaliska.webp',
                 href: '/mattor/'
-            }
-        },
-        '/soffor/': {
-            categorySlug: 'soffor',
-            columns: [
-                {
-                    title: 'Soffor',
-                    links: [
-                        { label: 'Hörnsoffor', href: '/soffor/?kategori=hornsoffor', categorySlug: 'soffor', subCategorySlug: 'hornsoffor' },
-                        { label: '2-sits soffor', href: '/soffor/?kategori=2-sits-soffor', categorySlug: 'soffor', subCategorySlug: '2-sits-soffor' },
-                        { label: '1-sits & Fåtöljer', href: '/soffor/?kategori=1-sits-fataloger', categorySlug: 'soffor', subCategorySlug: '1-sits-fataloger' },
-                        { label: 'Soffgrupper', href: '/soffor/?kategori=soffgrupper', categorySlug: 'soffor', subCategorySlug: 'soffgrupper' }
-                    ]
-                }
-            ],
-            featured: {
-                title: 'Soffor & Soffgrupper',
-                cta: 'Utforska →',
-                image: '/assets/images/soffor.webp',
-                href: '/soffor/'
             }
         },
         '/gardiner/': {
@@ -108,7 +87,6 @@ function initDekoristMegaMenu() {
                     title: 'Erbjudande',
                     links: [
                         { label: 'Mattor', href: '/mattor/', categorySlug: 'mattor' },
-                        { label: 'Soffor', href: '/soffor/', categorySlug: 'soffor' },
                         { label: 'Gardiner', href: '/gardiner/', categorySlug: 'gardiner' },
                         { label: 'Bord & Stolar', href: '/bord-stolar/', categorySlug: 'bord-stolar' }
                     ]
