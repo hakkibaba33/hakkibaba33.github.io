@@ -344,25 +344,64 @@ if (window.__indexPageInitialized) {
         });
     }
 
-    window.handleNewsletterSubmit = function(form) {
-        const btn = form.querySelector('button');
-        const originalText = btn.textContent;
-        btn.textContent = 'Skickar...';
-        btn.disabled = true;
+    window.handleNewsletterSubmit = async function(form) {
+    const input = form.querySelector('input[type="email"]');
+    const btn = form.querySelector('button[type="submit"]');
+    const email = (input?.value || '').trim().toLowerCase();
 
-        setTimeout(() => {
+    if (!email || !btn) return false;
+
+    const newsletterUrl =
+        (typeof CONFIG !== 'undefined' && CONFIG.API && CONFIG.API.NEWSLETTER_SUBSCRIBE)
+            ? CONFIG.API.NEWSLETTER_SUBSCRIBE
+            : 'https://payment-api-722b.hakkiislek333.workers.dev/subscribe-newsletter';
+
+    const originalText = btn.textContent;
+    const originalBg = btn.style.background;
+
+    btn.textContent = 'Skickar...';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch(newsletterUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                email,
+                source: 'home_footer'
+            })
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+            throw new Error(data.error || `HTTP ${res.status}`);
+        }
+
+        if (data.alreadySubscribed) {
+            btn.textContent = 'Redan anmäld';
+            btn.style.background = '#7a603e';
+        } else {
             btn.textContent = '✓ Tack!';
             btn.style.background = '#2e8b57';
-            form.querySelector('input').value = '';
-            setTimeout(() => {
-                btn.textContent = originalText;
-                btn.disabled = false;
-                btn.style.background = '';
-            }, 3000);
-        }, 1200);
+            if (input) input.value = '';
+        }
+    } catch (err) {
+        console.error('[Newsletter] Kayıt hatası:', err);
+        btn.textContent = 'Försök igen';
+        btn.style.background = '#b42318';
+    } finally {
+        setTimeout(() => {
+            btn.textContent = originalText;
+            btn.disabled = false;
+            btn.style.background = originalBg;
+        }, 3000);
+    }
 
-        return false;
-    };
+    return false;
+};
 
     function showSkeletons() {
         const sections = ['sale-carousel-track', 'new-carousel-track', 'featured-products'];

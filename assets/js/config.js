@@ -10,6 +10,7 @@ const CONFIG = {
     },
     API: {
         PAYMENT_INTENT: 'https://payment-api-722b.hakkiislek333.workers.dev/create-payment-intent',
-        CONFIRM_ORDER: 'https://payment-api-722b.hakkiislek333.workers.dev/confirm-order'
+        CONFIRM_ORDER: 'https://payment-api-722b.hakkiislek333.workers.dev/confirm-order',
+        NEWSLETTER_SUBSCRIBE: 'https://payment-api-722b.hakkiislek333.workers.dev/subscribe-newsletter'
     }
 };
