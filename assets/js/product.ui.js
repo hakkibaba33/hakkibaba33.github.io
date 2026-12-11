@@ -535,16 +535,46 @@ if (window.__productPageInitialized) {
         }
     }
 
+    function parseNumberOrNull(val) {
+        if (val === null || val === undefined || String(val).trim() === '') return null;
+        const num = Number(val);
+        return Number.isNaN(num) ? null : num;
+    }
+
+    function hasValidPositiveDiscount(discountPrice, basePrice) {
+        const disc = parseNumberOrNull(discountPrice);
+        if (disc === null || disc <= 0) return false;
+        const base = parseNumberOrNull(basePrice);
+        if (base !== null && base > 0) {
+            return disc < base;
+        }
+        return true;
+    }
+
     function getDisplayPrice(product, variant) {
-        if (variant && variant.discount_price) return variant.discount_price;
-        if (variant && variant.price) return variant.price;
-        if (product.discount_price) return product.discount_price;
-        return product.base_price || 0;
+        if (variant) {
+            const varPrice = parseNumberOrNull(variant.price);
+            if (hasValidPositiveDiscount(variant.discount_price, varPrice)) {
+                return Number(variant.discount_price);
+            }
+            if (varPrice !== null) {
+                return varPrice;
+            }
+        }
+
+        const prodBase = parseNumberOrNull(product?.base_price) ?? 0;
+        if (hasValidPositiveDiscount(product?.discount_price, prodBase)) {
+            return Number(product.discount_price);
+        }
+        return prodBase;
     }
 
     function getOriginalPrice(product, variant) {
-        if (variant && variant.price) return variant.price;
-        return product.base_price || 0;
+        if (variant) {
+            const varPrice = parseNumberOrNull(variant.price);
+            if (varPrice !== null) return varPrice;
+        }
+        return parseNumberOrNull(product?.base_price) ?? 0;
     }
 
     function hideAllSkeletons() {
@@ -701,8 +731,8 @@ if (window.__productPageInitialized) {
             currentVariants = f.Variants;
             if (currentVariants.length > 0) {
                 currentVariants.sort(function(a, b) {
-                    var priceA = a.discount_price || a.price || 999999;
-                    var priceB = b.discount_price || b.price || 999999;
+                    var priceA = getDisplayPrice(p, a);
+                    var priceB = getDisplayPrice(p, b);
                     return priceA - priceB;
                 });
             }
@@ -735,9 +765,9 @@ if (window.__productPageInitialized) {
 
             if (currentVariants.length === 0) {
                 const priceEl = document.getElementById('product-price');
-                const hasDiscount = p.discount_price && p.discount_price < p.base_price;
-                const displayPrice = p.discount_price || p.base_price || 0;
-                const basePrice = p.base_price || 0;
+                const hasDiscount = hasValidPositiveDiscount(p.discount_price, p.base_price);
+                const displayPrice = getDisplayPrice(p, null);
+                const basePrice = getOriginalPrice(p, null);
 
                 if (priceEl) {
                     if (hasDiscount) {
@@ -1149,8 +1179,10 @@ if (window.__productPageInitialized) {
             let html = '<table class="size-table">';
             html += '<thead><tr><th>Storlek</th><th>Pris</th></tr></thead><tbody>';
             variants.forEach(v => {
-                const price = v.discount_price || v.price || 0;
-                const original = v.discount_price ? `<s style="color:#999;font-size:12px;margin-right:6px;">${v.price} Kr</s>` : '';
+                const price = getDisplayPrice(currentProduct, v);
+                const hasDiscount = hasValidPositiveDiscount(v.discount_price, v.price);
+                const originalVal = getOriginalPrice(currentProduct, v);
+                const original = hasDiscount ? `<s style="color:#999;font-size:12px;margin-right:6px;">${originalVal} Kr</s>` : '';
                 html += `<tr><td class="size-cell">${v.size || '-'}</td><td class="price-cell">${original}${price} Kr</td></tr>`;
             });
             html += '</tbody></table>';
@@ -1745,7 +1777,7 @@ if (window.__productPageInitialized) {
             const isSelected = selectedVariant && selectedVariant.id === variant.id;
             const displayPrice = getDisplayPrice(currentProduct, variant);
             const originalPrice = getOriginalPrice(currentProduct, variant);
-            const hasDiscount = variant.discount_price && variant.discount_price < variant.price;
+            const hasDiscount = hasValidPositiveDiscount(variant.discount_price, variant.price);
             const vImgs = normalizeVariantImages(variant);
             const thumbImg = vImgs[0] || colorDefaultImgs[0] || (currentImages[0] || '');
 
@@ -1924,13 +1956,15 @@ if (window.__productPageInitialized) {
 
         const priceEl = document.getElementById('product-price');
         if (priceEl) {
-            const hasDiscount = selectedVariant.discount_price && selectedVariant.discount_price < selectedVariant.price;
+            const displayPrice = getDisplayPrice(currentProduct, selectedVariant);
+            const originalPrice = getOriginalPrice(currentProduct, selectedVariant);
+            const hasDiscount = hasValidPositiveDiscount(selectedVariant.discount_price, selectedVariant.price);
             if (hasDiscount) {
                 priceEl.innerHTML =
-                    '<span class="discount-price">' + selectedVariant.discount_price + ' Kr</span>' +
-                    '<span class="original-price">' + selectedVariant.price + ' Kr</span>';
+                    '<span class="discount-price">' + displayPrice + ' Kr</span>' +
+                    '<span class="original-price">' + originalPrice + ' Kr</span>';
             } else {
-                priceEl.innerHTML = '<span class="normal-price">' + selectedVariant.price + ' Kr</span>';
+                priceEl.innerHTML = '<span class="normal-price">' + displayPrice + ' Kr</span>';
             }
         }
 
