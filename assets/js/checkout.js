@@ -211,13 +211,16 @@ function calculateCartShipping(cart, rawPostcode) {
 
     let highestTier = 'standard_99';
     let totalUnits = 0;
+    let hasFreeShippingItem = false;
 
     cart.forEach(item => {
         const qty = parseInt(item.quantity, 10) || 1;
         totalUnits += qty;
 
         const cls = resolveItemShippingClass(item);
-        if (cls === 'furniture_lg' || cls === 'oversized') {
+        if (cls === 'free_shipping') {
+            hasFreeShippingItem = true;
+        } else if (cls === 'furniture_lg' || cls === 'oversized') {
             highestTier = 'furniture_lg';
         } else if (cls === 'furniture_md' && highestTier !== 'furniture_lg') {
             highestTier = 'furniture_md';
@@ -228,10 +231,21 @@ function calculateCartShipping(cart, rawPostcode) {
         return {
             ready: false,
             fee: 0,
-            tier: highestTier,
+            tier: hasFreeShippingItem ? 'free_shipping' : highestTier,
             label: 'Ange leveransadress',
             methodName: 'Leveransadress saknas',
             postcode: ''
+        };
+    }
+
+    if (hasFreeShippingItem) {
+        return {
+            ready: hasAddressDetails || Boolean(postcode),
+            fee: 0,
+            tier: 'free_shipping',
+            label: 'Fri frakt (0 SEK)',
+            methodName: 'Fri frakt',
+            postcode
         };
     }
 

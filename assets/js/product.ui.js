@@ -2054,17 +2054,22 @@ if (window.__productPageInitialized) {
             const cartItemId = String(currentProduct.id) + '_' + variantLabel + '_' + colorName;
 
             const cartItem = {
-                id: currentProduct.id,
-                cartItemId: cartItemId,
-                name: fields.Name,
-                price: displayPrice,
-                original_price: originalPrice,
-                image: activeImgs.length > 0 ? activeImgs[0] : '',
-                variants: variantLabel,
-                color: colorName,
-                delivery: fields.Delivery_time || '3-7 arbetsdagar',
-                quantity: 1
-            };
+    id: currentProduct.id,
+    cartItemId: cartItemId,
+    name: fields.Name,
+    price: displayPrice,
+    original_price: originalPrice,
+    image: activeImgs.length > 0 ? activeImgs[0] : '',
+    variants: variantLabel,
+    color: colorName,
+    delivery: fields.Delivery_time || '3-7 arbetsdagar',
+    shipping_class: currentProduct.shipping_class || 'standard_99',
+    weight: currentProduct.weight ?? currentProduct.weight_kg ?? null,
+    pkg_length: currentProduct.pkg_length ?? currentProduct.package_length_cm ?? null,
+    pkg_width: currentProduct.pkg_width ?? currentProduct.package_width_cm ?? null,
+    pkg_height: currentProduct.pkg_height ?? currentProduct.package_height_cm ?? null,
+    quantity: 1
+};
 
             let cart = JSON.parse(localStorage.getItem('siteCartItems')) || [];
             const existing = cart.find(item => item.cartItemId === cartItemId);
