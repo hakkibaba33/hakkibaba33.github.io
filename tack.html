@@ -67,11 +67,12 @@
 
             // localStorage'dan sipariş bilgilerini al
             let pendingOrder = null;
-            try {
-                pendingOrder = JSON.parse(localStorage.getItem('dekorist_pending_order'));
-            } catch (e) {
-                console.error('pendingOrder parse hatasi:', e);
-            }
+           try {
+           const rawPending = localStorage.getItem('DEKORIST_pending_order') || localStorage.getItem('dekorist_pending_order');
+           pendingOrder = rawPending ? JSON.parse(rawPending) : null;
+          } catch (e) {
+           console.error('pendingOrder parse hatasi:', e);
+           }
 
             if (!paymentIntentId) {
                 statusText.className = 'status-error';
@@ -137,6 +138,7 @@
                 }
 
                 // Başarılı! Detayları göster
+                localStorage.removeItem('DEKORIST_pending_order');
                 localStorage.removeItem('dekorist_pending_order');
                 localStorage.removeItem('siteCartItems');
                 localStorage.removeItem('DEKORIST_checkout_customer');
