@@ -1,5 +1,5 @@
 // ==========================================
-// CHECKOUT.JS - v4.3 (Adres Girilince Guncellenen Frakt + Odeme Sonrasi Siparis)
+// CHECKOUT.JS - v4.4 (Adres Girilince Guncellenen Frakt + Odeme Sonrasi Siparis)
 // ==========================================
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -109,6 +109,8 @@ let paymentElement = null;
 let currentClientSecret = null;
 let currentPaymentIntentId = null;
 let isSubmitting = false;
+let isInitializingPayment = false;
+let lastPaymentPayloadKey = '';
 
 if (typeof Stripe !== 'undefined' && CONFIG?.STRIPE?.PUBLISHABLE_KEY) {
     stripe = Stripe(CONFIG.STRIPE.PUBLISHABLE_KEY);
@@ -484,19 +486,35 @@ function checkFormValidity() {
 // ==========================================
 // Payment Intent olustur (SADECE Stripe)
 // ==========================================
-async function initPaymentForm() {
+async function initPaymentForm(forceRecreate = false) {
     console.log('initPaymentForm basladi...');
 
     if (!stripe) {
         console.error('Stripe yok!');
-        paymentElementContainer.innerHTML = '<p style="color:#e54d42; padding:20px;">Betalningssystemet ar inte tillgangligt.</p>';
+        if (paymentElementContainer) {
+            paymentElementContainer.innerHTML = '<p style="color:#e54d42; padding:20px;">Betalningssystemet ar inte tillgangligt.</p>';
+        }
         return false;
     }
 
     const cart = getCart();
 
     if (cart.length === 0) {
-        paymentElementContainer.innerHTML = '<p style="color:#666; padding:20px; text-align:center;">Lagg till produkter i varukorgen for att se betalningsalternativ.</p>';
+        if (paymentElement) {
+            try { paymentElement.unmount(); } catch (_) {}
+            paymentElement = null;
+        }
+        elements = null;
+        currentClientSecret = null;
+        currentPaymentIntentId = null;
+        lastPaymentPayloadKey = '';
+        if (paymentElementContainer) {
+            paymentElementContainer.innerHTML = '<p style="color:#666; padding:20px; text-align:center;">Lagg till produkter i varukorgen for att se betalningsalternativ.</p>';
+        }
+        return false;
+    }
+
+    if (isInitializingPayment) {
         return false;
     }
 
@@ -574,21 +592,30 @@ async function initPaymentForm() {
 
     const postcodeVal = document.getElementById('billing_postcode')?.value || '';
     const shippingInfo = calculateCartShipping(cart, postcodeVal);
+    const shippingPayload = {
+        postcode: shippingInfo.postcode,
+        fee: shippingInfo.ready ? shippingInfo.fee : 0,
+        tier: shippingInfo.tier,
+        methodName: shippingInfo.methodName
+    };
+
+    const payloadKey = JSON.stringify({ items: formattedItems, shipping: shippingPayload });
+    if (!forceRecreate && payloadKey === lastPaymentPayloadKey && paymentElement && currentClientSecret) {
+        checkFormValidity();
+        return true;
+    }
+
+    isInitializingPayment = true;
 
     try {
-        console.log('Payment Intent istegi gonderiliyor...', shippingInfo);
+        console.log('Payment Intent istegi gonderiliyor...', shippingPayload);
 
         const response = await fetch(CONFIG.API.PAYMENT_INTENT, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 items: formattedItems,
-                shipping: {
-                    postcode: shippingInfo.postcode,
-                    fee: shippingInfo.ready ? shippingInfo.fee : 0,
-                    tier: shippingInfo.tier,
-                    methodName: shippingInfo.methodName
-                }
+                shipping: shippingPayload
             })
         });
 
@@ -614,12 +641,15 @@ async function initPaymentForm() {
 
         currentClientSecret = data.clientSecret;
         currentPaymentIntentId = data.paymentIntentId || null;
+        lastPaymentPayloadKey = payloadKey;
 
-        if (paymentElement && elements) {
-            console.log('Mevcut Payment Element guncelleniyor...');
-            elements.update({ clientSecret: data.clientSecret });
-            return true;
+        if (paymentElement) {
+            try {
+                paymentElement.unmount();
+            } catch (_) {}
+            paymentElement = null;
         }
+        elements = null;
 
         elements = stripe.elements({
             clientSecret: data.clientSecret,
@@ -674,21 +704,24 @@ async function initPaymentForm() {
         paymentElement.mount('#payment-element');
 
         console.log('Payment Element mount edildi!');
-
         checkFormValidity();
-
         return true;
 
     } catch (error) {
         console.error('Payment form hatasi:', error);
-        paymentElementContainer.innerHTML = `
-            <div style="color:#e54d42; padding:20px; text-align:center;">
-                <p style="font-weight:600; margin-bottom:8px;">Ett fel uppstod</p>
-                <p style="font-size:13px; color:#666;">${error.message}</p>
-                <button onclick="location.reload()" style="margin-top:15px; padding:8px 20px; background:#000; color:#fff; border:none; border-radius:4px; cursor:pointer;">Forsok igen</button>
-            </div>
-        `;
+        lastPaymentPayloadKey = '';
+        if (paymentElementContainer) {
+            paymentElementContainer.innerHTML = `
+                <div style="color:#e54d42; padding:20px; text-align:center;">
+                    <p style="font-weight:600; margin-bottom:8px;">Ett fel uppstod</p>
+                    <p style="font-size:13px; color:#666;">${escapeHtml(error.message)}</p>
+                    <button type="button" onclick="location.reload()" style="margin-top:15px; padding:8px 20px; background:#000; color:#fff; border:none; border-radius:4px; cursor:pointer;">Forsok igen</button>
+                </div>
+            `;
+        }
         return false;
+    } finally {
+        isInitializingPayment = false;
     }
 }
 
