@@ -117,10 +117,12 @@
 
             try {
                 const confirmData = {
-                    payment_intent_id: paymentIntentId,
-                    items: pendingOrder.items,
-                    customer: pendingOrder.customer
-                };
+                payment_intent_id: paymentIntentId,
+                items: pendingOrder.items,
+                customer: pendingOrder.customer,
+                shipping_fee: pendingOrder.shipping?.fee ?? null,
+                shipping_info: pendingOrder.shipping || null
+               };
 
                 console.log('>>> confirm-order istegi gonderiliyor...');
 
