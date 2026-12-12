@@ -12,7 +12,7 @@
 
 .image-box {
     background: #f5f5f5;
-    aspect-ratio: 4 / 5;
+    aspect-ratio: 3 / 4;
     position: relative;
     overflow: hidden;
     width: 100%;
@@ -444,7 +444,7 @@
 
 .skeleton-image {
     width: 100%;
-    aspect-ratio: 4 / 5;
+    aspect-ratio: 3 / 4;
     background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%);
     background-size: 200% 100%;
     animation: skeleton-shimmer 1.5s infinite ease-in-out;
@@ -495,7 +495,7 @@
     }
 
     .image-box {
-        aspect-ratio: 4 / 5;
+        aspect-ratio: 3 / 4;
     }
 
     .product-info {
@@ -592,7 +592,7 @@
 
 @media (max-width: 767px) {
     .image-box {
-        aspect-ratio: 4 / 5;
+        aspect-ratio: 3 / 4;
     }
 
     .product-info {
@@ -688,7 +688,7 @@
 
 @media (max-width: 479px) {
     .image-box {
-        aspect-ratio: 4 / 5;
+        aspect-ratio: 3 / 4;
     }
 
     .product-info {

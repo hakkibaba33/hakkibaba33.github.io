@@ -341,14 +341,46 @@ async function handleProductRequest(request, env, path) {
 
   const cleanDesc = product.seo_description || stripHtml(product.description).slice(0, 160);
   const title = product.seo_title || `${product.name} | ${SITE_NAME}`;
-  const ogImage = product.og_image || (Array.isArray(product.images) ? product.images[0] : '') || '';
+
+  // Görsel listesi: önce product.images, boşsa og_image, o da yoksa varyasyon görsellerine bak
+  let imagesList = Array.isArray(product.images)
+    ? product.images.map((u) => String(u || '').trim()).filter(Boolean)
+    : [];
+
+  if (imagesList.length === 0 && product.og_image) {
+    imagesList = [String(product.og_image).trim()];
+  }
+
+  if (imagesList.length === 0 && product.id) {
+    const varEndpoint = new URL(`${supabaseUrl}/rest/v1/product_variants`);
+    varEndpoint.searchParams.set('select', 'variant_image,variant_images');
+    varEndpoint.searchParams.set('product_id', `eq.${product.id}`);
+    const varRows = await fetchJson(varEndpoint.toString(), supabaseKey);
+    if (Array.isArray(varRows)) {
+      const collected = [];
+      for (const v of varRows) {
+        if (Array.isArray(v.variant_images)) {
+          v.variant_images.forEach((u) => {
+            if (u && String(u).trim()) collected.push(String(u).trim());
+          });
+        }
+        if (v.variant_image && String(v.variant_image).trim()) {
+          collected.push(String(v.variant_image).trim());
+        }
+      }
+      imagesList = Array.from(new Set(collected));
+    }
+  }
+
+  const ogImage = product.og_image || imagesList[0] || '';
   const price = product.discount_price || product.base_price || 0;
+  const priceValidUntil = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    image: Array.isArray(product.images) ? product.images : [],
+    image: imagesList,
     description: cleanDesc,
     sku: String(product.sku || product.id),
     brand: { '@type': 'Brand', name: SITE_NAME },
@@ -357,8 +389,40 @@ async function handleProductRequest(request, env, path) {
       url: canonicalUrl,
       priceCurrency: 'SEK',
       price: String(price),
+      priceValidUntil,
       availability: 'https://schema.org/InStock',
-      seller: { '@type': 'Organization', name: SITE_NAME }
+      itemCondition: 'https://schema.org/NewCondition',
+      seller: { '@type': 'Organization', name: SITE_NAME },
+      shippingDetails: {
+        '@type': 'OfferShippingDetails',
+        shippingDestination: {
+          '@type': 'DefinedRegion',
+          addressCountry: 'SE'
+        },
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          handlingTime: {
+            '@type': 'QuantitativeValue',
+            minValue: 1,
+            maxValue: 3,
+            unitCode: 'DAY'
+          },
+          transitTime: {
+            '@type': 'QuantitativeValue',
+            minValue: 2,
+            maxValue: 7,
+            unitCode: 'DAY'
+          }
+        }
+      },
+      hasMerchantReturnPolicy: {
+        '@type': 'MerchantReturnPolicy',
+        applicableCountry: 'SE',
+        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+        merchantReturnDays: 14,
+        returnMethod: 'https://schema.org/ReturnByMail',
+        returnFees: 'https://schema.org/FreeReturn'
+      }
     }
   };
 
