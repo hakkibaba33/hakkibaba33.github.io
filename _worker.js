@@ -18,6 +18,37 @@ const MAIN_CATEGORY_SLUGS = [
   'erbjudande'
 ];
 
+const DEFAULT_CATEGORY_META = {
+  'alla-produkter': {
+    title: 'Alla Produkter | DEKORIST',
+    description: 'Utforska hela vårt sortiment av mattor, gardiner, möbler och heminredning online hos DEKORIST.'
+  },
+  'mattor': {
+    title: 'Mattor | DEKORIST',
+    description: 'Köp mattor i olika storlekar, färger och material online hos DEKORIST.'
+  },
+  'soffor': {
+    title: 'Soffor | DEKORIST',
+    description: 'Stilrena och bekväma soffor för vardagsrummet hos DEKORIST.'
+  },
+  'gardiner': {
+    title: 'Gardiner | DEKORIST',
+    description: 'Måttanpassade och färdiga gardiner för ett varmt och ombonat hem hos DEKORIST.'
+  },
+  'bord-stolar': {
+    title: 'Bord & Stolar | DEKORIST',
+    description: 'Matbord, soffbord och stolar i modern och tidlös design hos DEKORIST.'
+  },
+  'erbjudande': {
+    title: 'Erbjudanden & Kampanjer | DEKORIST',
+    description: 'Aktuella erbjudanden och kampanjpriser på mattor, gardiner och heminredning hos DEKORIST.'
+  }
+};
+
+// Eski WordPress URL'lerini yeni statik adreslere 301 yönlendirmek için buraya ekleyebilirsin:
+// Örnek: '/gammal-wp-url/': '/produkt/ny-slug'
+const LEGACY_REDIRECTS = {};
+
 const STATIC_TRAILING_SLASH_PATHS = [
   '/kopvillkor',
   '/integritetspolicy',
@@ -42,8 +73,6 @@ const STATIC_SITEMAP_PATHS = [
   '/integritetspolicy/',
   '/kontakt/'
 ];
-
-const BOT_UA_REGEX = /googlebot|bingbot|yandex|duckduckbot|baiduspider|slurp|facebookexternalhit|twitterbot|linkedinbot|whatsapp|applebot/i;
 
 function getSupabaseConfig(env) {
   return {
@@ -321,7 +350,7 @@ async function handleProductRequest(request, env, path) {
     name: product.name,
     image: Array.isArray(product.images) ? product.images : [],
     description: cleanDesc,
-    sku: String(product.id),
+    sku: String(product.sku || product.id),
     brand: { '@type': 'Brand', name: SITE_NAME },
     offers: {
       '@type': 'Offer',
@@ -367,12 +396,17 @@ async function handleCategoryRequest(request, env, url, categorySlug) {
   const seoRows = await fetchJson(seoEndpoint.toString(), supabaseKey);
   const seoItem = Array.isArray(seoRows) && seoRows[0] ? seoRows[0] : null;
 
+  const fallbackMeta = DEFAULT_CATEGORY_META[categorySlug] || {
+    title: `${categorySlug.replace(/-/g, ' ')} | ${SITE_NAME}`,
+    description: `Köp ${categorySlug.replace(/-/g, ' ')} online hos ${SITE_NAME}.`
+  };
+
   const baseCanonical = seoItem?.canonical_url
     ? String(seoItem.canonical_url).trim()
     : `${BASE_URL}/${encodeURIComponent(categorySlug)}/`;
 
-  const title = seoItem?.title || `${categorySlug.replace(/-/g, ' ')} | ${SITE_NAME}`;
-  const description = seoItem?.meta_description || `Köp ${categorySlug.replace(/-/g, ' ')} online hos ${SITE_NAME}.`;
+  const title = seoItem?.title || fallbackMeta.title;
+  const description = seoItem?.meta_description || fallbackMeta.description;
   const ogImage = seoItem?.og_image || '';
   const shouldNoindex = Boolean(seoItem?.noindex || hasFilterParams || subCategory);
 
@@ -416,7 +450,14 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
-    // 2. robots.txt & sitemap.xml
+    // 2. Tanımlı eski WordPress URL 301 yönlendirmeleri
+    if (Object.prototype.hasOwnProperty.call(LEGACY_REDIRECTS, path)) {
+      const target = LEGACY_REDIRECTS[path];
+      const targetUrl = target.startsWith('http') ? target : `${BASE_URL}${target}`;
+      return Response.redirect(targetUrl, 301);
+    }
+
+    // 3. robots.txt & sitemap.xml
     if (path === '/robots.txt') {
       return new Response(getRobotsTxt(), {
         status: 200,
@@ -431,18 +472,18 @@ export default {
       return buildDynamicSitemap(env);
     }
 
-    // 3. Statik dosyalar
+    // 4. Statik dosyalar
     if (path.match(/\.(css|js|png|jpg|jpeg|webp|gif|svg|ico|woff|woff2|ttf|eot|xml|txt|json)$/i)) {
       return env.ASSETS.fetch(request);
     }
 
-    // 4. Statik sayfalarda trailing slash zorunluluğu (301)
+    // 5. Statik sayfalarda trailing slash zorunluluğu (301)
     if (STATIC_TRAILING_SLASH_PATHS.includes(path)) {
       url.pathname = `${path}/`;
       return Response.redirect(url.toString(), 301);
     }
 
-    // 5. Noindex tutulacak işlem/favori sayfaları
+    // 6. Noindex tutulacak işlem/favori sayfaları
     if (isNoindexPath(path)) {
       const res = await env.ASSETS.fetch(request);
       const headers = new Headers(res.headers);
@@ -450,16 +491,12 @@ export default {
       return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
     }
 
-    // 6. Ürün sayfaları (/produkt/<slug> ve varyant yolları)
+    // 7. Ürün sayfaları (/produkt/<slug>)
     if (path.startsWith('/produkt/') && path !== '/produkt/' && path !== '/produkt/index.html') {
-      const isBot = BOT_UA_REGEX.test(request.headers.get('user-agent') || '');
-      if (isBot) {
-        return handleProductRequest(request, env, path);
-      }
-      return env.ASSETS.fetch(new URL('/produkt/index.html', request.url));
+      return handleProductRequest(request, env, path);
     }
 
-    // 7. Kategori yolları
+    // 8. Kategori yolları
     const cleanParts = path.split('/').filter(Boolean);
     const firstSegment = cleanParts[0] || '';
     if (firstSegment && MAIN_CATEGORY_SLUGS.includes(firstSegment)) {
@@ -467,11 +504,7 @@ export default {
         url.pathname = `${path}/`;
         return Response.redirect(url.toString(), 301);
       }
-      const isBot = BOT_UA_REGEX.test(request.headers.get('user-agent') || '');
-      if (isBot) {
-        return handleCategoryRequest(request, env, url, firstSegment);
-      }
-      return resolveCategoryAsset(request, env, firstSegment);
+      return handleCategoryRequest(request, env, url, firstSegment);
     }
 
     return env.ASSETS.fetch(request);
