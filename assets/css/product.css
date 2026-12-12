@@ -896,7 +896,7 @@ button:not(:disabled),
 .product-content {
     display: flex;
     gap: 20px;
-    margin-top: 60px;
+    margin-top: 30px;
     align-items: flex-start;
 }
 
@@ -910,7 +910,7 @@ button:not(:disabled),
     padding-right: 20px;
     position: -webkit-sticky;
     position: sticky !important;
-    top: 20px !important;
+    top: 100px !important;
     height: fit-content !important;
     align-self: flex-start !important;
 }
@@ -1547,6 +1547,7 @@ body.drawer-open {
 
     .product-content {
         flex-direction: column;
+        margin-top: 20px !important;
         gap: 0;
     }
 

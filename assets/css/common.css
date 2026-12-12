@@ -1077,8 +1077,9 @@ body.no-scroll {
 
 /* ===== 6. GOOGLE REVIEWS ===== */
 .google-reviews-section {
-    padding: 100px 0;
+    padding: 30px 0;
     background: var(--dk-white);
+    border-top: 1px solid var(--dk-border);
     content-visibility: auto;
     contain-intrinsic-size: auto 500px;
 }
@@ -1218,7 +1219,7 @@ body.no-scroll {
 
 .reviews-footer {
     text-align: center;
-    margin-top: 40px;
+    margin-top: 30px;
 }
 
 .view-all-reviews {
@@ -1249,6 +1250,58 @@ body.no-scroll {
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+@media (max-width: 768px) {
+    .reviews-grid {
+        display: flex !important; /* Grid'den Flex'e geçtik */
+        overflow-x: auto !important; /* Yan yana kaydırmayı açtık */
+        scroll-snap-type: x mandatory; /* Kaydırırken kartın ortalanmasını sağlar */
+        gap: 15px !important;
+        padding: 10px 5px 20px 5px !important; /* Alt boşluk gölge için */
+        scrollbar-width: none; /* Firefox için scrollbar gizle */
+        -ms-overflow-style: none; /* IE için scrollbar gizle */
+    }
+
+    /* Scrollbar'ı Chrome/Safari için tamamen gizleyelim, daha temiz durur */
+    .reviews-grid::-webkit-scrollbar {
+        display: none;
+    }
+
+.review-card {
+        flex: 0 0 260px !important;
+        min-width: 260px !important;
+        /* 1. Yüksekliği serbest bırakıyoruz, içeriğe göre daralsın */
+        height: auto !important;
+        min-height: 0!important; 
+        /* 2. Alt padding'i iyice kıstık */
+        padding: 12px 15px 8px 15px !important; 
+        /* 3. İçerideki elemanların otomatik yayılmasını engelliyoruz */
+        display: block !important; 
+    }
+
+.review-text {
+        /* Metnin altındaki margin'i sıfırlıyoruz */
+        margin-bottom: 0 !important;
+        padding-bottom: 5px !important;
+        display: -webkit-box !important;
+        -webkit-line-clamp: 3 !important;
+        -webkit-box-orient: vertical !important;
+        overflow: hidden !important;
+    }
+    
+    .review-meta {
+        /* İsim/Tarih kısmının alt boşluğunu minimize ettik */
+        margin-bottom: 2px !important;
+    }
+
+    .reviewer-name {
+        font-size: 14px !important;
+    }
+
+    .reviews-header {
+        margin-bottom: 25px !important; /* Üst başlık boşluğunu daralttık */
+    }
 }
 
 /* ===== 7. FOOTER ===== */
