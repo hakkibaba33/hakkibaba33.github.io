@@ -222,7 +222,6 @@ if (window.__productPageInitialized) {
         const excludedSet = getExcludedDetailImageSet(product);
         const hasVariantImages = (variants || []).some(v => normalizeVariantImages(v).length > 0);
 
-        // Varyasyonlu ürünlerde ana görseli detay galerisinde tekrarlama
         if (product.product_type === 'variable' && hasVariantImages) {
             const firstColor = variants.find(v => v.color)?.color || null;
             if (firstColor) {
@@ -508,30 +507,64 @@ if (window.__productPageInitialized) {
         }
     }
 
+    function formatBreadcrumbLabel(slugOrName) {
+        if (!slugOrName) return '';
+        const cleaned = String(slugOrName).replace(/[-_]+/g, ' ').trim();
+        if (!cleaned) return '';
+        return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+    }
+
     function renderProductBreadcrumb(product) {
         const nav = document.getElementById('breadcrumb-nav');
         if (!nav || !product) return;
 
-        let primaryCatSlug = '';
-        if (Array.isArray(product.categories) && product.categories.length > 0) {
-            primaryCatSlug = String(product.categories[0] || '').trim();
-        } else if (typeof product.categories === 'string' && product.categories.trim()) {
-            try {
-                const parsed = JSON.parse(product.categories);
-                if (Array.isArray(parsed) && parsed.length > 0) primaryCatSlug = String(parsed[0]).trim();
-            } catch (_) {
-                primaryCatSlug = product.categories.trim();
-            }
-        }
+        const parsedCats = extractCategorySlugs(product).filter(c => c !== 'alla-produkter');
+        const primaryCatSlug = parsedCats[0] || '';
+        const catLabel = primaryCatSlug ? formatBreadcrumbLabel(primaryCatSlug) : '';
 
-        const catLabel = primaryCatSlug
-            ? primaryCatSlug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
-            : '';
+        const rawSubCat = String(product.sub_category || '').trim();
+        const subCatSlug = toSlug(rawSubCat);
+        const subCatLabel = rawSubCat ? formatBreadcrumbLabel(rawSubCat) : '';
+
+        const items = [
+            `<a href="/">Hem</a>`,
+            `<a href="/alla-produkter/">Produkter</a>`
+        ];
 
         if (primaryCatSlug && catLabel) {
-            nav.innerHTML = `<a href="/">Hem</a> <span class="sep">/</span> <a href="/${encodeURIComponent(primaryCatSlug)}/">${escapeHtml(catLabel)}</a> <span class="sep">/</span> <span>${escapeHtml(product.name)}</span>`;
-        } else {
-            nav.innerHTML = `<a href="/">Hem</a> <span class="sep">/</span> <span>${escapeHtml(product.name)}</span>`;
+            items.push(`<a href="/${encodeURIComponent(primaryCatSlug)}/">${escapeHtml(catLabel)}</a>`);
+        }
+
+        if (subCatSlug && subCatLabel) {
+            const subHref = primaryCatSlug
+                ? `/${encodeURIComponent(primaryCatSlug)}/?kategori=${encodeURIComponent(subCatSlug)}`
+                : `/alla-produkter/?kategori=${encodeURIComponent(subCatSlug)}`;
+            items.push(`<a href="${subHref}">${escapeHtml(subCatLabel)}</a>`);
+        } else if (product.name) {
+            items.push(`<span class="breadcrumb-current" title="${escapeHtml(product.name)}">${escapeHtml(product.name)}</span>`);
+        }
+
+        nav.classList.add('dekorist-breadcrumb');
+        nav.innerHTML = `
+            <button type="button" class="breadcrumb-back-btn" id="breadcrumb-back-btn" aria-label="Tillbaka">
+                <span aria-hidden="true">←</span>
+                <span>Tillbaka</span>
+            </button>
+            ${items.join(' <span class="sep" aria-hidden="true">›</span> ')}
+        `;
+
+        const backBtn = document.getElementById('breadcrumb-back-btn');
+        if (backBtn) {
+            backBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (window.history.length > 1 && document.referrer) {
+                    window.history.back();
+                } else if (primaryCatSlug) {
+                    window.location.href = `/${encodeURIComponent(primaryCatSlug)}/`;
+                } else {
+                    window.location.href = '/alla-produkter/';
+                }
+            });
         }
     }
 
@@ -590,27 +623,167 @@ if (window.__productPageInitialized) {
         return div.innerHTML;
     }
 
-    function formatAccordionText(text) {
-        if (!text) return '<p>Ingen beskrivning tillgänglig.</p>';
-
-        const blocks = text.split(/\n\s*\n/).filter(b => b.trim());
-
-        return blocks.map(block => {
-            block = block.trim();
-            const lines = block.split('\n').map(l => l.trim()).filter(l => l);
-            const isList = lines.every(l => l.startsWith('- ') || l.startsWith('• '));
-
-            if (isList && lines.length > 0) {
-                const items = lines.map(line => {
-                    const clean = line.replace(/^[-•]\s*/, '');
-                    return `<li>${escapeHtml(clean)}</li>`;
-                }).join('');
-                return `<ul>${items}</ul>`;
+    function renderListLines(listLines) {
+        const items = listLines.map(line => {
+            const clean = line.replace(/^([-•*✓])\s+/, '');
+            const colonIdx = clean.indexOf(':');
+            if (colonIdx > 0 && colonIdx < 42) {
+                const label = clean.slice(0, colonIdx).trim();
+                const val = clean.slice(colonIdx + 1).trim();
+                return `<li><span class="acc-key">${escapeHtml(label)}:</span> <span class="acc-val">${escapeHtml(val)}</span></li>`;
             }
-
-            const withBreaks = block.replace(/\n/g, '<br>');
-            return `<p>${withBreaks}</p>`;
+            return `<li>${escapeHtml(clean)}</li>`;
         }).join('');
+        return `<ul class="acc-list">${items}</ul>`;
+    }
+
+    function renderKeyValueLines(kvLines, mode = 'default') {
+        const parsed = kvLines.map(l => {
+            const idx = l.indexOf(':');
+            return {
+                key: l.slice(0, idx).trim(),
+                val: l.slice(idx + 1).trim()
+            };
+        });
+
+        const hasLongValues = parsed.some(item => item.val.length > 55);
+        if (mode === 'delivery' || hasLongValues) {
+            const cards = parsed.map(item => `
+                <div class="acc-info-card">
+                    <span class="acc-info-card-title">${escapeHtml(item.key)}</span>
+                    <p class="acc-info-card-body">${escapeHtml(item.val)}</p>
+                </div>
+            `).join('');
+            return `<div class="acc-info-cards">${cards}</div>`;
+        }
+
+        const rows = parsed.map(item => `
+            <div class="acc-kv-row">
+                <span class="acc-kv-key">${escapeHtml(item.key)}</span>
+                <span class="acc-kv-val">${escapeHtml(item.val)}</span>
+            </div>
+        `).join('');
+        return `<div class="acc-kv-list">${rows}</div>`;
+    }
+
+    function sanitizeAdminHtmlToText(raw) {
+        if (!raw) return '';
+        let s = String(raw);
+
+        // Quick check: if there are no HTML tags at all, normalize line breaks and return
+        if (!/<[a-zA-Z][^>]*>/.test(s)) {
+            return s.replace(/\r\n/g, '\n').replace(/\u00a0/g, ' ').trim();
+        }
+
+        const container = document.createElement('div');
+        container.innerHTML = s;
+
+        // Remove AI/editor footnote & inline citation widgets completely
+        container.querySelectorAll('source-footnote, sources-carousel-inline, source-inline-chip, sup.superscript').forEach(el => el.remove());
+
+        // Preserve safe links as readable plain text
+        container.querySelectorAll('a').forEach(a => {
+            const label = (a.textContent || '').replace(/\s+/g, ' ').trim();
+            const textNode = document.createTextNode(label);
+            a.replaceWith(textNode);
+        });
+
+        // Convert <br> to newline
+        container.querySelectorAll('br').forEach(br => {
+            br.replaceWith(document.createTextNode('\n'));
+        });
+
+        // Prefix list items with '- ' and separate with newlines
+        container.querySelectorAll('li').forEach(li => {
+            const txt = (li.textContent || '').replace(/\s+/g, ' ').trim();
+            li.replaceWith(document.createTextNode('\n- ' + txt + '\n'));
+        });
+
+        // Separate block elements with double newlines so paragraphs stay distinct
+        container.querySelectorAll('p, div, h1, h2, h3, h4, h5, h6, ul, ol, section, article').forEach(block => {
+            block.insertAdjacentText('beforebegin', '\n\n');
+            block.insertAdjacentText('afterend', '\n\n');
+        });
+
+        const rawExtracted = container.textContent || '';
+        return rawExtracted
+            .replace(/\u00a0/g, ' ')
+            .replace(/\r\n/g, '\n')
+            .replace(/[ \t]+/g, ' ')
+            .replace(/ ?\n ?/g, '\n')
+            .replace(/\n{3,}/g, '\n\n')
+            .trim();
+    }
+
+    function formatAccordionText(text, mode = 'default') {
+        if (!text) return '<p class="acc-paragraph">Ingen beskrivning tillgänglig.</p>';
+
+        const normalized = sanitizeAdminHtmlToText(text);
+        if (!normalized) return '<p class="acc-paragraph">Ingen beskrivning tillgänglig.</p>';
+
+        const rawBlocks = normalized.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
+        const output = [];
+
+        rawBlocks.forEach(block => {
+            const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+            let i = 0;
+
+            while (i < lines.length) {
+                const line = lines[i];
+
+                // Group consecutive bullet lines even without blank line above
+                if (/^([-•*✓])\s+/.test(line)) {
+                    const listGroup = [];
+                    while (i < lines.length && /^([-•*✓])\s+/.test(lines[i])) {
+                        listGroup.push(lines[i]);
+                        i++;
+                    }
+                    output.push(renderListLines(listGroup));
+                    continue;
+                }
+
+                // Group consecutive "Key: Value" lines (e.g. Modell: 200, Färg: Svart, Leverans: ...)
+                const kvMatch = line.match(/^([A-Za-zÅÄÖåäö0-9\s&/()-]{2,34}):\s+(.+)$/);
+                if (kvMatch && !line.startsWith('http')) {
+                    const kvGroup = [];
+                    while (i < lines.length) {
+                        const m = lines[i].match(/^([A-Za-zÅÄÖåäö0-9\s&/()-]{2,34}):\s+(.+)$/);
+                        if (m && !lines[i].startsWith('http')) {
+                            kvGroup.push(lines[i]);
+                            i++;
+                        } else {
+                            break;
+                        }
+                    }
+                    output.push(renderKeyValueLines(kvGroup, mode));
+                    continue;
+                }
+
+                // Standalone short subheading without trailing sentence punctuation
+                if (lines.length === 1 && line.length <= 36 && !/[.!?]$/.test(line)) {
+                    output.push(`<h4 class="acc-subheading">${escapeHtml(line)}</h4>`);
+                    i++;
+                    continue;
+                }
+
+                // Regular prose lines until next list or key-value block
+                const proseGroup = [];
+                while (
+                    i < lines.length &&
+                    !/^([-•*✓])\s+/.test(lines[i]) &&
+                    !(lines[i].match(/^([A-Za-zÅÄÖåäö0-9\s&/()-]{2,34}):\s+(.+)$/) && !lines[i].startsWith('http'))
+                ) {
+                    proseGroup.push(lines[i]);
+                    i++;
+                }
+
+                proseGroup.forEach(pLine => {
+                    output.push(`<p class="acc-paragraph">${escapeHtml(pLine)}</p>`);
+                });
+            }
+        });
+
+        return output.join('');
     }
 
     function resolveInitialVariant(variants, requestedColorSlug, requestedSizeSlug) {
@@ -718,13 +891,13 @@ if (window.__productPageInitialized) {
             if (sizeDisplayEl) sizeDisplayEl.style.display = 'none';
             if (sizeValueEl) sizeValueEl.textContent = '---';
 
-            setHTML('product-description', formatAccordionText(f.Description));
+            setHTML('product-description', formatAccordionText(f.Description, 'description'));
             setText('delivery-time-display', f.Delivery_time);
             setText('delivery-time-text', 'Leveranstid: ' + f.Delivery_time);
 
-            setHTML('product-specs', f.Product_info ? formatAccordionText(f.Product_info) : '<div class="specs-content-placeholder"><p>Material, skötselråd och övrig produktinformation visas här.</p></div>');
+            setHTML('product-specs', f.Product_info ? formatAccordionText(f.Product_info, 'specs') : '<div class="specs-content-placeholder"><p>Material, skötselråd och övrig produktinformation visas här.</p></div>');
 
-            setHTML('product-delivery', f.Delivery_return ? '<div class="delivery-content-placeholder">' + f.Delivery_return.split('\n').join('<br>') + '</div>' : '<div class="delivery-content-placeholder"><p>Leveranstid: ' + escapeHtml(f.Delivery_time) + '. 30 dagars öppet köp.</p></div>');
+            setHTML('product-delivery', f.Delivery_return ? formatAccordionText(f.Delivery_return, 'delivery') : '<div class="delivery-content-placeholder"><p>Leveranstid: ' + escapeHtml(f.Delivery_time) + '. 30 dagars öppet köp.</p></div>');
 
             if (typeof setupSizeDrawer === 'function') setupSizeDrawer(f.Size_tooltip, f.Variants);
 
@@ -1293,13 +1466,16 @@ if (window.__productPageInitialized) {
 
         const leftSubs = uniqueImages.slice(2, 4).map((src, idx) => ({ src, index: idx + 2 }));
         const rightSubs = uniqueImages.slice(4, 6).map((src, idx) => ({ src, index: idx + 4 }));
-        const extraSubs = uniqueImages.slice(6).map((src, idx) => ({ src, index: idx + 6 }));
+
+        const extraItems = uniqueImages.slice(6).map((src, idx) => ({ src, index: idx + 6 }));
+        const extraLeft = extraItems.filter((_, idx) => idx % 2 === 0);
+        const extraRight = extraItems.filter((_, idx) => idx % 2 === 1);
 
         function renderSubSlot(item) {
             return `
                 <div class="gallery-sub-item ${item.index === activeIdx ? 'selected' : ''}"
                      data-index="${item.index}"
-                     onclick="selectMainImage(${item.index})">
+                     onclick="handleDesktopGalleryClick(${item.index}, true)">
                     <img src="${item.src}"
                          alt="${escapeHtml(currentProduct?.name || 'Produkt')} - ${item.index + 1}"
                          loading="lazy">
@@ -1315,8 +1491,12 @@ if (window.__productPageInitialized) {
             ? `<div class="gallery-sub-grid">${rightSubs.map(renderSubSlot).join('')}</div>`
             : '';
 
-        const extraRowsHtml = extraSubs.length
-            ? `<div class="gallery-extra-grid">${extraSubs.map(renderSubSlot).join('')}</div>`
+        const leftExtraHtml = extraLeft.length
+            ? `<div class="gallery-extra-grid">${extraLeft.map(renderSubSlot).join('')}</div>`
+            : '';
+
+        const rightExtraHtml = extraRight.length
+            ? `<div class="gallery-extra-grid">${extraRight.map(renderSubSlot).join('')}</div>`
             : '';
 
         return `
@@ -1329,9 +1509,10 @@ if (window.__productPageInitialized) {
                           alt="${escapeHtml(currentProduct?.name || 'Produkt')} - 1"
                           class="main-image"
                           data-lightbox-index="0"
-                          onclick="openLightbox(0)">
+                          onclick="handleDesktopGalleryClick(0, false)">
                     </div>
                     ${leftSubHtml}
+                    ${leftExtraHtml}
                 </div>
 
                 <div class="gallery-col-pair">
@@ -1341,12 +1522,12 @@ if (window.__productPageInitialized) {
                              alt="${escapeHtml(currentProduct?.name || 'Produkt')} - 2"
                              class="main-image"
                              data-lightbox-index="1"
-                             onclick="openLightbox(1)">
+                             onclick="handleDesktopGalleryClick(1, false)">
                     </div>` : ''}
                     ${rightSubHtml}
+                    ${rightExtraHtml}
                 </div>
             </div>
-            ${extraRowsHtml}
         `;
     }
 
@@ -1367,6 +1548,24 @@ if (window.__productPageInitialized) {
         const container = document.getElementById('desktop-gallery');
         if (!container || !currentImages.length) return;
         container.innerHTML = getDesktopGalleryLayoutHtml(startIndex);
+    }
+
+    function handleDesktopGalleryClick(index, isSubThumb = false) {
+        const uniqueImages = [...new Set((currentImages || []).filter(Boolean))];
+        if (!uniqueImages.length) return;
+        const safeIdx = Math.max(0, Math.min(index, uniqueImages.length - 1));
+
+        if (!isSubThumb) {
+            openLightbox(safeIdx);
+            return;
+        }
+
+        if (selectedImageIndex === safeIdx) {
+            openLightbox(safeIdx);
+            return;
+        }
+
+        window.selectMainImage(safeIdx);
     }
 
     window.selectMainImage = function(index) {
@@ -1781,8 +1980,18 @@ if (window.__productPageInitialized) {
             const vImgs = normalizeVariantImages(variant);
             const thumbImg = vImgs[0] || colorDefaultImgs[0] || (currentImages[0] || '');
 
+            const isOrderVariant = isBestallningsvaraProduct(currentProduct, variant);
+            const drawerStockClass = isOrderVariant
+                ? 'low'
+                : (variant.stock > 0 ? (variant.stock <= 3 ? 'low' : 'in-stock') : 'out');
+            const drawerStockText = isOrderVariant
+                ? 'Beställningsvara'
+                : (variant.stock > 0
+                    ? (variant.stock <= 3 ? 'Endast ' + variant.stock + ' tillgängliga' : 'I lager (' + variant.stock + ' st)')
+                    : 'Slutsåld');
+
             html += `
-                <div class="variant-drawer-item ${isSelected ? 'selected' : ''} ${variant.stock <= 0 ? 'out-of-stock' : ''}"
+                <div class="variant-drawer-item ${isSelected ? 'selected' : ''} ${(!isOrderVariant && variant.stock <= 0) ? 'out-of-stock' : ''}"
                      data-index="${index}"
                      onclick="selectVariantFromFiltered(${index})">
                     <div class="variant-drawer-image">
@@ -1797,8 +2006,8 @@ if (window.__productPageInitialized) {
                                 ? '<span class="current-price price-discount">' + displayPrice + ' Kr</span> <span class="original-price">' + originalPrice + ' Kr</span>'
                                 : '<span class="current-price">' + displayPrice + ' Kr</span>'}
                         </span>
-                        <span class="variant-stock ${variant.stock > 0 ? (variant.stock <= 3 ? 'low' : 'in-stock') : 'out'}">
-                            ${variant.stock > 0 ? (variant.stock <= 3 ? 'Endast ' + variant.stock + ' tillgängliga' : 'I lager (' + variant.stock + ' st)') : 'Slutsåld'}
+                        <span class="variant-stock ${drawerStockClass}">
+                            ${escapeHtml(drawerStockText)}
                         </span>
                     </div>
                     <div class="variant-check">
@@ -2040,36 +2249,37 @@ if (window.__productPageInitialized) {
                 }
             }
 
-            if (!selectedVariant) {
+            const hasVariants = Array.isArray(currentVariants) && currentVariants.length > 0;
+            if (hasVariants && !selectedVariant) {
                 alert('Välj storlek först');
                 return;
             }
 
             const displayPrice = getDisplayPrice(currentProduct, selectedVariant);
             const originalPrice = getOriginalPrice(currentProduct, selectedVariant);
-            const variantLabel = selectedVariant.size;
-            const colorName = selectedVariant.color || selectedColor || 'Standard';
+            const variantLabel = selectedVariant?.size || 'Standard';
+            const colorName = selectedVariant?.color || selectedColor || 'Standard';
             const activeImgs = getActiveCartImages();
 
             const cartItemId = String(currentProduct.id) + '_' + variantLabel + '_' + colorName;
 
             const cartItem = {
-    id: currentProduct.id,
-    cartItemId: cartItemId,
-    name: fields.Name,
-    price: displayPrice,
-    original_price: originalPrice,
-    image: activeImgs.length > 0 ? activeImgs[0] : '',
-    variants: variantLabel,
-    color: colorName,
-    delivery: fields.Delivery_time || '3-7 arbetsdagar',
-    shipping_class: currentProduct.shipping_class || 'standard_99',
-    weight: currentProduct.weight ?? currentProduct.weight_kg ?? null,
-    pkg_length: currentProduct.pkg_length ?? currentProduct.package_length_cm ?? null,
-    pkg_width: currentProduct.pkg_width ?? currentProduct.package_width_cm ?? null,
-    pkg_height: currentProduct.pkg_height ?? currentProduct.package_height_cm ?? null,
-    quantity: 1
-};
+                id: currentProduct.id,
+                cartItemId: cartItemId,
+                name: fields.Name,
+                price: displayPrice,
+                original_price: originalPrice,
+                image: activeImgs.length > 0 ? activeImgs[0] : '',
+                variants: variantLabel,
+                color: colorName,
+                delivery: selectedVariant?.delivery_time || fields.Delivery_time || '3-7 arbetsdagar',
+                shipping_class: currentProduct.shipping_class || 'standard_99',
+                weight: currentProduct.weight ?? currentProduct.weight_kg ?? null,
+                pkg_length: currentProduct.pkg_length ?? currentProduct.package_length_cm ?? null,
+                pkg_width: currentProduct.pkg_width ?? currentProduct.package_width_cm ?? null,
+                pkg_height: currentProduct.pkg_height ?? currentProduct.package_height_cm ?? null,
+                quantity: 1
+            };
 
             let cart = JSON.parse(localStorage.getItem('siteCartItems')) || [];
             const existing = cart.find(item => item.cartItemId === cartItemId);
@@ -2144,14 +2354,10 @@ if (window.__productPageInitialized) {
 
         const setMetaName = (name, val) => {
             if (!val) return;
-            let tag = document.querySelector(`meta[name="${name}"]`);
-            if (!tag) {
-                tag = document.createElement('meta');
-                tag.setAttribute('name', name);
-                document.head.appendChild(tag);
-            }
-            tag.setAttribute('content', val);
-        };
+            let tag = document.createElement('meta');
+            tag.setAttribute('name', name);
+            document.head.appendChild(tag);
+        }
 
         setMetaProp('og:type', 'product');
         setMetaProp('og:title', ogTitle);

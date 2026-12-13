@@ -3,7 +3,7 @@ function initDekoristMegaMenu() {
     window.__dekoristMegaMenuInitialized = true;
 
     const HIDDEN_HEADER_SLUGS = new Set(['alla-produkter', 'soffor']);
-    const SUB_CATEGORY_CHUNK_SIZE = 5;
+    const SUB_CATEGORY_CHUNK_SIZE = 6;
 
     const DEFAULT_MENU_CONFIG = [
         { label: 'Mattor', href: '/mattor/', hasMega: true },
@@ -63,12 +63,7 @@ function initDekoristMegaMenu() {
                         { label: 'Soffbord', href: '/bord-stolar/?kategori=soffbord', categorySlug: 'bord-stolar', subCategorySlug: 'soffbord' },
                         { label: 'Sidobord', href: '/bord-stolar/?kategori=sidobord', categorySlug: 'bord-stolar', subCategorySlug: 'sidobord' },
                         { label: 'Stolar', href: '/bord-stolar/?kategori=stolar', categorySlug: 'bord-stolar', subCategorySlug: 'stolar' },
-                        { label: 'Tv bord', href: '/bord-stolar/?kategori=tv-bord', categorySlug: 'bord-stolar', subCategorySlug: 'tv-bord' }
-                    ]
-                },
-                {
-                    title: '\u00A0',
-                    links: [
+                        { label: 'Tv bord', href: '/bord-stolar/?kategori=tv-bord', categorySlug: 'bord-stolar', subCategorySlug: 'tv-bord' },
                         { label: 'Skoskåp', href: '/bord-stolar/?kategori=skoskap', categorySlug: 'bord-stolar', subCategorySlug: 'skoskap' }
                     ]
                 }
@@ -200,7 +195,9 @@ function initDekoristMegaMenu() {
         const nextMenu = [];
         const seenHrefs = new Set();
 
-        const sortedCats = [...categories].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+        const sortedCats = [...categories].sort(
+            (a, b) => (a.sort_order ?? 999) - (b.sort_order ?? 999)
+        );
 
         sortedCats.forEach(cat => {
             if (!cat || !cat.slug || !cat.name) return;
@@ -212,7 +209,7 @@ function initDekoristMegaMenu() {
 
             const catSubs = subCategories
                 .filter(sub => sub && String(sub.category_id) === String(cat.id) && sub.slug && sub.name)
-                .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+                .sort((a, b) => (a.sort_order ?? 999) - (b.sort_order ?? 999));
 
             const uniqueLinksMap = new Map();
             const addUniqueLink = (linkObj) => {
@@ -240,7 +237,8 @@ function initDekoristMegaMenu() {
 
             const linkChunks = chunkLinks(finalLinks, SUB_CATEGORY_CHUNK_SIZE);
             const columns = linkChunks.map((chunk, idx) => ({
-                title: idx === 0 ? cat.name : '\u00A0',
+                title: cat.name,
+                isContinuation: idx > 0,
                 links: chunk
             }));
 
@@ -307,22 +305,25 @@ function initDekoristMegaMenu() {
             return;
         }
 
-        const colsHtml = (data.columns || []).map(col => `
-            <div class="mega-menu-col">
-                <h4>${escapeHtml(col.title)}</h4>
-                <ul>
-                    ${(col.links || []).map(l => `
-                        <li>
-                            <a href="${escapeHtml(l.href)}" class="mega-sub-link">${escapeHtml(l.label)}</a>
-                        </li>
-                    `).join('')}
-                </ul>
-            </div>
-        `).join('');
+        const colsHtml = (data.columns || []).map(col => {
+            const headingAttr = col.isContinuation ? ' class="mega-col-title-hidden" aria-hidden="true"' : '';
+            return `
+                <div class="mega-menu-col">
+                    <h4${headingAttr}>${escapeHtml(col.title)}</h4>
+                    <ul>
+                        ${(col.links || []).map(l => `
+                            <li>
+                                <a href="${escapeHtml(l.href)}" class="mega-sub-link">${escapeHtml(l.label)}</a>
+                            </li>
+                        `).join('')}
+                    </ul>
+                </div>
+            `;
+        }).join('');
 
         const featHtml = data.featured ? `
             <a class="mega-menu-featured" href="${escapeHtml(data.featured.href)}">
-                <img src="${escapeHtml(data.featured.image)}" alt="${escapeHtml(data.featured.title)}" width="290" height="218" loading="lazy" decoding="async">
+                <img src="${escapeHtml(data.featured.image)}" alt="${escapeHtml(data.featured.title)}" width="290" height="218" loading="eager" decoding="async">
                 <div class="mega-menu-featured-caption">
                     <span>${escapeHtml(data.featured.title)}</span>
                     <span class="mega-menu-featured-cta">${escapeHtml(data.featured.cta || 'Utforska →')}</span>
@@ -386,21 +387,21 @@ function initDekoristMegaMenu() {
             }
         });
 
-        desktopList.addEventListener('click', (e) => {
+        // Klavye kullanıcıları (Tab / Enter / Space) için mega menü tetikleme;
+        // fare tıklamasında kullanıcı doğrudan kategori sayfasına gidebilir.
+        desktopList.addEventListener('keydown', (e) => {
             if (window.innerWidth <= 1024) return;
             const link = e.target.closest('a[data-mega-href]');
             if (!link || !desktopList.contains(link)) return;
 
-            const href = link.getAttribute('data-mega-href');
-            if (!href) return;
-
-            e.preventDefault();
-            clearTimeout(openTimer);
-            clearTimeout(closeTimer);
-            if (activeHref === href && panel?.classList.contains('open')) {
-                closePanel();
-            } else {
-                openPanel(href);
+            if (e.altKey && (e.key === 'ArrowDown' || e.key === 'Enter')) {
+                e.preventDefault();
+                const href = link.getAttribute('data-mega-href');
+                if (activeHref === href && panel?.classList.contains('open')) {
+                    closePanel();
+                } else {
+                    openPanel(href);
+                }
             }
         });
     }
@@ -450,6 +451,10 @@ function initDekoristMegaMenu() {
 
         if (mobileList) {
             const mobileBody = mobileList.closest('.mobile-menu-body') || mobileList.parentElement;
+            if (mobileBody && getComputedStyle(mobileBody).position === 'static') {
+                mobileBody.style.position = 'relative';
+            }
+
             let drillStage = mobileBody ? mobileBody.querySelector('.mobile-drill-stage') : null;
 
             if (mobileBody && !drillStage) {
@@ -494,6 +499,9 @@ function initDekoristMegaMenu() {
                         </button>
                     </div>
                     <div class="mobile-drill-title">${escapeHtml(mainItem.label)}</div>
+                    <a href="${escapeHtml(mainItem.href)}" class="mobile-drill-all-link">
+                        Visa alla i ${escapeHtml(mainItem.label)} →
+                    </a>
                     <ul class="mobile-drill-list">
                         ${subLinks.map(l => `
                             <li class="mobile-drill-row">
@@ -524,7 +532,7 @@ function initDekoristMegaMenu() {
                         <button type="button"
                                 class="mobile-drill-next"
                                 data-main-idx="${idx}"
-                                aria-label="${escapeHtml(item.label)}">
+                                aria-label="Öppna underkategorier för ${escapeHtml(item.label)}">
                             ›
                         </button>
                     </li>

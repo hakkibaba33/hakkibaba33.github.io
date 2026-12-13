@@ -53,20 +53,30 @@ const titleMap = {
     'kontakt': 'Kontakt'
 };
 
-function updatePageTitle(category) {
-    let title = titleMap[category] || 'Produkter';
-    const newTitle = category === ALL_PRODUCTS_SLUG ? title : 'Alla ' + title;
+function formatCategorySubLabel(subCategory) {
+    if (!subCategory) return '';
+    const norm = normalizeSlugOrWidth(subCategory);
+    const matched = (typeof activeSubCategoriesList !== 'undefined' && Array.isArray(activeSubCategoriesList))
+        ? activeSubCategoriesList.find(s => normalizeSlugOrWidth(s.slug) === norm)
+        : null;
+    if (matched && matched.name) {
+        return String(matched.name).trim();
+    }
+    const rawSub = String(subCategory).replace(/[-_]+/g, ' ').trim();
+    return rawSub ? rawSub.charAt(0).toUpperCase() + rawSub.slice(1) : '';
+}
+
+function updatePageTitle(category, subCategory = null) {
+    const activeSub = subCategory !== null ? subCategory : getCurrentSubCategory();
+    const baseTitle = titleMap[category] || 'Produkter';
+    const subLabel = formatCategorySubLabel(activeSub);
+    const newTitle = subLabel ? `${subLabel} – ${baseTitle}` : baseTitle;
 
     document.title = newTitle + ' | DEKORIST';
 
     const pageTitle = document.getElementById('category-main-title');
     if (pageTitle && pageTitle.textContent !== newTitle) {
         pageTitle.textContent = newTitle;
-    }
-
-    const breadcrumbCurrent = document.getElementById('breadcrumb-current');
-    if (breadcrumbCurrent && breadcrumbCurrent.textContent !== title) {
-        breadcrumbCurrent.textContent = title;
     }
 }
 
@@ -652,7 +662,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             activeSubCategoriesList = (subCategories || []).filter(s => s && s.slug && s.active !== false);
 
             renderChips(categories, subCategories);
-            updatePageTitle(currentCategory);
+            updatePageTitle(currentCategory, subCategory);
 
             const queryParams = {
                 select: '*',
@@ -780,7 +790,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     const effectiveHeading = subLabel
                         ? `${subLabel} – ${baseLabel}`
-                        : (currentCategory === ALL_PRODUCTS_SLUG ? baseLabel : 'Alla ' + baseLabel);
+                        : baseLabel;
 
                     if (seoData && seoData.length > 0) {
                         const item = seoData[0];
@@ -1603,8 +1613,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (typeof updateWishlistBadge === 'function') updateWishlistBadge();
 
     const initialCategory = getCurrentCategory();
+    const initialSubCategory = getCurrentSubCategory();
     console.log('>>> DOMContentLoaded sonu, initialCategory:', initialCategory);
-    updatePageTitle(initialCategory);
+    updatePageTitle(initialCategory, initialSubCategory);
 
     console.log('Category.js v6.4 baslatildi');
 

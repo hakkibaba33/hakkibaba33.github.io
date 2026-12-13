@@ -373,6 +373,16 @@ function updateMiniCartUI() {
                 variantDisplay = escapeHtml(item.variants || 'Standard') + colorDisplay;
             }
 
+             const deliveryText = String(item.delivery || '').toLowerCase().replace(/[–—]/g, '-');
+            const isBestallningsvara =
+                Boolean(item.is_bestallningsvara) ||
+                deliveryText.includes('4-8') ||
+                deliveryText.includes('beställningsvara') ||
+                deliveryText.includes('bestallningsvara');
+
+            const miniCartStatusLabel = isBestallningsvara ? 'Beställningsvara' : 'I lager';
+
+
             let priceHtml = '';
             if (itemDiscount > 0 && originalPrice > currentPrice) {
                 priceHtml = `
@@ -392,6 +402,7 @@ function updateMiniCartUI() {
                 <div class="item-details-left">
                     <span class="item-name">${escapeHtml(item.name || 'Urun')}</span>
                     <span class="item-variant">${variantDisplay}</span>
+                    <span class="item-stock-status" style="font-size:12px;color:${isBestallningsvara ? '#b45309' : '#15803d'};">${escapeHtml(miniCartStatusLabel)}</span>
                     <div class="quantity-control">
                         <button type="button" class="quantity-btn minus" data-cart-item-id="${escapeHtml(itemId)}" data-action="decrease">-</button>
                         <input type="text" class="quantity-input" value="${qty}" readonly>
@@ -864,6 +875,20 @@ function initEventListeners() {
 // BREADCRUMB
 // ==========================================
 
+const COMMON_CATEGORY_TITLE_MAP = {
+    'alla-produkter': 'Alla produkter',
+    'mattor': 'Mattor',
+    'soffor': 'Soffor',
+    'gardiner': 'Gardiner',
+    'bord-stolar': 'Bord & Stolar',
+    'erbjudande': 'Erbjudande',
+    'rea': 'REA',
+    'metervara': 'Metervara',
+    'gangmattor': 'Gångmattor',
+    'badrumsmattor': 'Badrumsmattor',
+    'kontakt': 'Kontakt'
+};
+
 async function resolveCategoryBreadcrumbName(path) {
     const titleEl = document.getElementById('category-main-title');
     if (titleEl && titleEl.textContent.trim() && titleEl.textContent.trim() !== '---') {
@@ -871,7 +896,11 @@ async function resolveCategoryBreadcrumbName(path) {
     }
 
     const cleanParts = path.split('/').filter(Boolean);
-    const slug = cleanParts.length > 0 ? cleanParts[cleanParts.length - 1].toLowerCase() : '';
+    const slug = cleanParts.length > 0 ? cleanParts[0].toLowerCase() : '';
+
+    if (slug && COMMON_CATEGORY_TITLE_MAP[slug]) {
+        return COMMON_CATEGORY_TITLE_MAP[slug];
+    }
 
     if (slug && typeof CONFIG !== 'undefined' && CONFIG.SUPABASE && CONFIG.SUPABASE.URL && CONFIG.SUPABASE.ANON_KEY) {
         try {
@@ -905,6 +934,12 @@ async function resolveCategoryBreadcrumbName(path) {
         .replace(/\b\w/g, l => l.toUpperCase());
 }
 
+function formatCommonSubCategoryLabel(subSlug) {
+    if (!subSlug) return '';
+    const cleaned = String(subSlug).replace(/[-_]+/g, ' ').trim();
+    return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : '';
+}
+
 async function initBreadcrumb() {
     if (window.innerWidth <= 768) return;
 
@@ -920,6 +955,8 @@ async function initBreadcrumb() {
 
     const path = window.location.pathname;
     const crumbs = [{ name: 'Hem', url: '/' }];
+    const urlParams = new URLSearchParams(window.location.search);
+    const subCategory = urlParams.get('kategori');
 
     const isCategoryPage = document.getElementById('category-main-title') !== null ||
         path.includes('kategori') ||
@@ -930,24 +967,33 @@ async function initBreadcrumb() {
             path !== '/index.html');
 
     if (isCategoryPage) {
+        const cleanParts = path.split('/').filter(Boolean);
+        const catSlug = cleanParts.length > 0 ? cleanParts[0] : '';
         const catName = await resolveCategoryBreadcrumbName(path);
-        crumbs.push({ name: catName, url: '#' });
+        const subLabel = formatCommonSubCategoryLabel(subCategory);
+
+        if (subLabel) {
+            crumbs.push({ name: catName, url: catSlug ? `/${encodeURIComponent(catSlug)}/` : '#' });
+            crumbs.push({ name: subLabel, url: null });
+        } else {
+            crumbs.push({ name: catName, url: null });
+        }
     } else if (path.startsWith('/produkt/')) {
         return;
     } else if (path.includes('wishlist') || path.includes('favoriter')) {
-        crumbs.push({ name: 'Mina Favoriter', url: '#' });
+        crumbs.push({ name: 'Mina Favoriter', url: null });
     }
 
-    let html = '<ol class="breadcrumb-list">';
-    crumbs.forEach((crumb, i) => {
+    nav.classList.add('dekorist-breadcrumb');
+    const partsHtml = crumbs.map((crumb, i) => {
         const isLast = i === crumbs.length - 1;
-        html += isLast
-            ? `<li class="active">${escapeHtml(crumb.name)}</li>`
-            : `<li><a href="${escapeHtml(crumb.url)}">${escapeHtml(crumb.name)}</a></li>`;
+        if (isLast || !crumb.url) {
+            return `<span class="breadcrumb-current" id="breadcrumb-current">${escapeHtml(crumb.name)}</span>`;
+        }
+        return `<a href="${escapeHtml(crumb.url)}">${escapeHtml(crumb.name)}</a>`;
     });
-    html += '</ol>';
 
-    nav.innerHTML = html;
+    nav.innerHTML = partsHtml.join(' <span class="sep" aria-hidden="true">›</span> ');
 }
 
 // ==========================================

@@ -327,6 +327,16 @@ function renderCheckoutItems() {
             variantDisplay += '<br><span style="color:#666;font-size:12px;font-style:italic;">' + escapeHtml(item.note) + '</span>';
         }
 
+        const deliveryText = String(item.delivery || '').toLowerCase().replace(/[–—]/g, '-');
+        const isBestallningsvara =
+            Boolean(item.is_bestallningsvara) ||
+            deliveryText.includes('4-8') ||
+            deliveryText.includes('beställningsvara') ||
+            deliveryText.includes('bestallningsvara');
+
+        const checkoutStockLabel = isBestallningsvara ? 'Beställningsvara' : 'I lager';
+        const checkoutStockColor = isBestallningsvara ? '#b45309' : '#15803d';
+
         const productEl = document.createElement('div');
         productEl.className = 'summary-item';
         productEl.innerHTML = `
@@ -337,6 +347,7 @@ function renderCheckoutItems() {
                 <div class="item-info-left">
                     <p class="item-name">${item.name || 'Urun'}</p>
                     <p class="item-variant">${variantDisplay}</p>
+                    <p class="item-stock-status" style="font-size:12px;margin:2px 0 4px;color:${checkoutStockColor};">${escapeHtml(checkoutStockLabel)}</p>
                     <div class="quantity-control">
                         <button class="qty-btn minus" data-index="${index}">-</button>
                         <input type="text" class="qty-display" value="${qty}" readonly>
