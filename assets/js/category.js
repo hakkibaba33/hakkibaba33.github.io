@@ -70,15 +70,16 @@ function updatePageTitle(category, subCategory = null) {
     const activeSub = subCategory !== null ? subCategory : getCurrentSubCategory();
     const baseTitle = titleMap[category] || 'Produkter';
     const subLabel = formatCategorySubLabel(activeSub);
-    const newTitle = subLabel ? `${subLabel} – ${baseTitle}` : baseTitle;
+    const seoTitle = subLabel ? `${subLabel} – ${baseTitle}` : baseTitle;
 
-    document.title = newTitle + ' | DEKORIST';
+    document.title = seoTitle + ' | DEKORIST';
 
     const pageTitle = document.getElementById('category-main-title');
-    if (pageTitle && pageTitle.textContent !== newTitle) {
-        pageTitle.textContent = newTitle;
+    if (pageTitle && pageTitle.textContent !== baseTitle) {
+        pageTitle.textContent = baseTitle;
     }
 }
+
 
 function updateChipsActiveState() {
     const urlParams = new URLSearchParams(window.location.search);
