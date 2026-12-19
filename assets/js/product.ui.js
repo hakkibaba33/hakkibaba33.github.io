@@ -627,7 +627,7 @@ if (window.__productPageInitialized) {
         const items = listLines.map(line => {
             const clean = line.replace(/^([-•*✓])\s+/, '');
             const colonIdx = clean.indexOf(':');
-            if (colonIdx > 0 && colonIdx < 42) {
+            if (colonIdx > 0 && colonIdx < 48) {
                 const label = clean.slice(0, colonIdx).trim();
                 const val = clean.slice(colonIdx + 1).trim();
                 return `<li><span class="acc-key">${escapeHtml(label)}:</span> <span class="acc-val">${escapeHtml(val)}</span></li>`;
@@ -646,8 +646,8 @@ if (window.__productPageInitialized) {
             };
         });
 
-        const hasLongValues = parsed.some(item => item.val.length > 55);
-        if (mode === 'delivery' || hasLongValues) {
+        const hasLongValues = parsed.some(item => item.val.length > 75);
+        if (mode === 'delivery' || (mode !== 'specs' && mode !== 'tooltip' && hasLongValues)) {
             const cards = parsed.map(item => `
                 <div class="acc-info-card">
                     <span class="acc-info-card-title">${escapeHtml(item.key)}</span>
@@ -666,13 +666,34 @@ if (window.__productPageInitialized) {
         return `<div class="acc-kv-list">${rows}</div>`;
     }
 
+    function normalizePlainTextBlocks(rawText) {
+        let s = String(rawText || '')
+            .replace(/\r\n/g, '\n')
+            .replace(/\u00a0/g, ' ')
+            .trim();
+
+        if (!s) return '';
+
+        // Bitişik kapanış/sayı ile başlayan yeni etiketleri ayır (örn. "10)Förpackningsmått:", "1352Färg")
+        s = s
+            .replace(/([)\]}0-9])(?=(Färg\s*\/\s*Finish|Antal delar|Material|Mått\s+[^:]+|Paketvikt|Förpackningsmått|Montering|Leverans|Retur|Skötselråd)\s*:)/gi, '$1\n')
+            .replace(/\s+(?=(Färg\s*\/\s*Finish|Antal delar|Material|Mått\s+[^:]+|Paketvikt|Förpackningsmått|Montering|Leverans|Retur|Skötselråd)\s*:)/gi, '\n')
+            .replace(/(\d)(Färg\s*\/\s*Finish)/gi, '$1\n$2');
+
+        return s
+            .replace(/[ \t]+/g, ' ')
+            .replace(/ ?\n ?/g, '\n')
+            .replace(/\n{3,}/g, '\n\n')
+            .trim();
+    }
+
     function sanitizeAdminHtmlToText(raw) {
         if (!raw) return '';
         let s = String(raw);
 
-        // Quick check: if there are no HTML tags at all, normalize line breaks and return
+        // Quick check: if there are no HTML tags at all, normalize plain text blocks and return
         if (!/<[a-zA-Z][^>]*>/.test(s)) {
-            return s.replace(/\r\n/g, '\n').replace(/\u00a0/g, ' ').trim();
+            return normalizePlainTextBlocks(s);
         }
 
         const container = document.createElement('div');
@@ -706,13 +727,7 @@ if (window.__productPageInitialized) {
         });
 
         const rawExtracted = container.textContent || '';
-        return rawExtracted
-            .replace(/\u00a0/g, ' ')
-            .replace(/\r\n/g, '\n')
-            .replace(/[ \t]+/g, ' ')
-            .replace(/ ?\n ?/g, '\n')
-            .replace(/\n{3,}/g, '\n\n')
-            .trim();
+        return normalizePlainTextBlocks(rawExtracted);
     }
 
     function formatAccordionText(text, mode = 'default') {
@@ -721,6 +736,7 @@ if (window.__productPageInitialized) {
         const normalized = sanitizeAdminHtmlToText(text);
         if (!normalized) return '<p class="acc-paragraph">Ingen beskrivning tillgänglig.</p>';
 
+        const kvRegex = /^([A-Za-zÅÄÖåäö0-9\s&/()-]{2,48}):\s+(.+)$/;
         const rawBlocks = normalized.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
         const output = [];
 
@@ -742,12 +758,12 @@ if (window.__productPageInitialized) {
                     continue;
                 }
 
-                // Group consecutive "Key: Value" lines (e.g. Modell: 200, Färg: Svart, Leverans: ...)
-                const kvMatch = line.match(/^([A-Za-zÅÄÖåäö0-9\s&/()-]{2,34}):\s+(.+)$/);
+                // Group consecutive "Key: Value" lines
+                const kvMatch = line.match(kvRegex);
                 if (kvMatch && !line.startsWith('http')) {
                     const kvGroup = [];
                     while (i < lines.length) {
-                        const m = lines[i].match(/^([A-Za-zÅÄÖåäö0-9\s&/()-]{2,34}):\s+(.+)$/);
+                        const m = lines[i].match(kvRegex);
                         if (m && !lines[i].startsWith('http')) {
                             kvGroup.push(lines[i]);
                             i++;
@@ -760,7 +776,7 @@ if (window.__productPageInitialized) {
                 }
 
                 // Standalone short subheading without trailing sentence punctuation
-                if (lines.length === 1 && line.length <= 36 && !/[.!?]$/.test(line)) {
+                if (lines.length === 1 && line.length <= 42 && !/[.!?]$/.test(line)) {
                     output.push(`<h4 class="acc-subheading">${escapeHtml(line)}</h4>`);
                     i++;
                     continue;
@@ -771,7 +787,7 @@ if (window.__productPageInitialized) {
                 while (
                     i < lines.length &&
                     !/^([-•*✓])\s+/.test(lines[i]) &&
-                    !(lines[i].match(/^([A-Za-zÅÄÖåäö0-9\s&/()-]{2,34}):\s+(.+)$/) && !lines[i].startsWith('http'))
+                    !(lines[i].match(kvRegex) && !lines[i].startsWith('http'))
                 ) {
                     proseGroup.push(lines[i]);
                     i++;
@@ -784,6 +800,23 @@ if (window.__productPageInitialized) {
         });
 
         return output.join('');
+    }
+
+    function formatTooltipText(rawText) {
+        const s = String(rawText || '').trim();
+        if (!s) return '';
+
+        if (/<(table|div|ul|ol|section|article)\b/i.test(s)) {
+            return s;
+        }
+
+        const splitLines = s
+            .replace(/<br\s*\/?>/gi, '\n')
+            .replace(/([.!?])\s+(?=[A-ZÅÄÖa-zåäö])/g, '$1\n')
+            .replace(/;\s+/g, '\n')
+            .replace(/\s+(?=(Modell|Färg\s*\/\s*Finish|Antal delar|Material|Mått|Vikt|Paketvikt|Förpackningsmått|Montering|Leverans|Retur|Skötselråd|Tips)\s*:)/gi, '\n');
+
+        return formatAccordionText(splitLines, 'tooltip');
     }
 
     function resolveInitialVariant(variants, requestedColorSlug, requestedSizeSlug) {
@@ -1346,8 +1379,17 @@ if (window.__productPageInitialized) {
 
         if (!drawerBody || !toggle || !overlay || !panel) return;
 
-        if (sizeTooltipHtml && sizeTooltipHtml.trim()) {
-            drawerBody.innerHTML = sizeTooltipHtml;
+        const titleEl = document.getElementById('drawer-title');
+        const hasSizeTooltip = Boolean(sizeTooltipHtml && sizeTooltipHtml.trim());
+        const drawerTitle = hasSizeTooltip
+            ? 'Produktguide'
+            : 'Storleksguide';
+
+        if (titleEl) titleEl.textContent = drawerTitle;
+        toggle.setAttribute('aria-label', drawerTitle);
+
+        if (hasSizeTooltip) {
+            drawerBody.innerHTML = formatTooltipText(sizeTooltipHtml);
         } else if (variants && variants.length > 0) {
             let html = '<table class="size-table">';
             html += '<thead><tr><th>Storlek</th><th>Pris</th></tr></thead><tbody>';
@@ -1390,8 +1432,8 @@ if (window.__productPageInitialized) {
         });
 
         overlay.addEventListener('click', closeDrawer);
-        closeBtn.addEventListener('click', closeDrawer);
-        doneBtn.addEventListener('click', closeDrawer);
+        if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+        if (doneBtn) doneBtn.addEventListener('click', closeDrawer);
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && panel.classList.contains('active')) {
@@ -2073,33 +2115,32 @@ if (window.__productPageInitialized) {
     }
 
     const DELIVERY_RULES = {
-    backorderKeywords: ['veckor', 'vecka', 'beställningsvara', 'bestallningsvara'],
-    inStockKeywords: ['arbetsdagar', 'arbetsdag', 'i lager']
-};
+        backorderKeywords: ['veckor', 'vecka', 'beställningsvara', 'bestallningsvara'],
+        inStockKeywords: ['arbetsdagar', 'arbetsdag', 'i lager']
+    };
 
-function getDeliveryStockStatus(product, variant) {
-    const rawText = String(
-        (variant && variant.delivery_time) ||
-        (product && product.delivery_time) ||
-        ''
-    )
-        .toLowerCase()
-        .replace(/[–—]/g, '-')
-        .trim();
+    function getDeliveryStockStatus(product, variant) {
+        const rawText = String(
+            (variant && variant.delivery_time) ||
+            (product && product.delivery_time) ||
+            ''
+        )
+            .toLowerCase()
+            .replace(/[–—]/g, '-')
+            .trim();
 
-    if (DELIVERY_RULES.backorderKeywords.some(k => rawText.includes(k))) {
-        return 'backorder';
+        if (DELIVERY_RULES.backorderKeywords.some(k => rawText.includes(k))) {
+            return 'backorder';
+        }
+        if (DELIVERY_RULES.inStockKeywords.some(k => rawText.includes(k))) {
+            return 'in_stock';
+        }
+        return 'default';
     }
-    if (DELIVERY_RULES.inStockKeywords.some(k => rawText.includes(k))) {
-        return 'in_stock';
+
+    function isBestallningsvaraProduct(product, variant) {
+        return getDeliveryStockStatus(product, variant) === 'backorder';
     }
-    return 'default';
-}
-
-function isBestallningsvaraProduct(product, variant) {
-    return getDeliveryStockStatus(product, variant) === 'backorder';
-}
-
 
     function renderStockBadge(product, variant) {
         const stockInfo = document.getElementById('stock-info');
@@ -2367,10 +2408,14 @@ function isBestallningsvaraProduct(product, variant) {
 
         const setMetaName = (name, val) => {
             if (!val) return;
-            let tag = document.createElement('meta');
-            tag.setAttribute('name', name);
-            document.head.appendChild(tag);
-        }
+            let tag = document.querySelector(`meta[name="${name}"]`);
+            if (!tag) {
+                tag = document.createElement('meta');
+                tag.setAttribute('name', name);
+                document.head.appendChild(tag);
+            }
+            tag.setAttribute('content', val);
+        };
 
         setMetaProp('og:type', 'product');
         setMetaProp('og:title', ogTitle);

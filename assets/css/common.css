@@ -1584,7 +1584,7 @@ body.no-scroll {
     .acc-trigger i {
         transition: transform 0.3s ease;
         font-size: 14px;
-        color: rgba(255,255,255,0.5);
+        color: #b8945a;
         margin-left: 12px;
     }
 
@@ -3014,4 +3014,35 @@ body.no-scroll {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+
+/* Mobilde belirgin SVG ok ikonu (768px ve altı) */
+@media (max-width: 768px) {
+    .acc-trigger svg {
+        width: 30px;
+        height: 30px;
+        padding: 6px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: rgba(255, 255, 255, 0.92);
+        flex-shrink: 0;
+        margin-left: auto;
+        transition: transform 0.3s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .acc-col.active .acc-trigger svg {
+        transform: rotate(180deg);
+        background: var(--dk-accent);
+        border-color: var(--dk-accent);
+        color: var(--dk-primary);
+    }
+}
+
+/* Masaüstünde SVG ok ikonunu gizle (769px ve üzeri) */
+@media (min-width: 769px) {
+    .acc-trigger svg {
+        display: none !important;
+    }
 }
