@@ -1,5 +1,5 @@
 // ==========================================
-// COMMON.JS - TEMEL FONKSIYONLAR (v9.2 - Unified & Reflow Optimized)
+// COMMON.JS - TEMEL FONKSIYONLAR (v9.3 - Search Pricing & Image Fallback)
 // ==========================================
 
 window.__commonListenersInitialized = false;
@@ -373,7 +373,7 @@ function updateMiniCartUI() {
                 variantDisplay = escapeHtml(item.variants || 'Standard') + colorDisplay;
             }
 
-             const deliveryText = String(item.delivery || '').toLowerCase().replace(/[–—]/g, '-');
+            const deliveryText = String(item.delivery || '').toLowerCase().replace(/[–—]/g, '-');
             const isBestallningsvara =
                 Boolean(item.is_bestallningsvara) ||
                 deliveryText.includes('4-8') ||
@@ -381,7 +381,6 @@ function updateMiniCartUI() {
                 deliveryText.includes('bestallningsvara');
 
             const miniCartStatusLabel = isBestallningsvara ? 'Beställningsvara' : 'I lager';
-
 
             let priceHtml = '';
             if (itemDiscount > 0 && originalPrice > currentPrice) {
@@ -589,6 +588,27 @@ let searchDebounceTimer = null;
 let allProductsCache = [];
 let isFetchingProducts = false;
 
+function extractFirstImageUrl(value) {
+    if (!value) return '';
+    if (Array.isArray(value)) {
+        const found = value.map(v => String(v || '').trim()).find(Boolean);
+        return found || '';
+    }
+    if (typeof value === 'string') {
+        const trimmed = value.trim();
+        if (!trimmed) return '';
+        if (trimmed.startsWith('[')) {
+            try {
+                return extractFirstImageUrl(JSON.parse(trimmed));
+            } catch (_) {
+                return '';
+            }
+        }
+        return trimmed;
+    }
+    return '';
+}
+
 function initSearch() {
     const input = document.getElementById('live-search-input');
     const results = document.getElementById('search-results-display');
@@ -669,14 +689,60 @@ async function fetchAllProductsForSearch() {
             allProductsCache = [];
             return;
         }
-        allProductsCache = data.map(product => ({
-            id: product.id,
-            name: product.name || '',
-            price: product.discount_price || product.base_price || 0,
-            image: product.images && product.images[0] ? product.images[0] : '',
-            category: product.category || '',
-            url: '/produkt/' + (product.slug || product.id)
-        }));
+
+        const items = data.map(product => {
+            const basePrice = Number(product.base_price || product.old_price || 0);
+            const rawDiscount = product.discount_price !== null && product.discount_price !== undefined
+                ? Number(product.discount_price)
+                : null;
+            const hasDiscount = rawDiscount !== null && rawDiscount > 0 && basePrice > rawDiscount;
+            const price = hasDiscount ? rawDiscount : (basePrice || rawDiscount || 0);
+
+            const image =
+                extractFirstImageUrl(product.images) ||
+                extractFirstImageUrl(product.og_image) ||
+                extractFirstImageUrl(product.image_url) ||
+                '';
+
+            return {
+                id: product.id,
+                name: product.name || '',
+                price,
+                basePrice,
+                hasDiscount,
+                image,
+                category: product.category || '',
+                url: '/produkt/' + (product.slug || product.id)
+            };
+        });
+
+        const missingIds = items.filter(item => !item.image && item.id).map(item => item.id);
+        if (missingIds.length > 0) {
+            try {
+                const variants = await supabaseGet('product_variants', {
+                    select: 'product_id,variant_image,variant_images',
+                    product_id: 'in.(' + missingIds.map(id => encodeURIComponent(id)).join(',') + ')'
+                });
+                if (Array.isArray(variants)) {
+                    const variantImageMap = new Map();
+                    for (const v of variants) {
+                        const key = String(v.product_id || '');
+                        if (!key || variantImageMap.has(key)) continue;
+                        const vImg = extractFirstImageUrl(v.variant_images) || extractFirstImageUrl(v.variant_image);
+                        if (vImg) variantImageMap.set(key, vImg);
+                    }
+                    items.forEach(item => {
+                        if (!item.image && variantImageMap.has(String(item.id))) {
+                            item.image = variantImageMap.get(String(item.id));
+                        }
+                    });
+                }
+            } catch (variantErr) {
+                console.warn('[Search] Varyasyon gorselleri alinamadi:', variantErr);
+            }
+        }
+
+        allProductsCache = items;
     } catch (error) {
         console.error('[Search] Urun cache hatasi:', error);
         allProductsCache = [];
@@ -716,18 +782,23 @@ function performSearch(query) {
             const idx = product.name.toLowerCase().indexOf(lowerQuery);
             if (idx !== -1) {
                 highlightedName = escapeHtml(product.name.substring(0, idx)) +
-                    '<mark style="background:#ffeb3b;color:#000;padding:0 2px;">' +
+                    '<mark>' +
                     escapeHtml(product.name.substring(idx, idx + query.length)) +
                     '</mark>' +
                     escapeHtml(product.name.substring(idx + query.length));
             }
+
+            const priceHtml = product.hasDiscount
+                ? `<del>${Number(product.basePrice).toLocaleString('sv-SE')} Kr</del><span>${Number(product.price).toLocaleString('sv-SE')} Kr</span>`
+                : `<span>${Number(product.price).toLocaleString('sv-SE')} Kr</span>`;
+
             return `<a href="${escapeHtml(product.url)}" class="search-item-row">
-                <div class="search-item-image">
-                    <img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" onerror="this.style.display='none'">
+                <div class="search-item-image${product.image ? '' : ' is-empty'}">
+                    ${product.image ? `<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" loading="lazy" onerror="this.parentElement.classList.add('is-empty');this.remove();">` : ''}
                 </div>
                 <div class="search-item-info">
                     <h4 class="search-item-title">${highlightedName}</h4>
-                    <span class="search-item-price">${Number(product.price).toLocaleString('sv-SE')} Kr</span>
+                    <span class="search-item-price">${priceHtml}</span>
                 </div>
             </a>`;
         }).join('');

@@ -290,9 +290,9 @@ function createProductCard(product, isWishlisted, options = {}) {
     const hasDiscount = product.discount_price != null && product.discount_price !== '' && Number(product.discount_price) > 0 && price < basePrice;
 
     const priceHTML = hasDiscount
-        ? `<span class="current-price price-discount">${price.toLocaleString('sv-SE')} Kr</span>
-           <span class="original-price">${basePrice.toLocaleString('sv-SE')} Kr</span>`
-        : `<span class="current-price">${price.toLocaleString('sv-SE')} Kr</span>`;
+        ? `<span class="current-price price-discount">${price.toLocaleString('sv-SE')} kr</span>
+           <span class="original-price">${basePrice.toLocaleString('sv-SE')} kr</span>`
+        : `<span class="current-price">${price.toLocaleString('sv-SE')} kr</span>`;
 
     const variantText = getVariantDisplayText(product);
 
