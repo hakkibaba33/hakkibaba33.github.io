@@ -1,5 +1,5 @@
 // ==========================================
-// CHECKOUT.JS - v4.4 (Adres Girilince Guncellenen Frakt + Odeme Sonrasi Siparis)
+// CHECKOUT.JS - v4.5 (Adres Girilince Guncellenen Frakt + Odeme Sonrasi Siparis + Variant Label Fix)
 // ==========================================
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -40,7 +40,12 @@ if (typeof fetchProductStock === 'undefined') {
                     select: '*'
                 });
                 if (variants && variants.length > 0) {
-                    const variant = variants.find(v => (v.size || '').trim() === (variantLabel || '').trim());
+                    const variant = variants.find(v => {
+                        const vSize = (v.size || '').trim().toLowerCase();
+                        const vLabelField = (v.variant_label || '').trim().toLowerCase();
+                        const target = (variantLabel || '').trim().toLowerCase();
+                        return (vSize && vSize === target) || (vLabelField && vLabelField === target);
+                    });
                     if (variant && variant.stock !== undefined && variant.stock !== null) {
                         return { stock: parseInt(variant.stock) || 0 };
                     }
@@ -147,6 +152,33 @@ function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+}
+
+function isPlaceholderVariantLabel(val) {
+    const norm = String(val ?? '').trim().toLowerCase();
+    return !norm || ['standard', 'std', 'default', 'ingen', 'none', 'n/a', '-'].includes(norm);
+}
+
+function formatCheckoutVariantText(item) {
+    const rawVariant = String(item?.variants || '').trim();
+    const parts = rawVariant
+        .split(/\s*[·/]\s*/)
+        .map(p => p.trim())
+        .filter(p => p && !isPlaceholderVariantLabel(p));
+
+    const uniqueParts = [];
+    parts.forEach(p => {
+        if (!uniqueParts.some(u => u.toLowerCase() === p.toLowerCase())) {
+            uniqueParts.push(p);
+        }
+    });
+
+    const baseText = uniqueParts.join(' · ') || (!isPlaceholderVariantLabel(rawVariant) ? rawVariant : '');
+    const colorText = String(item?.color || '').trim();
+    const showColor = colorText && !isPlaceholderVariantLabel(colorText) && colorText.toLowerCase() !== baseText.toLowerCase();
+
+    if (baseText && showColor) return `${baseText} (${colorText})`;
+    return baseText || (showColor ? colorText : '');
 }
 
 // ==========================================
@@ -316,12 +348,8 @@ function renderCheckoutItems() {
         total += itemTotal;
 
         let variantDisplay = (item.isM2 || item.isGardin) && item.size
-            ? item.size
-            : (item.variants || 'Standard');
-
-        if (!item.isM2 && !item.isGardin && item.color && item.color.trim() !== '') {
-            variantDisplay += ' <span style="color:#888;">(' + escapeHtml(item.color) + ')</span>';
-        }
+            ? escapeHtml(item.size)
+            : escapeHtml(formatCheckoutVariantText(item));
 
         if (item.isGardin && item.note && item.note.trim() !== '') {
             variantDisplay += '<br><span style="color:#666;font-size:12px;font-style:italic;">' + escapeHtml(item.note) + '</span>';
@@ -545,6 +573,7 @@ async function initPaymentForm(forceRecreate = false) {
 
     const formattedItems = cart.map(item => {
         const resolvedClass = resolveItemShippingClass(item);
+        const cleanVariant = formatCheckoutVariantText({ ...item, color: null }) || item.variants || 'Standard';
         const baseItem = {
             id: item.id,
             name: item.name,
@@ -556,7 +585,7 @@ async function initPaymentForm(forceRecreate = false) {
             pkg_length: item.pkg_length ?? null,
             pkg_width: item.pkg_width ?? null,
             pkg_height: item.pkg_height ?? null,
-            original_variant: item.variants || 'Standard'
+            original_variant: cleanVariant
         };
 
         if (item.isM2) {
@@ -610,7 +639,7 @@ async function initPaymentForm(forceRecreate = false) {
 
         return {
             ...baseItem,
-            variant: item.variants || 'Standard',
+            variant: cleanVariant,
             color: item.color || null
         };
     });

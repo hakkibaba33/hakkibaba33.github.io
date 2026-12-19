@@ -240,9 +240,10 @@ async function fetchProductStock(productId, variantLabel, itemData) {
             });
             if (variants && variants.length > 0) {
                 const variant = variants.find(v => {
-                    const vSize = (v.size || '').trim();
-                    const vLabel = (variantLabel || '').trim();
-                    return vSize === vLabel;
+                    const vSize = (v.size || '').trim().toLowerCase();
+                    const vLabelField = (v.variant_label || '').trim().toLowerCase();
+                    const target = (variantLabel || '').trim().toLowerCase();
+                    return (vSize && vSize === target) || (vLabelField && vLabelField === target);
                 });
                 if (variant && variant.stock !== undefined && variant.stock !== null) {
                     return { stock: parseInt(variant.stock) || 0 };
@@ -301,6 +302,34 @@ function showStockWarning(message) {
 // ==========================================
 // MINI SEPET FONKSIYONLARI
 // ==========================================
+function isPlaceholderVariantLabel(val) {
+    const norm = String(val ?? '').trim().toLowerCase();
+    return !norm || ['standard', 'std', 'default', 'ingen', 'none', 'n/a', '-'].includes(norm);
+}
+
+function formatMiniCartVariantText(item) {
+    const rawVariant = String(item?.variants || '').trim();
+    const parts = rawVariant
+        .split(/\s*[·/]\s*/)
+        .map(p => p.trim())
+        .filter(p => p && !isPlaceholderVariantLabel(p));
+
+    const uniqueParts = [];
+    parts.forEach(p => {
+        if (!uniqueParts.some(u => u.toLowerCase() === p.toLowerCase())) {
+            uniqueParts.push(p);
+        }
+    });
+
+    const baseText = uniqueParts.join(' · ') || (!isPlaceholderVariantLabel(rawVariant) ? rawVariant : '');
+    const colorText = String(item?.color || '').trim();
+    const showColor = colorText && !isPlaceholderVariantLabel(colorText) && colorText.toLowerCase() !== baseText.toLowerCase();
+
+    if (baseText && showColor) return `${baseText} / ${colorText}`;
+    return baseText || (showColor ? colorText : '');
+}
+
+
 
 function openMiniCart() {
     const overlay = document.getElementById('mini-cart-overlay');
@@ -363,15 +392,15 @@ function updateMiniCartUI() {
             const isCalculatorItem = item.isM2 || item.isGardin;
             let variantDisplay = '';
 
-            if (isCalculatorItem && item.size) {
-                variantDisplay = item.size;
+                 if (isCalculatorItem && item.size) {
+                variantDisplay = escapeHtml(item.size);
                 if (item.isGardin && item.note && item.note.trim() !== '') {
                     variantDisplay += ' <span style="color:#888;font-size:12px;">📝 ' + escapeHtml(item.note) + '</span>';
                 }
             } else {
-                const colorDisplay = item.color ? ` / ${escapeHtml(item.color)}` : '';
-                variantDisplay = escapeHtml(item.variants || 'Standard') + colorDisplay;
+                variantDisplay = escapeHtml(formatMiniCartVariantText(item));
             }
+
 
             const deliveryText = String(item.delivery || '').toLowerCase().replace(/[–—]/g, '-');
             const isBestallningsvara =

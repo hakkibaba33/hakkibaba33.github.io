@@ -38,6 +38,24 @@ if (window.__productPageInitialized) {
             .replace(/^-+|-+$/g, '');
     }
 
+    function isPlaceholderSize(val) {
+    const norm = String(val ?? '').trim().toLowerCase();
+    return !norm || ['standard', 'std', 'default', 'ingen', 'none', 'n/a', '-'].includes(norm);
+}
+
+function getVariantDisplayLabel(variant) {
+    if (!variant) return '';
+    const label = String(variant.variant_label || '').trim();
+    const rawSize = String(variant.size || '').trim();
+    const size = isPlaceholderSize(rawSize) ? '' : rawSize;
+
+    if (label && size && label.toLowerCase() !== size.toLowerCase()) {
+        return `${size} · ${label}`;
+    }
+    return label || size;
+}
+
+
     function getCanonicalProductUrl(product) {
         if (product && product.canonical_url) {
             return String(product.canonical_url).trim();
@@ -674,7 +692,6 @@ if (window.__productPageInitialized) {
 
         if (!s) return '';
 
-        // Bitişik kapanış/sayı ile başlayan yeni etiketleri ayır (örn. "10)Förpackningsmått:", "1352Färg")
         s = s
             .replace(/([)\]}0-9])(?=(Färg\s*\/\s*Finish|Antal delar|Material|Mått\s+[^:]+|Paketvikt|Förpackningsmått|Montering|Leverans|Retur|Skötselråd)\s*:)/gi, '$1\n')
             .replace(/\s+(?=(Färg\s*\/\s*Finish|Antal delar|Material|Mått\s+[^:]+|Paketvikt|Förpackningsmått|Montering|Leverans|Retur|Skötselråd)\s*:)/gi, '\n')
@@ -691,7 +708,6 @@ if (window.__productPageInitialized) {
         if (!raw) return '';
         let s = String(raw);
 
-        // Quick check: if there are no HTML tags at all, normalize plain text blocks and return
         if (!/<[a-zA-Z][^>]*>/.test(s)) {
             return normalizePlainTextBlocks(s);
         }
@@ -699,28 +715,23 @@ if (window.__productPageInitialized) {
         const container = document.createElement('div');
         container.innerHTML = s;
 
-        // Remove AI/editor footnote & inline citation widgets completely
         container.querySelectorAll('source-footnote, sources-carousel-inline, source-inline-chip, sup.superscript').forEach(el => el.remove());
 
-        // Preserve safe links as readable plain text
         container.querySelectorAll('a').forEach(a => {
             const label = (a.textContent || '').replace(/\s+/g, ' ').trim();
             const textNode = document.createTextNode(label);
             a.replaceWith(textNode);
         });
 
-        // Convert <br> to newline
         container.querySelectorAll('br').forEach(br => {
             br.replaceWith(document.createTextNode('\n'));
         });
 
-        // Prefix list items with '- ' and separate with newlines
         container.querySelectorAll('li').forEach(li => {
             const txt = (li.textContent || '').replace(/\s+/g, ' ').trim();
             li.replaceWith(document.createTextNode('\n- ' + txt + '\n'));
         });
 
-        // Separate block elements with double newlines so paragraphs stay distinct
         container.querySelectorAll('p, div, h1, h2, h3, h4, h5, h6, ul, ol, section, article').forEach(block => {
             block.insertAdjacentText('beforebegin', '\n\n');
             block.insertAdjacentText('afterend', '\n\n');
@@ -747,7 +758,6 @@ if (window.__productPageInitialized) {
             while (i < lines.length) {
                 const line = lines[i];
 
-                // Group consecutive bullet lines even without blank line above
                 if (/^([-•*✓])\s+/.test(line)) {
                     const listGroup = [];
                     while (i < lines.length && /^([-•*✓])\s+/.test(lines[i])) {
@@ -758,7 +768,6 @@ if (window.__productPageInitialized) {
                     continue;
                 }
 
-                // Group consecutive "Key: Value" lines
                 const kvMatch = line.match(kvRegex);
                 if (kvMatch && !line.startsWith('http')) {
                     const kvGroup = [];
@@ -775,14 +784,12 @@ if (window.__productPageInitialized) {
                     continue;
                 }
 
-                // Standalone short subheading without trailing sentence punctuation
                 if (lines.length === 1 && line.length <= 42 && !/[.!?]$/.test(line)) {
                     output.push(`<h4 class="acc-subheading">${escapeHtml(line)}</h4>`);
                     i++;
                     continue;
                 }
 
-                // Regular prose lines until next list or key-value block
                 const proseGroup = [];
                 while (
                     i < lines.length &&
@@ -829,7 +836,10 @@ if (window.__productPageInitialized) {
         const pool = matchingColorVariants.length > 0 ? matchingColorVariants : variants;
 
         if (requestedSizeSlug) {
-            const matchedBySize = pool.find(v => v.size && toSlug(v.size) === requestedSizeSlug);
+            const matchedBySize = pool.find(v =>
+                (v.size && toSlug(v.size) === requestedSizeSlug) ||
+                (v.variant_label && toSlug(v.variant_label) === requestedSizeSlug)
+            );
             if (matchedBySize) return matchedBySize;
         }
 
@@ -1205,6 +1215,7 @@ if (window.__productPageInitialized) {
                 colors: product.colors || [],
                 variants: (product.product_variants || []).map(v => ({
                     size: v.size || '',
+                    variant_label: v.variant_label || null,
                     color: v.color || null,
                     price: v.price || 0,
                     discount_price: v.discount_price || null,
@@ -1398,7 +1409,8 @@ if (window.__productPageInitialized) {
                 const hasDiscount = hasValidPositiveDiscount(v.discount_price, v.price);
                 const originalVal = getOriginalPrice(currentProduct, v);
                 const original = hasDiscount ? `<s style="color:#999;font-size:12px;margin-right:6px;">${originalVal} Kr</s>` : '';
-                html += `<tr><td class="size-cell">${v.size || '-'}</td><td class="price-cell">${original}${price} Kr</td></tr>`;
+                const rowLabel = getVariantDisplayLabel(v) || '-';
+                html += `<tr><td class="size-cell">${escapeHtml(rowLabel)}</td><td class="price-cell">${original}${price} Kr</td></tr>`;
             });
             html += '</tbody></table>';
             drawerBody.innerHTML = html;
@@ -1484,10 +1496,11 @@ if (window.__productPageInitialized) {
         const subtitleEl = document.getElementById('dynamic-product-subtitle');
         if (!subtitleEl || !variant) return;
 
+        const displayLabel = getVariantDisplayLabel(variant);
         const sizeDisplay = subtitleEl.querySelector('.selected-size-display');
         if (sizeDisplay) {
-            sizeDisplay.textContent = variant.size || 'Välj storlek';
-            sizeDisplay.classList.toggle('has-size', !!(variant && variant.size));
+            sizeDisplay.textContent = displayLabel || 'Välj storlek';
+            sizeDisplay.classList.toggle('has-size', Boolean(displayLabel));
         }
     }
 
@@ -2021,6 +2034,7 @@ if (window.__productPageInitialized) {
             const hasDiscount = hasValidPositiveDiscount(variant.discount_price, variant.price);
             const vImgs = normalizeVariantImages(variant);
             const thumbImg = vImgs[0] || colorDefaultImgs[0] || (currentImages[0] || '');
+            const displayLabel = getVariantDisplayLabel(variant) || '-';
 
             const isOrderVariant = isBestallningsvaraProduct(currentProduct, variant);
             const drawerStockClass = isOrderVariant
@@ -2038,11 +2052,11 @@ if (window.__productPageInitialized) {
                      onclick="selectVariantFromFiltered(${index})">
                     <div class="variant-drawer-image">
                         <img src="${thumbImg}"
-                             alt="${escapeHtml(productName)} ${escapeHtml(variant.size || '')}"
+                             alt="${escapeHtml(productName)} ${escapeHtml(displayLabel)}"
                              onerror="this.style.display='none'">
                     </div>
                     <div class="variant-drawer-info">
-                        <span class="variant-size">${escapeHtml(variant.size || '-')}</span>
+                        <span class="variant-size">${escapeHtml(displayLabel)}</span>
                         <span class="variant-price">
                             ${hasDiscount
                                 ? '<span class="current-price price-discount">' + displayPrice + ' Kr</span> <span class="original-price">' + originalPrice + ' Kr</span>'
@@ -2082,7 +2096,7 @@ if (window.__productPageInitialized) {
         if (!accordionSubtitle) return;
 
         const cleanColor = selectedColor ? String(selectedColor).trim() : '';
-        const cleanSize = selectedVariant && selectedVariant.size ? String(selectedVariant.size).trim() : '';
+        const cleanSize = getVariantDisplayLabel(selectedVariant);
 
         if (cleanColor && cleanSize) {
             if (cleanColor.toLowerCase() === cleanSize.toLowerCase()) {
@@ -2235,12 +2249,12 @@ if (window.__productPageInitialized) {
 
         const sizeDisplayText = document.getElementById('selected-size-display-text');
         if (sizeDisplayText && selectedVariant) {
-            sizeDisplayText.textContent = selectedVariant.size;
+            sizeDisplayText.textContent = getVariantDisplayLabel(selectedVariant);
         }
 
         if (updateUrl && currentProduct?.slug) {
             const activeColor = selectedVariant.color || selectedColor || null;
-            syncVariantUrl(currentProduct.slug, activeColor, selectedVariant.size || null);
+            syncVariantUrl(currentProduct.slug, activeColor, selectedVariant.size || selectedVariant.variant_label || null);
         }
 
         if (closeDrawer) {
@@ -2255,7 +2269,7 @@ if (window.__productPageInitialized) {
         updateAccordionDisplay();
         updateProductSubtitle(selectedVariant);
         if (currentProduct?.slug) {
-            syncVariantUrl(currentProduct.slug, selectedColor, selectedVariant.size || null);
+            syncVariantUrl(currentProduct.slug, selectedColor, selectedVariant.size || selectedVariant.variant_label || null);
         }
         window.closeVariantDrawer();
     };
@@ -2311,11 +2325,12 @@ if (window.__productPageInitialized) {
 
             const displayPrice = getDisplayPrice(currentProduct, selectedVariant);
             const originalPrice = getOriginalPrice(currentProduct, selectedVariant);
-            const variantLabel = selectedVariant?.size || 'Standard';
+            const variantLabel = getVariantDisplayLabel(selectedVariant) || 'Standard';
+            const sizeKey = selectedVariant?.size || selectedVariant?.variant_label || 'Standard';
             const colorName = selectedVariant?.color || selectedColor || 'Standard';
             const activeImgs = getActiveCartImages();
 
-            const cartItemId = String(currentProduct.id) + '_' + variantLabel + '_' + colorName;
+            const cartItemId = String(currentProduct.id) + '_' + sizeKey + '_' + colorName;
 
             const cartItem = {
                 id: currentProduct.id,

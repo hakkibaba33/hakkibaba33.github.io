@@ -1252,3 +1252,159 @@ body.modal-open {
     border-color: var(--dk-accent);
     color: var(--dk-accent);
 }
+
+
+
+@media (max-width: 768px) {
+   .filter-controls-wrapper .filter-clear-all.visible {
+        grid-column: 2 / -1;
+        justify-self: center;
+        width: fit-content;
+        margin-top: 2px;
+    }
+}
+
+
+
+.filter-trigger-main {
+    gap: 8px;
+}
+
+.filter-icon-svg {
+    color: var(--dk-accent);
+    flex-shrink: 0;
+}
+
+.active-filters-bar {
+    display: none;
+    max-width: 1800px;
+    margin: 0 auto 14px auto;
+    padding: 0 10px;
+    align-items: center;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+}
+
+.active-filters-bar.has-filters {
+    display: flex;
+}
+
+.active-filter-chips {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.active-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--dk-primary);
+    color: var(--dk-white);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    border: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.active-filter-chip .chip-remove {
+    font-size: 14px;
+    opacity: 0.85;
+}
+
+.active-filters-bar .filter-clear-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 4px;
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    margin-left: auto;
+}
+
+@media (max-width: 768px) {
+    .active-filters-bar {
+        padding: 0 12px;
+        gap: 8px;
+        flex-wrap: nowrap;
+    }
+
+    .active-filter-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        max-width: none;
+        padding-right: 4px;
+    }
+
+    .active-filter-chips::-webkit-scrollbar {
+        display: none;
+    }
+
+    .active-filters-bar .filter-clear-all {
+        margin-left: 0;
+    }
+}
+
+
+
+
+
+
+
+
+
+/* ============================================================
+   DESKTOP FILTER + ACTIVE CHIPS SINGLE ROW ALIGNMENT
+   ============================================================ */
+@media (min-width: 769px) {
+    .filter-controls-wrapper:has(+ .active-filters-bar.has-filters) {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        margin-bottom: 14px;
+        padding-bottom: 8px;
+        overflow-x: visible;
+    }
+
+    .filter-controls-wrapper:has(+ .active-filters-bar.has-filters) + .active-filters-bar.has-filters {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: nowrap;
+        gap: 10px;
+        margin: -58px 0 14px auto;
+        padding: 0 10px 0 24px;
+        max-width: calc(100% - 260px);
+        position: relative;
+        z-index: 2;
+    }
+
+    .filter-controls-wrapper:has(+ .active-filters-bar.has-filters) + .active-filters-bar.has-filters .filter-clear-all {
+        order: 1;
+        margin-left: 0;
+        flex-shrink: 0;
+    }
+
+    .filter-controls-wrapper:has(+ .active-filters-bar.has-filters) + .active-filters-bar.has-filters .active-filter-chips {
+        order: 2;
+        flex: 0 1 auto;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+    }
+}

@@ -39,6 +39,21 @@ function normalizeSlugOrWidth(val) {
         .trim();
 }
 
+function normalizeSizeValue(val) {
+    return String(val ?? '')
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .replace(/\s*cm$/i, '')
+        .trim();
+}
+
+function isRealSizeValue(val) {
+    const norm = normalizeSizeValue(val);
+    if (!norm) return false;
+    return !['standard', 'std', 'default', 'ingen', 'none', 'n/a', '-'].includes(norm);
+}
+
 const titleMap = {
     'alla-produkter': 'Alla produkter',
     'mattor': 'Mattor',
@@ -79,7 +94,6 @@ function updatePageTitle(category, subCategory = null) {
         pageTitle.textContent = baseTitle;
     }
 }
-
 
 function updateChipsActiveState() {
     const urlParams = new URLSearchParams(window.location.search);
@@ -768,6 +782,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             renderProducts();
             updateProgress();
             generateFilters();
+            renderActiveFilterChips();
 
             if (currentCategory && typeof updateCategoryMetaTags === 'function') {
                 try {
@@ -1049,12 +1064,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         const scopedProducts = getScopedProductsForFilterOptions();
 
         const allColors = [...new Set(scopedProducts.flatMap(p => p.colors))].filter(Boolean).sort();
-        const allSizes = [...new Set(scopedProducts.flatMap(p => p.sizes))].filter(Boolean).sort((a, b) => {
+
+        const sizeMap = new Map();
+        scopedProducts.forEach(p => {
+            (p.sizes || []).forEach(rawSize => {
+                if (!isRealSizeValue(rawSize)) return;
+                const cleanLabel = String(rawSize).trim().replace(/\s+/g, ' ');
+                const normKey = normalizeSizeValue(cleanLabel);
+                if (!sizeMap.has(normKey)) {
+                    sizeMap.set(normKey, cleanLabel);
+                }
+            });
+        });
+
+        const allSizes = Array.from(sizeMap.values()).sort((a, b) => {
             const getArea = s => {
                 const nums = s.match(/\d+/g);
-                return nums ? nums.reduce((acc, n) => acc * parseInt(n), 1) : 0;
+                return nums ? nums.reduce((acc, n) => acc * parseInt(n, 10), 1) : 0;
             };
-            return getArea(a) - getArea(b);
+            const areaDiff = getArea(a) - getArea(b);
+            return areaDiff !== 0 ? areaDiff : a.localeCompare(b, 'sv');
         });
 
         const allWidths = [...new Set(scopedProducts.flatMap(p => {
@@ -1171,18 +1200,21 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <span class="sub-panel-count" id="size-sub-count">0 valda</span>
                 </div>
                 <div class="size-filter-grid">
-                    ${allSizes.map(size => `
+                    ${allSizes.map((size, idx) => {
+                        const safeId = `size-${idx}-${normalizeSizeValue(size).replace(/[^a-z0-9]+/g, '-')}`;
+                        return `
                         <div class="size-item">
                             <input type="checkbox"
                                    class="filter-input"
-                                   id="size-${size.replace(/\s/g, '-')}"
-                                   value="${size}"
+                                   id="${safeId}"
+                                   value="${escapeChipAttr(size)}"
                                    data-type="size">
-                            <label class="size-box" for="size-${size.replace(/\s/g, '-')}">
-                                <span class="size-text">${size}</span>
+                            <label class="size-box" for="${safeId}">
+                                <span class="size-text">${escapeChipAttr(size)}</span>
                             </label>
                         </div>
-                    `).join('')}
+                    `;
+                    }).join('')}
                 </div>
             `;
         }
@@ -1215,20 +1247,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         setupFilterEvents();
-    }
-
-    const urlSizeParam = new URLSearchParams(window.location.search).get('size');
-    if (urlSizeParam) {
-        const normalizedParam = urlSizeParam.trim().toLowerCase();
-        document.querySelectorAll('input[data-type="size"]').forEach(input => {
-            if (input.value.trim().toLowerCase() === normalizedParam) {
-                input.checked = true;
-            }
-        });
-        updateFilterState();
-        applyFilters();
-        updateClearButtonVisibility();
-        updateFilterPreview();
     }
 
     function setupFilterEvents() {
@@ -1341,13 +1359,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         const checkedCategories = filterState.categories.map(c => normalizeSlugOrWidth(c));
         const checkedSubCategories = filterState.subCategories.map(s => normalizeSlugOrWidth(s));
         const checkedColors = filterState.colors.map(c => String(c).toLowerCase());
-        const checkedSizes = filterState.sizes.map(s => String(s).toLowerCase());
+        const checkedSizes = filterState.sizes.map(s => normalizeSizeValue(s));
         const checkedWidths = filterState.widths.map(w => normalizeSlugOrWidth(w));
 
         filteredProducts = allProducts.filter(product => {
             const productCats = (product.categories || []).map(c => normalizeSlugOrWidth(c));
             const productColors = (product.colors || []).map(c => String(c).toLowerCase());
-            const productSizes = (product.sizes || []).filter(Boolean).map(s => String(s).toLowerCase());
+            const productSizes = (product.sizes || [])
+                .filter(isRealSizeValue)
+                .map(s => normalizeSizeValue(s));
             const productWidths = (product.m2_available_widths || []).map(w => normalizeSlugOrWidth(w));
 
             const categoryMatch = checkedCategories.length === 0 || checkedCategories.some(catSlug => {
@@ -1372,6 +1392,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderProducts();
         updateProgress();
         updateFilterBadge(checkedCategories.length + checkedSubCategories.length + checkedColors.length + checkedSizes.length + checkedWidths.length);
+        renderActiveFilterChips();
     }
 
     function updateFilterBadge(count) {
@@ -1380,6 +1401,103 @@ document.addEventListener('DOMContentLoaded', async () => {
             badge.textContent = count;
             badge.style.display = count > 0 ? 'inline-flex' : 'none';
         }
+    }
+
+    function getFilterChipLabel(type, value) {
+        const norm = normalizeSlugOrWidth(value);
+        if (type === 'category') {
+            const found = activeCategoriesList.find(c => normalizeSlugOrWidth(c.slug) === norm);
+            return found?.name || String(value);
+        }
+        if (type === 'sub_category') {
+            const found = activeSubCategoriesList.find(s => normalizeSlugOrWidth(s.slug) === norm);
+            return found?.name || formatCategorySubLabel(value) || String(value);
+        }
+        if (type === 'width') {
+            return `${value} cm`;
+        }
+        return String(value).charAt(0).toUpperCase() + String(value).slice(1);
+    }
+
+    function renderActiveFilterChips() {
+        const bar = document.getElementById('active-filters-bar');
+        const chipsEl = document.getElementById('active-filter-chips');
+        const clearBtn = document.getElementById('clear-all-filters');
+        if (!bar || !chipsEl) return;
+
+        const chips = [];
+        filterState.categories.forEach(v => chips.push({ type: 'category', value: v, label: getFilterChipLabel('category', v) }));
+        filterState.subCategories.forEach(v => chips.push({ type: 'sub_category', value: v, label: getFilterChipLabel('sub_category', v) }));
+        filterState.colors.forEach(v => chips.push({ type: 'color', value: v, label: getFilterChipLabel('color', v) }));
+        filterState.sizes.forEach(v => chips.push({ type: 'size', value: v, label: getFilterChipLabel('size', v) }));
+        filterState.widths.forEach(v => chips.push({ type: 'width', value: v, label: getFilterChipLabel('width', v) }));
+
+        if (chips.length === 0) {
+            chipsEl.innerHTML = '';
+            bar.classList.remove('has-filters');
+            if (clearBtn) {
+                clearBtn.classList.remove('visible');
+                clearBtn.style.display = 'none';
+            }
+            return;
+        }
+
+        chipsEl.innerHTML = chips.map(chip => `
+            <button type="button"
+                    class="active-filter-chip"
+                    data-filter-type="${escapeChipAttr(chip.type)}"
+                    data-filter-value="${escapeChipAttr(chip.value)}"
+                    aria-label="Ta bort filter ${escapeChipAttr(chip.label)}">
+                <span>${escapeChipAttr(chip.label)}</span>
+                <span class="chip-remove" aria-hidden="true">&times;</span>
+            </button>
+        `).join('');
+
+        bar.classList.add('has-filters');
+        if (clearBtn) {
+            clearBtn.classList.add('visible');
+            clearBtn.style.display = 'inline-flex';
+            clearBtn.style.opacity = '1';
+        }
+    }
+
+    function escapeChipAttr(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
+    function initActiveFilterChipsEvents() {
+        const chipsEl = document.getElementById('active-filter-chips');
+        if (!chipsEl || chipsEl._chipBound) return;
+        chipsEl._chipBound = true;
+
+        chipsEl.addEventListener('click', (e) => {
+            const chip = e.target.closest('.active-filter-chip');
+            if (!chip) return;
+
+            const type = chip.dataset.filterType;
+            const value = chip.dataset.filterValue;
+            const selectorType = type === 'sub_category' ? 'sub_category' : type;
+
+            document.querySelectorAll(`input[data-type="${selectorType}"]:checked`).forEach(input => {
+                if (normalizeSlugOrWidth(input.value) === normalizeSlugOrWidth(value)) {
+                    input.checked = false;
+                }
+            });
+
+            if (type === 'category') {
+                renderCategorySubPanelContent(null, []);
+                generateFilters();
+            }
+
+            updateFilterState();
+            applyFilters();
+            updateClearButtonVisibility();
+            updateFilterPreview();
+        });
     }
 
     function clearAllFilters() {
@@ -1406,6 +1524,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         updateProgress();
         updateFilterBadge(0);
         updateFilterPreview();
+        renderActiveFilterChips();
 
         const clearBtn = document.getElementById('clear-all-filters');
         if (clearBtn) {
@@ -1495,6 +1614,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         filterState = { categories: [], subCategories: [], colors: [], sizes: [], widths: [] };
         updateFilterBadge(0);
         updateFilterPreview();
+        renderActiveFilterChips();
         updateClearButtonVisibility();
     }
 
@@ -1606,10 +1726,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.closeAll = closeAllDrawers;
 
     await fetchProductsOnce();
+
+    const urlSizeParam = new URLSearchParams(window.location.search).get('size');
+    if (urlSizeParam) {
+        const normalizedParam = normalizeSizeValue(urlSizeParam);
+        document.querySelectorAll('input[data-type="size"]').forEach(input => {
+            if (normalizeSizeValue(input.value) === normalizedParam) {
+                input.checked = true;
+            }
+        });
+        updateFilterState();
+        applyFilters();
+        updateClearButtonVisibility();
+        updateFilterPreview();
+    }
+
     initSort();
     initDrawers();
     initChipsRouting();
     initClearFilters();
+    initActiveFilterChipsEvents();
     updateChipsActiveState();
     if (typeof updateWishlistBadge === 'function') updateWishlistBadge();
 

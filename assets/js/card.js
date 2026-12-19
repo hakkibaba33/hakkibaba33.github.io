@@ -127,8 +127,35 @@ function formatExtraSizeBadge(extraCount) {
     return `<span class="variant-extra-badge"> ${escapeHtml(label)}</span>`;
 }
 
+function extractVariantLabelList(product) {
+    if (!product || !Array.isArray(product.variants)) return [];
+    const seen = new Set();
+    const labels = [];
+
+    product.variants.forEach(v => {
+        if (!v || typeof v !== 'object') return;
+        const raw = String(v.variant_label || '').trim();
+        if (!raw) return;
+        const key = raw.toLowerCase();
+        if (!seen.has(key)) {
+            seen.add(key);
+            labels.push(raw);
+        }
+    });
+
+    return labels;
+}
+
 function getVariantDisplayText(product) {
     if (!product) return '';
+
+    const variantLabels = extractVariantLabelList(product);
+    if (variantLabels.length > 0) {
+        const extraHtml = variantLabels.length > 1
+            ? formatExtraSizeBadge(variantLabels.length - 1)
+            : '';
+        return `<span class="variant-main">${escapeHtml(variantLabels[0])}</span>${extraHtml}`;
+    }
 
     const m2Widths = normalizeVariantSizeList(
         product.m2_available_widths,
@@ -166,6 +193,7 @@ function getVariantDisplayText(product) {
     const extraHtml = variants.length > 1 ? formatExtraSizeBadge(variants.length - 1) : '';
     return `<span class="variant-main">${escapeHtml(variants[0])}</span>${extraHtml}`;
 }
+
 
 function escapeHtml(text) {
     if (text == null) return '';
