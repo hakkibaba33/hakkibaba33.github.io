@@ -2072,21 +2072,34 @@ if (window.__productPageInitialized) {
         }
     }
 
-    function isBestallningsvaraProduct(product, variant) {
-        const deliveryText = String(
-            (variant && variant.delivery_time) ||
-            (product && product.delivery_time) ||
-            ''
-        )
-            .toLowerCase()
-            .replace(/[–—]/g, '-');
+    const DELIVERY_RULES = {
+    backorderKeywords: ['veckor', 'vecka', 'beställningsvara', 'bestallningsvara'],
+    inStockKeywords: ['arbetsdagar', 'arbetsdag', 'i lager']
+};
 
-        return (
-            deliveryText.includes('4-8') ||
-            deliveryText.includes('beställningsvara') ||
-            deliveryText.includes('bestallningsvara')
-        );
+function getDeliveryStockStatus(product, variant) {
+    const rawText = String(
+        (variant && variant.delivery_time) ||
+        (product && product.delivery_time) ||
+        ''
+    )
+        .toLowerCase()
+        .replace(/[–—]/g, '-')
+        .trim();
+
+    if (DELIVERY_RULES.backorderKeywords.some(k => rawText.includes(k))) {
+        return 'backorder';
     }
+    if (DELIVERY_RULES.inStockKeywords.some(k => rawText.includes(k))) {
+        return 'in_stock';
+    }
+    return 'default';
+}
+
+function isBestallningsvaraProduct(product, variant) {
+    return getDeliveryStockStatus(product, variant) === 'backorder';
+}
+
 
     function renderStockBadge(product, variant) {
         const stockInfo = document.getElementById('stock-info');
