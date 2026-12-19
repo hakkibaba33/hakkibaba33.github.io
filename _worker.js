@@ -1,5 +1,4 @@
-with open('worker_source.js', 'w', encoding='utf-8') as f:
-    f.write(r'''// ==========================================
+// ==========================================
 // CLOUDFLARE PAGES FUNCTIONS - GSC & SEO INFRASTRUCTURE
 // ==========================================
 
@@ -46,8 +45,6 @@ const DEFAULT_CATEGORY_META = {
   }
 };
 
-// Eski WordPress URL'lerini yeni statik adreslere 301 yönlendirmek için buraya ekleyebilirsin:
-// Örnek: '/gammal-wp-url/': '/produkt/ny-slug'
 const LEGACY_REDIRECTS = {};
 
 const STATIC_TRAILING_SLASH_PATHS = [
@@ -382,7 +379,6 @@ async function handleProductRequest(request, env, path) {
   const cleanDesc = product.seo_description || stripHtml(product.description).slice(0, 160);
   const title = product.seo_title || `${product.name} | ${SITE_NAME}`;
 
-  // Görsel listesi: önce product.images, boşsa og_image, o da yoksa varyasyon görsellerine bak
   let imagesList = Array.isArray(product.images)
     ? product.images.map((u) => String(u || '').trim()).filter(Boolean)
     : [];
@@ -547,21 +543,18 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // 1. Apex domain -> www HTTPS 301
     if (url.hostname === 'dekorist.se' || url.protocol === 'http:') {
       url.hostname = PRIMARY_HOST;
       url.protocol = 'https:';
       return Response.redirect(url.toString(), 301);
     }
 
-    // 2. Tanımlı eski WordPress URL 301 yönlendirmeleri
     if (Object.prototype.hasOwnProperty.call(LEGACY_REDIRECTS, path)) {
       const target = LEGACY_REDIRECTS[path];
       const targetUrl = target.startsWith('http') ? target : `${BASE_URL}${target}`;
       return Response.redirect(targetUrl, 301);
     }
 
-    // 3. robots.txt & sitemap.xml
     if (path === '/robots.txt') {
       return new Response(getRobotsTxt(), {
         status: 200,
@@ -576,18 +569,15 @@ export default {
       return buildDynamicSitemap(env);
     }
 
-    // 4. Statik dosyalar
     if (path.match(/\.(css|js|png|jpg|jpeg|webp|gif|svg|ico|woff|woff2|ttf|eot|xml|txt|json)$/i)) {
       return env.ASSETS.fetch(request);
     }
 
-    // 5. Statik sayfalarda trailing slash zorunluluğu (301)
     if (STATIC_TRAILING_SLASH_PATHS.includes(path)) {
       url.pathname = `${path}/`;
       return Response.redirect(url.toString(), 301);
     }
 
-    // 6. Noindex tutulacak işlem/favori sayfaları
     if (isNoindexPath(path)) {
       const res = await env.ASSETS.fetch(request);
       const headers = new Headers(res.headers);
@@ -595,12 +585,10 @@ export default {
       return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
     }
 
-    // 7. Ürün sayfaları (/produkt/<slug>)
     if (path.startsWith('/produkt/') && path !== '/produkt/' && path !== '/produkt/index.html') {
       return handleProductRequest(request, env, path);
     }
 
-    // 8. Kategori yolları
     const cleanParts = path.split('/').filter(Boolean);
     const firstSegment = cleanParts[0] || '';
     if (firstSegment && MAIN_CATEGORY_SLUGS.includes(firstSegment)) {
@@ -614,6 +602,3 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
-''')
-print('Saved worker_source.js')
-
