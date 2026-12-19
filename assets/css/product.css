@@ -892,303 +892,163 @@ body:has(.custom-lightbox-overlay.active) {
     font-weight: 600;
 }
 
-.drawer-tooltip-toggle {
-    display: inline-flex;
-    align-items: center;
-    cursor: pointer;
-    user-select: none;
-    border-radius: 20px;
-    transition: all 0.2s ease;
-}
-
-.drawer-tooltip-toggle svg {
-    width: 20px;
-    height: 20px;
-    color: #666;
-    flex-shrink: 0;
-}
-
-.drawer-tooltip-toggle span {
-    font-size: 13px;
-    color: #444;
-    font-weight: 500;
-}
-
 .drawer-tooltip-overlay {
     position: fixed;
     inset: 0;
-    background: var(--drawer-overlay);
-    backdrop-filter: blur(0px);
-    -webkit-backdrop-filter: blur(0px);
-    z-index: 99999;
+    background: rgba(17, 17, 17, 0.36);
+    backdrop-filter: blur(2px);
     opacity: 0;
     visibility: hidden;
-    transition:
-        opacity var(--transition-overlay) var(--ease-out-expo),
-        visibility var(--transition-overlay) var(--ease-out-expo),
-        background var(--transition-overlay) var(--ease-out-expo),
-        backdrop-filter var(--transition-overlay) var(--ease-out-expo);
+    transition: opacity 0.22s ease, visibility 0.22s ease;
+    z-index: 1040;
 }
 
 .drawer-tooltip-overlay.active {
     opacity: 1;
     visibility: visible;
-    background: var(--drawer-overlay-active);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
 }
 
+/* Mobil: Alttan yukarı kibar popup (bottom sheet) */
 .drawer-tooltip-panel {
     position: fixed;
-    top: 0;
-    right: 0;
-    width: var(--drawer-width);
-    max-width: 90vw;
-    height: 100vh;
-    background: var(--drawer-bg);
-    z-index: 100000;
-    transform: translateX(100%);
-    transition: transform var(--transition-panel) var(--ease-out-expo);
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    top: auto;
+    max-height: 76vh;
+    background: #ffffff;
+    border: 1px solid #ece8e1;
+    border-radius: 18px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.16);
     display: flex;
     flex-direction: column;
-    box-shadow: none;
+    overflow: hidden;
+    transform: translateY(calc(100% + 24px));
+    opacity: 0;
+    visibility: hidden;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, visibility 0.2s ease;
+    z-index: 1050;
 }
 
 .drawer-tooltip-panel.active {
-    transform: translateX(0);
-    box-shadow: var(--drawer-shadow);
-}
-
-.drawer-tooltip-panel .drawer-tooltip-header,
-.drawer-tooltip-panel .drawer-tooltip-body,
-.drawer-tooltip-panel .drawer-tooltip-footer {
-    opacity: 0;
-    transform: translateY(20px);
-    transition:
-        opacity var(--transition-content) var(--ease-out-expo),
-        transform var(--transition-content) var(--ease-out-expo);
-}
-
-.drawer-tooltip-panel.active .drawer-tooltip-header {
-    opacity: 1;
     transform: translateY(0);
-    transition-delay: 0.1s;
-}
-
-.drawer-tooltip-panel.active .drawer-tooltip-body {
     opacity: 1;
-    transform: translateY(0);
-    transition-delay: 0.18s;
+    visibility: visible;
 }
 
-.drawer-tooltip-panel.active .drawer-tooltip-footer {
-    opacity: 1;
-    transform: translateY(0);
-    transition-delay: 0.26s;
-}
+/* Masaüstü: Sağ ürün detay alanı tarafında, dikeyde ortalanmış kibar popup */
+@media (min-width: 992px) {
+    .drawer-tooltip-panel {
+        left: auto;
+        right: clamp(24px, 4vw, 64px);
+        top: 50%;
+        bottom: auto;
+        width: min(410px, calc(50vw - 48px));
+        max-width: 410px;
+        max-height: min(72vh, 580px);
+        border-radius: 16px;
+        box-shadow: 0 22px 54px rgba(17, 17, 17, 0.16);
+        transform: translateY(calc(-50% + 12px)) scale(0.98);
+    }
 
-.drawer-tooltip-close {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    border: none;
-    background: rgba(0,0,0,0.05);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.25s var(--ease-out-back);
-    padding: 0;
-}
+    .drawer-tooltip-panel.active {
+        transform: translateY(-50%) scale(1);
+    }
 
-.drawer-tooltip-close:hover {
-    background: rgba(0,0,0,0.1);
-    transform: scale(1.1) rotate(90deg);
-}
-
-.drawer-tooltip-close svg {
-    width: 18px;
-    height: 18px;
-    color: #444;
-    transition: color 0.2s;
+    .drawer-swipe-handle {
+        display: none;
+    }
 }
 
 .drawer-tooltip-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 20px 24px;
-    border-bottom: 1px solid var(--drawer-border);
-    flex-shrink: 0;
+    padding: 14px 18px 12px;
+    border-bottom: 1px solid #f0ece6;
 }
 
 .drawer-tooltip-header h3 {
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--drawer-text);
     margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #111111;
 }
 
 .drawer-tooltip-body {
-    flex: 1;
+    padding: 14px 18px;
     overflow-y: auto;
-    padding: 24px;
-    -webkit-overflow-scrolling: touch;
-}
-
-.drawer-tooltip-body::-webkit-scrollbar {
-    width: 4px;
-}
-
-.drawer-tooltip-body::-webkit-scrollbar-thumb {
-    background: #ddd;
-    border-radius: 4px;
-}
-
-.drawer-tooltip-body table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 14px;
-}
-
-.drawer-tooltip-body thead th {
-    text-align: left;
-    padding: 12px 16px;
-    font-weight: 600;
-    color: #888;
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    border-bottom: 2px solid #f0f0f0;
-}
-
-.drawer-tooltip-body tbody td {
-    padding: 14px 16px;
-    border-bottom: 1px solid #f5f5f5;
-    color: var(--drawer-text);
-    transition: background 0.15s ease;
-}
-
-.drawer-tooltip-body tbody tr:hover td {
-    background: #fafafa;
-}
-
-.drawer-tooltip-body tbody tr:last-child td {
-    border-bottom: none;
-}
-
-.drawer-tooltip-body .price-cell {
-    text-align: right;
-    font-weight: 600;
-    color: var(--drawer-accent);
-}
-
-.drawer-tooltip-body .size-cell {
-    font-weight: 500;
-}
-
-.drawer-tooltip-body h4 {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--drawer-text);
-    margin: 24px 0 12px;
-    padding-top: 24px;
-    border-top: 1px solid #f0f0f0;
-}
-
-.drawer-tooltip-body h4:first-of-type {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: none;
-}
-
-.drawer-tooltip-body p {
-    font-size: 13px;
-    color: var(--drawer-text-light);
-    line-height: 1.7;
-    margin: 0;
-}
-
-.drawer-tooltip-body a {
-    color: var(--drawer-accent);
-    text-decoration: underline;
-    font-weight: 500;
-}
-
-#drawer-panel #drawer-body {
-    padding: 20px 24px;
-    font-size: 14px;
-    line-height: 1.7;
-    color: #2c2c2c;
-}
-
-#drawer-panel #drawer-body p,
-#drawer-panel #drawer-body .accordion-styled-p {
-    font-size: 14px;
-    line-height: 1.7;
-    color: #333333;
-    margin-bottom: 12px;
-}
-
-#drawer-panel #drawer-body p:first-child,
-#drawer-panel #drawer-body .accordion-styled-p:first-child {
-    font-weight: 600;
-    color: #161616;
-}
-
-#drawer-panel #drawer-body .accordion-kv-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 8px 12px;
-    background: #faf9f7;
-    border-radius: 6px;
-    margin-bottom: 6px;
     font-size: 13.5px;
+    line-height: 1.55;
+    color: #27272a;
 }
 
 .drawer-tooltip-footer {
-    padding: 16px 24px;
-    border-top: 1px solid var(--drawer-border);
-    flex-shrink: 0;
+    padding: 10px 18px 14px;
+    border-top: 1px solid #f0ece6;
+    display: flex;
+    justify-content: flex-end;
 }
 
-.drawer-tooltip-footer button {
-    width: 100%;
-    padding: 14px;
-    background: var(--drawer-accent);
-    color: #fff;
-    border: none;
-    border-radius: 10px;
-    font-size: 15px;
-    font-weight: 600;
+#drawer-done {
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid #18181b;
+    background: #18181b;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 500;
     cursor: pointer;
-    transition: all 0.25s var(--ease-out-back);
 }
 
-.drawer-tooltip-footer button:hover {
-    opacity: 0.85;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+/* Tooltip içindeki tüm blokları alt alta ve düzenli hizala */
+#drawer-body,
+.drawer-tooltip-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
-.drawer-tooltip-footer button:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+.drawer-tooltip-body .acc-paragraph,
+.drawer-tooltip-body .acc-subheading,
+.drawer-tooltip-body .acc-list,
+.drawer-tooltip-body .acc-kv-list,
+.drawer-tooltip-body .acc-info-cards,
+.drawer-tooltip-body .size-table {
+    margin: 0;
+    width: 100%;
 }
 
-.drawer-swipe-handle {
-    display: none;
-    width: 40px;
-    height: 4px;
-    background: #ddd;
-    border-radius: 2px;
-    margin: 12px auto 0;
-    transition: width 0.3s var(--ease-out-back);
+.drawer-tooltip-body .acc-paragraph {
+    padding: 11px 13px;
+    background: #faf9f6;
+    border: 1px solid #ece8e1;
+    border-radius: 10px;
+    color: #1f2937;
 }
 
-body.drawer-open {
-    overflow: hidden;
+.drawer-tooltip-body .acc-list {
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.drawer-tooltip-body .acc-kv-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.drawer-tooltip-body .acc-kv-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0ece6;
+}
+
+.drawer-tooltip-body .acc-kv-row:last-child {
+    border-bottom: none;
 }
 
 /* ==========================================
@@ -1867,50 +1727,55 @@ svg[fill="currentColor"] {
         font-size: 11px;
     }
 
-    .drawer-tooltip-panel {
-        width: 100vw;
-        max-width: 100vw;
-        border-radius: var(--drawer-radius) var(--drawer-radius) 0 0;
-        transform: translateY(100%);
-        top: auto;
-        bottom: 0;
-        height: 85vh;
+      .drawer-tooltip-panel {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        right: auto;
+        bottom: auto;
+        width: calc(100vw - 32px);
+        max-width: 420px;
+        height: auto;
+        max-height: 70vh;
+        overflow-y: auto;
+        border-radius: 16px;
+        opacity: 0;
+        pointer-events: none;
+        transform: translate(-50%, -46%) scale(0.96);
         transition:
+            opacity 0.22s ease,
             transform var(--transition-panel) var(--ease-out-expo),
             box-shadow var(--transition-panel) var(--ease-out-expo);
     }
 
     .drawer-tooltip-panel.active {
-        transform: translateY(0);
-        box-shadow: 0 -10px 40px rgba(0,0,0,0.2);
+        opacity: 1;
+        pointer-events: auto;
+        transform: translate(-50%, -50%) scale(1);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
     }
 
     .drawer-swipe-handle {
-        display: block;
-        animation: handlePulse 2s ease-in-out infinite;
-    }
-
-    @keyframes handlePulse {
-        0%, 100% { opacity: 0.6; }
-        50% { opacity: 1; }
+        display: none;
     }
 
     .drawer-tooltip-header {
-        padding-top: 8px;
+        padding-top: 16px;
     }
 
     .drawer-tooltip-panel.active .drawer-tooltip-header {
-        transition-delay: 0.08s;
+        transition-delay: 0.04s;
     }
 
     .drawer-tooltip-panel.active .drawer-tooltip-body {
-        transition-delay: 0.14s;
+        transition-delay: 0.08s;
     }
 
     .drawer-tooltip-panel.active .drawer-tooltip-footer {
-        transition-delay: 0.2s;
+        transition-delay: 0.12s;
     }
 }
+
 
 @media (max-width: 600px) {
     .input-grid,
@@ -1970,164 +1835,4 @@ svg[fill="currentColor"] {
 .acc-info-card-title {
     color: #111111;
     font-weight: 600;
-}
-
-/* Overlay */
-.drawer-tooltip-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(17, 17, 17, 0.36);
-    backdrop-filter: blur(2px);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.22s ease, visibility 0.22s ease;
-    z-index: 1040;
-}
-
-.drawer-tooltip-overlay.active {
-    opacity: 1;
-    visibility: visible;
-}
-
-/* Mobil: Alttan yukarı kibar popup (bottom sheet) */
-.drawer-tooltip-panel {
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
-    top: auto;
-    max-height: 76vh;
-    background: #ffffff;
-    border: 1px solid #ece8e1;
-    border-radius: 18px;
-    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.16);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    transform: translateY(calc(100% + 24px));
-    opacity: 0;
-    visibility: hidden;
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, visibility 0.2s ease;
-    z-index: 1050;
-}
-
-.drawer-tooltip-panel.active {
-    transform: translateY(0);
-    opacity: 1;
-    visibility: visible;
-}
-
-/* Masaüstü: Sağ ürün detay alanı tarafında, dikeyde ortalanmış kibar popup */
-@media (min-width: 992px) {
-    .drawer-tooltip-panel {
-        left: auto;
-        right: clamp(24px, 4vw, 64px);
-        top: 50%;
-        bottom: auto;
-        width: min(410px, calc(50vw - 48px));
-        max-width: 410px;
-        max-height: min(72vh, 580px);
-        border-radius: 16px;
-        box-shadow: 0 22px 54px rgba(17, 17, 17, 0.16);
-        transform: translateY(calc(-50% + 12px)) scale(0.98);
-    }
-
-    .drawer-tooltip-panel.active {
-        transform: translateY(-50%) scale(1);
-    }
-
-    .drawer-swipe-handle {
-        display: none;
-    }
-}
-
-.drawer-tooltip-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 18px 12px;
-    border-bottom: 1px solid #f0ece6;
-}
-
-.drawer-tooltip-header h3 {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 600;
-    color: #111111;
-}
-
-.drawer-tooltip-body {
-    padding: 14px 18px;
-    overflow-y: auto;
-    font-size: 13.5px;
-    line-height: 1.55;
-    color: #27272a;
-}
-
-.drawer-tooltip-footer {
-    padding: 10px 18px 14px;
-    border-top: 1px solid #f0ece6;
-    display: flex;
-    justify-content: flex-end;
-}
-
-#drawer-done {
-    padding: 8px 16px;
-    border-radius: 999px;
-    border: 1px solid #18181b;
-    background: #18181b;
-    color: #ffffff;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-}
-
-/* Tooltip içindeki tüm blokları alt alta ve düzenli hizala */
-#drawer-body,
-.drawer-tooltip-body {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.drawer-tooltip-body .acc-paragraph,
-.drawer-tooltip-body .acc-subheading,
-.drawer-tooltip-body .acc-list,
-.drawer-tooltip-body .acc-kv-list,
-.drawer-tooltip-body .acc-info-cards,
-.drawer-tooltip-body .size-table {
-    margin: 0;
-    width: 100%;
-}
-
-.drawer-tooltip-body .acc-paragraph {
-    padding: 11px 13px;
-    background: #faf9f6;
-    border: 1px solid #ece8e1;
-    border-radius: 10px;
-    color: #1f2937;
-}
-
-.drawer-tooltip-body .acc-list {
-    padding-left: 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.drawer-tooltip-body .acc-kv-list {
-    display: flex;
-    flex-direction: column;
-}
-
-.drawer-tooltip-body .acc-kv-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 8px 0;
-    border-bottom: 1px solid #f0ece6;
-}
-
-.drawer-tooltip-body .acc-kv-row:last-child {
-    border-bottom: none;
 }
