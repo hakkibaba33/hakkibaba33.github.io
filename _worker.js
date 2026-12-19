@@ -1,4 +1,5 @@
-// ==========================================
+with open('worker_source.js', 'w', encoding='utf-8') as f:
+    f.write(r'''// ==========================================
 // CLOUDFLARE PAGES FUNCTIONS - GSC & SEO INFRASTRUCTURE
 // ==========================================
 
@@ -74,6 +75,9 @@ const STATIC_SITEMAP_PATHS = [
   '/kontakt/'
 ];
 
+const PAGE_SIZE = 1000;
+const MAX_PAGES = 20;
+
 function getSupabaseConfig(env) {
   return {
     url: (env?.SUPABASE_URL || DEFAULT_SUPABASE_URL).replace(/\/+$/, ''),
@@ -105,6 +109,15 @@ function stripHtml(value) {
     .trim();
 }
 
+function normalizeLastmod(value) {
+  if (!value) return null;
+  const raw = String(value).trim();
+  const match = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (!match) return null;
+  const parsed = new Date(`${match[1]}T00:00:00Z`);
+  return Number.isNaN(parsed.getTime()) ? null : match[1];
+}
+
 async function fetchJson(url, key, timeoutMs = 3500) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -118,10 +131,11 @@ async function fetchJson(url, key, timeoutMs = 3500) {
         'Content-Type': 'application/json'
       }
     });
-    if (!res.ok) return null;
-    return await res.json();
+    if (!res.ok) return { ok: false, data: null };
+    const data = await res.json();
+    return { ok: true, data };
   } catch (_) {
-    return null;
+    return { ok: false, data: null };
   } finally {
     clearTimeout(timer);
   }
@@ -129,47 +143,71 @@ async function fetchJson(url, key, timeoutMs = 3500) {
 
 async function fetchActiveRows(env, tableName, selectCols) {
   const { url: supabaseUrl, key: supabaseKey } = getSupabaseConfig(env);
-  if (!supabaseUrl || !supabaseKey) return [];
+  if (!supabaseUrl || !supabaseKey) {
+    return { ok: false, rows: [] };
+  }
 
-  const endpoint = new URL(`${supabaseUrl}/rest/v1/${tableName}`);
-  endpoint.searchParams.set('select', selectCols);
-  endpoint.searchParams.set('active', 'eq.true');
+  const allRows = [];
 
-  const rows = await fetchJson(endpoint.toString(), supabaseKey);
-  return Array.isArray(rows) ? rows : [];
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const offset = page * PAGE_SIZE;
+    const endpoint = new URL(`${supabaseUrl}/rest/v1/${tableName}`);
+    endpoint.searchParams.set('select', selectCols);
+    endpoint.searchParams.set('active', 'eq.true');
+    endpoint.searchParams.set('order', 'slug.asc');
+    endpoint.searchParams.set('limit', String(PAGE_SIZE));
+    endpoint.searchParams.set('offset', String(offset));
+
+    const { ok, data } = await fetchJson(endpoint.toString(), supabaseKey);
+    if (!ok || !Array.isArray(data)) {
+      return { ok: false, rows: allRows };
+    }
+
+    allRows.push(...data);
+    if (data.length < PAGE_SIZE) {
+      break;
+    }
+  }
+
+  return { ok: true, rows: allRows };
 }
 
 async function buildDynamicSitemap(env) {
   const urls = new Map();
   const addUrl = (loc, lastmod = null) => {
     const cleanLoc = loc.startsWith('http') ? loc : `${BASE_URL}${loc}`;
-    if (!urls.has(cleanLoc)) {
-      urls.set(cleanLoc, { loc: cleanLoc, lastmod });
+    const validLastmod = normalizeLastmod(lastmod);
+    const existing = urls.get(cleanLoc);
+
+    if (!existing) {
+      urls.set(cleanLoc, { loc: cleanLoc, lastmod: validLastmod });
+    } else if (!existing.lastmod && validLastmod) {
+      existing.lastmod = validLastmod;
     }
   };
 
   STATIC_SITEMAP_PATHS.forEach((p) => addUrl(p));
 
-  const [categories, products] = await Promise.all([
+  const [categoriesResult, productsResult] = await Promise.all([
     fetchActiveRows(env, 'categories', 'slug,updated_at'),
     fetchActiveRows(env, 'products', 'slug,updated_at')
   ]);
 
-  categories.forEach((cat) => {
+  categoriesResult.rows.forEach((cat) => {
     const slug = String(cat?.slug || '').trim();
     if (slug) {
-      const lastmod = cat.updated_at ? String(cat.updated_at).slice(0, 10) : null;
-      addUrl(`/${encodeURIComponent(slug)}/`, lastmod);
+      addUrl(`/${encodeURIComponent(slug)}/`, cat.updated_at);
     }
   });
 
-  products.forEach((prod) => {
+  productsResult.rows.forEach((prod) => {
     const slug = String(prod?.slug || '').trim();
     if (slug) {
-      const lastmod = prod.updated_at ? String(prod.updated_at).slice(0, 10) : null;
-      addUrl(`/produkt/${encodeURIComponent(slug)}`, lastmod);
+      addUrl(`/produkt/${encodeURIComponent(slug)}`, prod.updated_at);
     }
   });
+
+  const allFetchedOk = categoriesResult.ok && productsResult.ok;
 
   const body = [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -185,7 +223,9 @@ async function buildDynamicSitemap(env) {
     status: 200,
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600, s-maxage=3600'
+      'Cache-Control': allFetchedOk
+        ? 'public, max-age=3600, s-maxage=3600'
+        : 'public, max-age=60, s-maxage=60'
     }
   });
 }
@@ -323,7 +363,7 @@ async function handleProductRequest(request, env, path) {
   endpoint.searchParams.set('slug', `eq.${slug}`);
   endpoint.searchParams.set('active', 'eq.true');
 
-  const rows = await fetchJson(endpoint.toString(), supabaseKey);
+  const { data: rows } = await fetchJson(endpoint.toString(), supabaseKey);
   const product = Array.isArray(rows) && rows[0] ? rows[0] : null;
 
   if (!product) {
@@ -355,7 +395,7 @@ async function handleProductRequest(request, env, path) {
     const varEndpoint = new URL(`${supabaseUrl}/rest/v1/product_variants`);
     varEndpoint.searchParams.set('select', 'variant_image,variant_images');
     varEndpoint.searchParams.set('product_id', `eq.${product.id}`);
-    const varRows = await fetchJson(varEndpoint.toString(), supabaseKey);
+    const { data: varRows } = await fetchJson(varEndpoint.toString(), supabaseKey);
     if (Array.isArray(varRows)) {
       const collected = [];
       for (const v of varRows) {
@@ -457,7 +497,7 @@ async function handleCategoryRequest(request, env, url, categorySlug) {
   seoEndpoint.searchParams.set('page_slug', `eq.${categorySlug}`);
   seoEndpoint.searchParams.set('active', 'eq.true');
 
-  const seoRows = await fetchJson(seoEndpoint.toString(), supabaseKey);
+  const { data: seoRows } = await fetchJson(seoEndpoint.toString(), supabaseKey);
   const seoItem = Array.isArray(seoRows) && seoRows[0] ? seoRows[0] : null;
 
   const fallbackMeta = DEFAULT_CATEGORY_META[categorySlug] || {
@@ -574,3 +614,6 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
+''')
+print('Saved worker_source.js')
+
