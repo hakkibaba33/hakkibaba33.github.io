@@ -1,5 +1,5 @@
 // ==========================================
-// CHECKOUT.JS - v4.5 (Adres Girilince Guncellenen Frakt + Odeme Sonrasi Siparis + Variant Label Fix)
+// CHECKOUT.JS - v4.6 (Adres Girilince Guncellenen Frakt + Odeme Sonrasi Siparis + Variant Label Fix + Rabatt)
 // ==========================================
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -327,6 +327,30 @@ function ensureShippingSummaryRow() {
     return document.getElementById('shipping-display');
 }
 
+function resolveItemOriginalPrice(item, currentPrice) {
+    const candidates = [
+        item?.originalPrice,
+        item?.original_price,
+        item?.compareAtPrice,
+        item?.compare_at_price,
+        item?.regularPrice,
+        item?.regular_price,
+        item?.basePrice,
+        item?.base_price,
+        item?.oldPrice,
+        item?.old_price
+    ];
+
+    for (const raw of candidates) {
+        if (raw === null || raw === undefined || raw === '') continue;
+        const parsed = parseFloat(raw);
+        if (!Number.isNaN(parsed) && parsed > currentPrice) {
+            return parsed;
+        }
+    }
+    return 0;
+}
+
 function renderCheckoutItems() {
     const cart = getCart();
 
@@ -341,11 +365,18 @@ function renderCheckoutItems() {
 
     productListContainer.innerHTML = '';
     let total = 0;
+    let originalSubtotal = 0;
 
     cart.forEach((item, index) => {
         const qty = item.quantity || 1;
-        const itemTotal = parseFloat(item.price) * qty;
+        const price = parseFloat(item.price) || 0;
+        const itemTotal = price * qty;
         total += itemTotal;
+
+        const compareUnit = resolveItemOriginalPrice(item, price);
+        const hasItemDiscount = compareUnit > price;
+        const compareTotal = hasItemDiscount ? compareUnit * qty : itemTotal;
+        originalSubtotal += compareTotal;
 
         let variantDisplay = (item.isM2 || item.isGardin) && item.size
             ? escapeHtml(item.size)
@@ -364,6 +395,10 @@ function renderCheckoutItems() {
 
         const checkoutStockLabel = isBestallningsvara ? 'Beställningsvara' : 'I lager';
         const checkoutStockColor = isBestallningsvara ? '#b45309' : '#15803d';
+
+        const originalPriceHtml = hasItemDiscount
+            ? `<span class="item-original-price" style="font-size:12px;color:#888;text-decoration:line-through;">${compareTotal.toLocaleString('sv-SE')} SEK</span>`
+            : '';
 
         const productEl = document.createElement('div');
         productEl.className = 'summary-item';
@@ -384,12 +419,26 @@ function renderCheckoutItems() {
                 </div>
                 <div class="item-actions">
                     <span class="item-price">${itemTotal.toLocaleString('sv-SE')} SEK</span>
+                    ${originalPriceHtml}
                     <button class="remove-btn" data-index="${index}">Ta bort</button>
                 </div>
             </div>
         `;
         productListContainer.appendChild(productEl);
     });
+
+    const discountAmount = Math.max(0, originalSubtotal - total);
+    const savingsEl = document.getElementById('savings-display');
+    const savingsRow = savingsEl?.closest('.total-line');
+
+    if (savingsEl && savingsRow) {
+        if (discountAmount > 0) {
+            savingsEl.textContent = `-${discountAmount.toLocaleString('sv-SE')} SEK`;
+            savingsRow.style.display = 'flex';
+        } else {
+            savingsRow.style.display = 'none';
+        }
+    }
 
     const postcodeVal = document.getElementById('billing_postcode')?.value || '';
     const shippingInfo = calculateCartShipping(cart, postcodeVal);

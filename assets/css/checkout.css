@@ -79,9 +79,9 @@ html, body {
 
 /* 3. MAIN CONTAINER */
 #checkout-main-container {
-    max-width: 1200px;
+    max-width: 1240px;
     margin: 0 auto;
-    padding: 0 20px;
+    padding: 0 32px;
 }
 
 .checkout-modern-header {
@@ -106,20 +106,23 @@ html, body {
 /* 4. GRID LAYOUT */
 .checkout-grid-modern {
     display: grid;
-    grid-template-columns: 63% 37%;
+     grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
     gap: 50px;
     align-items: start;
 }
 
+
 .checkout-form-column {
     order: 1;
     min-width: 0;
+    padding-bottom: 100px;
 }
 
 .order-summary-column {
     order: 2;
     position: sticky;
     top: 80px;
+    padding-bottom: 100px;
 }
 
 /* 5. FORM */
@@ -855,3 +858,18 @@ html, body {
         max-width: 100% !important;
     }
 }
+
+
+
+.order-summary-box,
+.order-summary-box * {
+    font-style: normal !important;
+}
+
+.order-summary-box,
+#grand-total-display,
+.summary-title {
+    font-family: var(--dk-font-body);
+    font-variant-numeric: tabular-nums;
+}
+
