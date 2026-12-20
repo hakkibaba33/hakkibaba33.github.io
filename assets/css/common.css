@@ -3112,3 +3112,176 @@ body.no-scroll {
         transform: translateY(-16px) !important;
     }
 }
+
+
+
+
+/* ============================================
+   DEKORIST HİBRİT YARDIM LAUNCHER
+   ============================================ */
+.dk-help-widget {
+    position: fixed;
+    right: 20px;
+    bottom: 24px;
+    z-index: 9990;
+    font-family: var(--dk-font-body, 'Inter', -apple-system, sans-serif);
+}
+
+.dk-help-launcher {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    border: none;
+    background: #1a1a1a;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.dk-help-launcher:hover {
+    transform: translateY(-2px);
+    background: #333;
+}
+
+.dk-help-panel {
+    position: absolute;
+    right: 0;
+    bottom: 68px;
+    width: 320px;
+    max-width: calc(100vw - 32px);
+    background: #fff;
+    border: 1px solid #e8e4dc;
+    border-radius: 12px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+    overflow: hidden;
+    display: none;
+    flex-direction: column;
+}
+
+.dk-help-panel.open {
+    display: flex;
+}
+
+.dk-help-header {
+    background: #1a1a1a;
+    color: #fff;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.dk-help-title {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.dk-help-sub {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.7);
+    margin-top: 2px;
+}
+
+.dk-help-close {
+    background: none;
+    border: none;
+    color: #fff;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+}
+
+.dk-help-body {
+    padding: 14px;
+    max-height: 290px;
+    overflow-y: auto;
+    background: #faf9f7;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.dk-help-msg {
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 10px 12px;
+    border-radius: 10px;
+}
+
+.dk-msg-bot {
+    background: #fff;
+    color: #222;
+    border: 1px solid #ece8e0;
+    align-self: flex-start;
+}
+
+.dk-msg-user {
+    background: #1a1a1a;
+    color: #fff;
+    align-self: flex-end;
+}
+
+.dk-help-quick-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.dk-quick-btn {
+    background: #fff;
+    color: #1a1a1a;
+    border: 1px solid #c9a96e;
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    text-align: left;
+}
+
+.dk-quick-btn:hover {
+    background: #fdf8f0;
+}
+
+.dk-help-footer {
+    padding: 12px 14px;
+    background: #fff;
+    border-top: 1px solid #eee;
+}
+
+.dk-wa-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #25d366;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: opacity 0.2s ease;
+}
+
+.dk-wa-cta:hover {
+    opacity: 0.92;
+}
+
+@media (max-width: 640px) {
+    .dk-help-widget {
+        right: 16px;
+        bottom: 18px;
+    }
+
+    .dk-help-panel {
+        width: calc(100vw - 32px);
+    }
+}

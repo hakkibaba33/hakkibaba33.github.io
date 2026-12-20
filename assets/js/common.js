@@ -1469,3 +1469,87 @@ function loadFacebookPixel() {
         }
     }, { passive: true });
 })();
+
+
+
+
+
+// ============================================
+// DEKORIST HİBRİT YARDIM LAUNCHER (FAQ + WhatsApp)
+// ============================================
+(function() {
+    // Checkout sayfasında dikkat dağıtmaması için gizle
+    if (window.location.pathname.includes('/kassa')) {
+        const w = document.getElementById('dk-help-widget');
+        if (w) w.style.display = 'none';
+        return;
+    }
+
+    const ANSWERS = {
+        leverans: 'Lagervaror skickas normalt inom några arbetsdagar. Beställningsvaror och möbler (soffbord, TV-bänkar m.m.) har normalt 4–8 veckors leveranstid.',
+        frakt: 'Fraktkostnaden beräknas i kassan utifrån vikt, mått/volym och leveranspostnummer. För större möbler kan hemleverans och regiontillägg tillkomma.',
+        retur: 'Du har 14 dagars lagstadgad ångerrätt från mottagandet. Kontakta oss på info@dekorist.se innan retur. Varan ska vara oanvänd i originalförpackning (alla delar för möbler).',
+        reklamation: 'Om en vara är skadad vid leverans, notera det gärna direkt vid mottagande och skicka ordernummer + bilder till info@dekorist.se eller via WhatsApp nedan.',
+        matt: 'Kontrollera mått och färg före beställning. Måttbeställda gardiner eller kapade mattor omfattas normalt inte av ångerrätten enligt distansavtalslagen.'
+    };
+
+    const LABELS = {
+        leverans: 'Leveranstid (4–8 veckor)',
+        frakt: 'Frakt & hemleverans',
+        retur: 'Ångerrätt & retur',
+        reklamation: 'Skadad vara / reklamation',
+        matt: 'Mått & beställningsvara'
+    };
+
+    function initHelpWidget() {
+        const launcher = document.getElementById('dk-help-launcher');
+        const panel = document.getElementById('dk-help-panel');
+        const closeBtn = document.getElementById('dk-help-close');
+        const body = document.getElementById('dk-help-body');
+        const quickBtns = document.getElementById('dk-help-quick-btns');
+
+        if (!launcher || !panel || !body) return;
+
+        function togglePanel(forceOpen) {
+            const isOpen = typeof forceOpen === 'boolean' ? forceOpen : !panel.classList.contains('open');
+            panel.classList.toggle('open', isOpen);
+            panel.setAttribute('aria-hidden', String(!isOpen));
+        }
+
+        launcher.addEventListener('click', () => togglePanel());
+        if (closeBtn) closeBtn.addEventListener('click', () => togglePanel(false));
+
+        if (quickBtns) {
+            quickBtns.addEventListener('click', (e) => {
+                const btn = e.target.closest('.dk-quick-btn');
+                if (!btn) return;
+                const topic = btn.getAttribute('data-topic');
+                if (!ANSWERS[topic]) return;
+
+                const userMsg = document.createElement('div');
+                userMsg.className = 'dk-help-msg dk-msg-user';
+                userMsg.textContent = LABELS[topic] || btn.textContent;
+                body.appendChild(userMsg);
+
+                const botMsg = document.createElement('div');
+                botMsg.className = 'dk-help-msg dk-msg-bot';
+                botMsg.textContent = ANSWERS[topic];
+                body.appendChild(botMsg);
+
+                body.scrollTop = body.scrollHeight;
+            });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && panel.classList.contains('open')) {
+                togglePanel(false);
+            }
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initHelpWidget);
+    } else {
+        initHelpWidget();
+    }
+})();
