@@ -276,22 +276,3 @@ button.menu-toggle:focus,
     background-color: #fff;
     color: #000;
 }
-```[cite: 8]
-
-### Uygulama ve Doğrulama
-
-<Steps>
-  <Step subtitle="reset.css dosyası" title="Güncel Kodu Kaydet">
-    `reset.css` dosyasındaki eski içeriği silip yukarıdaki kodun tamamını yapıştır ve kaydet[cite: 8].
-    *Verification:* Dosyada `html body a:active, html body a:focus` ile `background-color: transparent !important` satırının bulunmadığını kontrol et[cite: 8].
-  </Step>
-  <Step subtitle="Kategori sayfası" title="Önbelleksiz Yenile ve Chip Butonunu Test Et">
-    Sayfayı `Ctrl + Shift + R` (`Cmd + Shift + R`) ile yenileyip chip butonlarından birine tıkla.
-    *Verification:* Boşluğa tıklamadan bile aktif chip butonunun arka planının beyaz kalmadığını, `category.css` içinde tanımlanan aktif renkte durduğunu gör[cite: 7].
-  </Step>
-</Steps>
-
-<ElicitationsGroup message="Güncelleme sonrası nasıl devam edelim?">
-  <Elicitation label="Chip rengi düzeldi" query="reset.css güncellendikten sonra chip butonlarındaki tıklama sonrası beyazlama sorunu düzeldi."/>
-  <Elicitation label="Hâlâ beyaz kalıyor" query="reset.css'i güncelledim ama chip butonu tıklayınca hâlâ beyaz kalıyor; başka bir dosya veya kural mı var?"/>
-</ElicitationsGroup>

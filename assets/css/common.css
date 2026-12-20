@@ -2363,75 +2363,7 @@ body.no-scroll {
     }
 }
 
-/* ============================================
-   WHATSAPP FLOATING BUTTON
-   ============================================ */
-.whatsapp-float {
-    position: fixed;
-    bottom: 40px;
-    right: 24px;
-    width: 56px;
-    height: 56px;
-    background: #25d366;
-    color: #fff;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3);
-    z-index: 999;
-    transition: transform 0.2s, box-shadow 0.2s;
-    text-decoration: none;
-}
 
-.whatsapp-float:hover {
-    transform: scale(1.1);
-    box-shadow: 0 6px 20px rgba(37, 211, 102, 0.4);
-}
-
-.whatsapp-float svg {
-    width: 28px;
-    height: 28px;
-}
-
-.whatsapp-float::before {
-    content: "Chatta med oss";
-    position: absolute;
-    right: 64px;
-    background: #1a1a1a;
-    color: #fff;
-    padding: 8px 12px;
-    border-radius: 6px;
-    font-size: 13px;
-    white-space: nowrap;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.2s, visibility 0.2s;
-    pointer-events: none;
-}
-
-.whatsapp-float:hover::before {
-    opacity: 1;
-    visibility: visible;
-}
-
-@media (max-width: 640px) {
-    .whatsapp-float {
-        bottom: 30px;
-        right: 20px;
-        width: 48px;
-        height: 48px;
-    }
-
-    .whatsapp-float svg {
-        width: 24px;
-        height: 24px;
-    }
-
-    .whatsapp-float::before {
-        display: none;
-    }
-}
 
 #scrollTopBtn {
     position: fixed;
@@ -3275,7 +3207,7 @@ body.no-scroll {
     opacity: 0.92;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
     .dk-help-widget {
         right: 16px;
         bottom: 18px;
@@ -3283,5 +3215,22 @@ body.no-scroll {
 
     .dk-help-panel {
         width: calc(100vw - 32px);
+    }
+}
+
+
+
+@media (max-width: 768px) {
+    .dk-help-widget {
+        right: 16px;
+        bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .dk-help-launcher {
+        width: 50px;
+        height: 50px;
+        background: #1a1a1a;
+        color: #fff;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
     }
 }
