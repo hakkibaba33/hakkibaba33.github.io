@@ -1585,21 +1585,21 @@ body.no-scroll {
         margin: 0 auto;
     }
 
-    .acc-col {
-        border-bottom: 1px solid rgba(255,255,255,0.1);
+       .acc-col {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
         padding-bottom: 0;
     }
 
     .acc-trigger {
-        display: flex;
-        justify-content: space-between;
+        display: grid;
+        grid-template-columns: 36px 1fr 36px;
         align-items: center;
         width: 100%;
         padding: 16px 0;
         margin: 0;
         cursor: pointer;
         font-family: var(--dk-font-heading);
-        font-size: 1.1rem;
+        font-size: 1.12rem;
         font-weight: 400;
         color: var(--dk-white);
         user-select: none;
@@ -1607,16 +1607,36 @@ body.no-scroll {
         border-bottom: 1px solid transparent;
     }
 
-    .acc-trigger i {
-        transition: transform 0.3s ease;
-        font-size: 14px;
-        color: #b8945a;
-        margin-left: 12px;
+    .acc-trigger-label {
+        grid-column: 2;
+        text-align: center;
     }
 
-    .acc-col.active .acc-trigger i {
+    .acc-trigger i,
+    .acc-trigger svg {
+        grid-column: 3;
+        justify-self: end;
+        width: 30px;
+        height: 30px;
+        padding: 6px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #b8945a;
+        font-size: 13px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: transform 0.3s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .acc-col.active .acc-trigger i,
+    .acc-col.active .acc-trigger svg {
         transform: rotate(180deg);
-        color: var(--dk-accent);
+        background: var(--dk-accent);
+        border-color: var(--dk-accent);
+        color: var(--dk-primary);
     }
 
     .acc-col.active .acc-trigger {
@@ -1638,8 +1658,9 @@ body.no-scroll {
     .acc-content li {
         margin-bottom: 0;
         padding: 10px 0;
+        text-align: center;
         opacity: 0;
-        transform: translateX(-10px);
+        transform: translateY(-6px);
         transition: var(--dk-transition);
     }
 
@@ -1649,22 +1670,22 @@ body.no-scroll {
 
     .acc-col.active .acc-content li {
         opacity: 1;
-        transform: translateX(0);
+        transform: translateY(0);
     }
 
     .acc-content li a {
         font-family: var(--dk-font-body);
-        color: rgba(255,255,255,0.6);
+        color: rgba(255, 255, 255, 0.68);
         text-decoration: none;
-        font-size: 0.9rem;
-        display: block;
+        font-size: 0.92rem;
+        display: inline-block;
         transition: var(--dk-transition);
         padding: 4px 0;
     }
 
     .acc-content li a:hover {
         color: var(--dk-accent);
-        padding-left: 8px;
+        transform: translateX(3px);
     }
 
     .acc-col.active .acc-content {
@@ -1672,6 +1693,7 @@ body.no-scroll {
         opacity: 1;
         padding-bottom: 16px;
     }
+
 
     .newsletter-col {
         text-align: center;
@@ -1740,7 +1762,7 @@ body.no-scroll {
 }
 
 @media (min-width: 769px) {
-    .acc-trigger i {
+    .acc-trigger svg {
         display: none !important;
     }
 }
@@ -3043,35 +3065,50 @@ body.no-scroll {
 }
 
 
-/* Mobilde belirgin SVG ok ikonu (768px ve altı) */
-@media (max-width: 768px) {
-    .acc-trigger svg {
-        width: 30px;
-        height: 30px;
-        padding: 6px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        color: rgba(255, 255, 255, 0.92);
-        flex-shrink: 0;
-        margin-left: auto;
-        transition: transform 0.3s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
-    }
 
-    .acc-col.active .acc-trigger svg {
-        transform: rotate(180deg);
-        background: var(--dk-accent);
-        border-color: var(--dk-accent);
-        color: var(--dk-primary);
-    }
+/* ============================================
+   COOKIE CONSENT (v3) - DEKORIST OVERRIDES
+   ============================================ */
+#cc-main {
+    --cc-font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --cc-bg: #ffffff;
+    --cc-primary-color: #1a1a1a;
+    --cc-secondary-color: #666666;
+    --cc-btn-primary-bg: #1a1a1a;
+    --cc-btn-primary-color: #ffffff;
+    --cc-btn-primary-border-color: #1a1a1a;
+    --cc-btn-primary-hover-bg: #333333;
+    --cc-btn-secondary-bg: transparent;
+    --cc-btn-secondary-color: #1a1a1a;
+    --cc-btn-secondary-border-color: #c9a96e;
+    --cc-btn-secondary-hover-bg: #fdf8f0;
+    --cc-toggle-bg-on: #c9a96e;
+    --cc-toggle-bg-off: #e5e5e5;
+    --cc-toggle-knob-bg: #ffffff;
+    --cc-modal-border-radius: 8px;
+    --cc-btn-border-radius: 6px;
+    --cc-overlay-bg: rgba(0, 0, 0, 0.4);
 }
 
-/* Masaüstünde SVG ok ikonunu gizle (769px ve üzeri) */
-@media (min-width: 769px) {
-    .acc-trigger svg {
-        display: none !important;
-    }
+#cc-main .cm-wrapper {
+    position: fixed !important;
+    bottom: 0 !important;
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    padding-bottom: 50px !important;
 }
 
+#cc-main .cm {
+    transform: translateY(-50px) !important;
+}
 
+@media (max-width: 640px) {
+    #cc-main .cm-wrapper {
+        padding: 10px 10px 24px 10px !important;
+    }
 
+    #cc-main .cm {
+        transform: translateY(-16px) !important;
+    }
+}

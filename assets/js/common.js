@@ -1195,11 +1195,48 @@ document.addEventListener('DOMContentLoaded', function() {
 })();
 
 // ============================================
-// COOKIE CONSENT - GDPR / ePrivacy (DEFERRED)
+// COOKIE CONSENT - GDPR / ePrivacy (DEFERRED + CONSENT MODE v2)
 // ============================================
 
 (function() {
+    const GA_MEASUREMENT_ID = 'G-GC40MGMLE1';
+    const FB_PIXEL_ID = '1846119059653426';
     let ccInitialized = false;
+
+    window.dataLayer = window.dataLayer || [];
+    if (typeof window.gtag !== 'function') {
+        window.gtag = function() {
+            window.dataLayer.push(arguments);
+        };
+    }
+
+    // Varsayılan: onay gelene kadar analiz ve reklam depolama kapalı
+    window.gtag('consent', 'default', {
+        analytics_storage: 'denied',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        wait_for_update: 500
+    });
+
+    function setGoogleAnalyticsDisabled(disabled) {
+        window['ga-disable-' + GA_MEASUREMENT_ID] = Boolean(disabled);
+    }
+
+    function applyConsentModeUpdate(categories) {
+        const list = Array.isArray(categories) ? categories : [];
+        const analyticsGranted = list.includes('analytics');
+        const marketingGranted = list.includes('marketing');
+
+        window.gtag('consent', 'update', {
+            analytics_storage: analyticsGranted ? 'granted' : 'denied',
+            ad_storage: marketingGranted ? 'granted' : 'denied',
+            ad_user_data: marketingGranted ? 'granted' : 'denied',
+            ad_personalization: marketingGranted ? 'granted' : 'denied'
+        });
+
+        setGoogleAnalyticsDisabled(!analyticsGranted);
+    }
 
     function loadCookieConsentOnce() {
         if (ccInitialized) return;
@@ -1209,45 +1246,6 @@ document.addEventListener('DOMContentLoaded', function() {
         ccCss.rel = 'stylesheet';
         ccCss.href = 'https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@3.0.1/dist/cookieconsent.css';
         document.head.appendChild(ccCss);
-
-        const customCss = document.createElement('style');
-        customCss.textContent = `
-            #cc-main {
-                --cc-font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-                --cc-bg: #ffffff;
-                --cc-primary-color: #1a1a1a;
-                --cc-secondary-color: #666666;
-                --cc-btn-primary-bg: #1a1a1a;
-                --cc-btn-primary-color: #ffffff;
-                --cc-btn-primary-border-color: #1a1a1a;
-                --cc-btn-primary-hover-bg: #333333;
-                --cc-btn-secondary-bg: transparent;
-                --cc-btn-secondary-color: #1a1a1a;
-                --cc-btn-secondary-border-color: #c9a96e;
-                --cc-btn-secondary-hover-bg: #fdf8f0;
-                --cc-toggle-bg-on: #c9a96e;
-                --cc-toggle-bg-off: #e5e5e5;
-                --cc-toggle-knob-bg: #ffffff;
-                --cc-modal-border-radius: 8px;
-                --cc-btn-border-radius: 6px;
-                --cc-overlay-bg: rgba(0, 0, 0, 0.4);
-            }
-
-            #cc-main .cm-wrapper {
-                position: fixed !important;
-                bottom: 0 !important;
-                top: auto !important;
-                left: 0 !important;
-                right: 0 !important;
-            }
-
-            @media (max-width: 640px) {
-                #cc-main .cm-wrapper {
-                    padding: 10px !important;
-                }
-            }
-        `;
-        document.head.appendChild(customCss);
 
         const ccScript = document.createElement('script');
         ccScript.src = 'https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@3.0.1/dist/cookieconsent.umd.js';
@@ -1259,16 +1257,44 @@ document.addEventListener('DOMContentLoaded', function() {
         if (typeof CookieConsent === 'undefined') return;
 
         CookieConsent.run({
+            revision: 1,
+            guiOptions: {
+                consentModal: {
+                    layout: 'box inline',
+                    position: 'bottom right',
+                    equalWeightButtons: true,
+                    flipButtons: false
+                },
+                preferencesModal: {
+                    layout: 'box',
+                    equalWeightButtons: true,
+                    flipButtons: false
+                }
+            },
             categories: {
-                necessary: { enabled: true, readOnly: true },
-                analytics: { autoClear: { cookies: [{ name: /^_ga/ }, { name: '_gid' }] } },
-                marketing: { autoClear: { cookies: [{ name: /^_fb/ }] } }
+                necessary: {
+                    enabled: true,
+                    readOnly: true
+                },
+                analytics: {
+                    autoClear: {
+                        cookies: [{ name: /^_ga/ }, { name: '_gid' }]
+                    }
+                },
+                marketing: {
+                    autoClear: {
+                        cookies: [{ name: /^_fb/ }]
+                    }
+                }
+            },
+            onConsent: ({ cookie }) => {
+                handleTrackingConsent(cookie?.categories);
             },
             onFirstConsent: ({ cookie }) => {
-                handleTrackingConsent(cookie.categories);
+                handleTrackingConsent(cookie?.categories);
             },
             onChange: ({ cookie }) => {
-                handleTrackingConsent(cookie.categories);
+                handleTrackingConsent(cookie?.categories);
             },
             language: {
                 default: 'sv',
@@ -1313,17 +1339,45 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
         });
+
+        // Sayfa yenilendiğinde mevcut onaylı kategorileri uygula
+        const existingCookie = CookieConsent.getCookie();
+        if (existingCookie && Array.isArray(existingCookie.categories)) {
+            handleTrackingConsent(existingCookie.categories);
+        }
     }
 
     function handleTrackingConsent(categories) {
-        if (!categories) return;
-        if (categories.includes('analytics') && typeof loadGoogleAnalytics === 'function') {
+        const list = Array.isArray(categories) ? categories : [];
+        applyConsentModeUpdate(list);
+
+        if (list.includes('analytics') && typeof loadGoogleAnalytics === 'function') {
             loadGoogleAnalytics();
         }
-        if (categories.includes('marketing') && typeof loadFacebookPixel === 'function') {
+        if (list.includes('marketing') && typeof loadFacebookPixel === 'function') {
             loadFacebookPixel();
         }
     }
+
+    // Footer'dan veya herhangi bir yerden tercih modalını açmak için
+    window.openCookiePreferences = function() {
+        loadCookieConsentOnce();
+        const tryOpen = () => {
+            if (typeof CookieConsent !== 'undefined' && typeof CookieConsent.showPreferences === 'function') {
+                CookieConsent.showPreferences();
+            } else {
+                setTimeout(tryOpen, 120);
+            }
+        };
+        tryOpen();
+    };
+
+    document.addEventListener('click', (e) => {
+        if (e.target.closest('[data-cc="show-preferences"], .cookie-settings-trigger')) {
+            e.preventDefault();
+            window.openCookiePreferences();
+        }
+    });
 
     function scheduleCookieConsent() {
         if (typeof window.requestIdleCallback === 'function') {
@@ -1340,22 +1394,26 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 })();
 
+
 // ============================================
 // TRACKING - GA4 + Facebook Pixel (Koşullu)
 // ============================================
 
 function loadGoogleAnalytics() {
+    const GA_MEASUREMENT_ID = 'G-GC40MGMLE1';
+    window['ga-disable-' + GA_MEASUREMENT_ID] = false;
+
     if (window.gtagLoaded) return;
     window.gtagLoaded = true;
 
     window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', 'G-GC40MGMLE1');
+    window.gtag = window.gtag || function() { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', GA_MEASUREMENT_ID);
 
     const script = document.createElement('script');
     script.async = true;
-    script.src = 'https://www.googletagmanager.com/gtag/js?id=G-GC40MGMLE1';
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_MEASUREMENT_ID;
     document.head.appendChild(script);
 }
 
@@ -1383,6 +1441,7 @@ function loadFacebookPixel() {
     fbq('init', '1846119059653426');
     fbq('track', 'PageView');
 }
+
 
 // Yukarı çık butonu
 (function() {

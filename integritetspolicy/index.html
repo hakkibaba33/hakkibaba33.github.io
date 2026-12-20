@@ -3,15 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Integritetspolicy</title>
+    <title>Integritetspolicy</title>
 
-       <meta name="google-site-verification" content="P3JBpD-WcyvGlOGQnA5MK-UTGKS9IDMeDCUqSXK3GKI" />
-    
-         <script defer src="https://www.googletagmanager.com/gtag/js?id=G-GC40MGMLE1"></script>
+    <meta name="google-site-verification" content="P3JBpD-WcyvGlOGQnA5MK-UTGKS9IDMeDCUqSXK3GKI" />
     
     <!-- Temel meta tag'ler (JS ile güncellenecek) -->
-    <meta name="description" content="">
-    <meta name="keywords" content="">  <!-- 👈 BUNU EKLE -->
+    <meta name="description" content="Integritetspolicy för DEKORIST & Gardiner. Läs om hur vi samlar in, använder och skyddar dina personuppgifter enligt GDPR.">
+    <meta name="keywords" content="">
     <meta name="robots" content="index, follow">
     
     <!-- Canonical (JS ile güncellenecek) -->
@@ -28,18 +26,17 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
      
     <link rel="preconnect" href="https://mowyhsssmpjrwxzvelax.supabase.co">
-    <link rel="stylesheet" href="/assets/css/style.css">
-    <link rel="stylesheet" href="/assets/css/common.css">
     <link rel="stylesheet" href="/assets/css/reset.css">
-   
+    <link rel="stylesheet" href="/assets/css/common.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
 
-<script>
-// Hash router'ı kaldır, normal URL'ye yönlendir
-if (window.location.hash && window.location.hash.includes('/produkt/')) {
-    const cleanUrl = window.location.hash.replace('#', '');
-    window.location.replace(cleanUrl);
-}
-</script>
+    <script>
+    // Hash router'ı kaldır, normal URL'ye yönlendir
+    if (window.location.hash && window.location.hash.includes('/produkt/')) {
+        const cleanUrl = window.location.hash.replace('#', '');
+        window.location.replace(cleanUrl);
+    }
+    </script>
 </head>
 <body>
 
@@ -85,7 +82,7 @@ if (window.location.hash && window.location.hash.includes('/produkt/')) {
             <a href="/" class="logo">DEKORIST</a>
         </div>
         
-            <nav class="desktop-nav" aria-label="Huvudmeny">
+        <nav class="desktop-nav" aria-label="Huvudmeny">
             <ul class="nav-list" id="desktop-nav-list">
                 <li><a href="/mattor/">Mattor</a></li>
                 <li><a href="/gardiner/">Gardiner</a></li>
@@ -108,7 +105,7 @@ if (window.location.hash && window.location.hash.includes('/produkt/')) {
             </button>
         </div>
     </div>
-<div class="mega-menu-panel" id="mega-menu-panel" aria-hidden="true"></div>
+    <div class="mega-menu-panel" id="mega-menu-panel" aria-hidden="true"></div>
 </header>
 
 <!-- ========== SEARCH POPUP ========== -->
@@ -136,12 +133,12 @@ if (window.location.hash && window.location.hash.includes('/produkt/')) {
     </div>
     <div class="mobile-menu-body">
         <nav>
-             <ul class="mobile-nav-list">
+            <ul class="mobile-nav-list">
                 <li><a href="/mattor/">Mattor</a></li>
                 <li><a href="/metervara/">Metervara</a></li>
                 <li><a href="/gangmattor/">Gångmattor</a></li>
                 <li><a href="/badrumsmattor/">Badrumsmattor</a></li>
-                 <li><a href="/gardiner/">gardiner</a></li>
+                <li><a href="/gardiner/">Gardiner</a></li>
                 <li><a href="/rea/" class="mobile-sale">REA</a></li>
             </ul>
         </nav>
@@ -169,76 +166,88 @@ if (window.location.hash && window.location.hash.includes('/produkt/')) {
         <div class="cart-filled-state" id="cart-filled-state" style="display: none;"></div>
     </div>
     <div class="mini-cart-footer" id="mini-cart-footer" style="display: none;">
-    <div class="cart-summary-line">
-        <span class="summary-label">Frakt</span>
-        <span class="summary-value" id="cart-shipping-cost">Frakt beräknas i kassan</span>
+        <div class="cart-summary-line">
+            <span class="summary-label">Frakt</span>
+            <span class="summary-value" id="cart-shipping-cost">Frakt beräknas i kassan</span>
+        </div>
+        <div class="cart-summary-line discount-line" id="discount-wrapper" style="display: none;">
+            <span class="summary-label">Rabatt:</span>
+            <span class="summary-value discount-amount" id="cart-total-discount"></span>
+        </div>
+        <hr class="cart-divider">
+        <div class="cart-summary-line grand-total-line">
+            <span class="summary-label">Totalt <span class="tax-note">(inkl moms)</span></span>
+            <span class="summary-value" id="cart-grand-total"></span>
+        </div>
+        <a href="/kassa" class="checkout-btn">Till kassan</a>
     </div>
-    <div class="cart-summary-line discount-line" id="discount-wrapper" style="display: none;">
-        <span class="summary-label">Rabatt:</span>
-        <span class="summary-value discount-amount" id="cart-total-discount"></span>
-    </div>
-    <hr class="cart-divider">
-    <div class="cart-summary-line grand-total-line">
-        <span class="summary-label">Totalt <span class="tax-note">(inkl moms)</span></span>
-        <span class="summary-value" id="cart-grand-total"></span>
-    </div>
-    <a href="/kassa" class="checkout-btn">Till kassan</a>
- </div>
 </div>
 
-<main class="legal-page-container" style="max-width: 800px; margin: 40px auto; padding: 0 20px; font-family: var(--dk-font-body, sans-serif); line-height: 1.6; color: #333;">
+<!-- ========== MAIN CONTENT ========== -->
+<main class="legal-page-container" style="max-width: 800px; margin: 40px auto; padding: 0 20px; font-family: var(--dk-font-body, sans-serif); line-height: 1.7; color: #333;">
     <h1 style="font-size: 28px; margin-bottom: 10px; color: #1a1a1a;">Integritetspolicy</h1>
-    <p style="font-size: 14px; color: #666; margin-bottom: 30px;">Senast uppdaterad: Juli 2026</p>
+    <p style="font-size: 14px; color: #666; margin-bottom: 30px;">Senast uppdaterad: December 2026</p>
 
-    <p>Vi på <strong>DEKORIST & Gardiner</strong> (Hakki Islek, org.nr 19770426-7231) värnar om din personliga integritet. Denna integritetspolicy förklarar hur vi samlar in, använder och skyddar dina personuppgifter i enlighet med dataskyddsförordningen (GDPR).</p>
+    <p>Vi på <strong>DEKORIST &amp; Gardiner</strong> (Hakki Islek, org.nr 19770426-7231) värnar om din personliga integritet. Denna integritetspolicy förklarar hur vi samlar in, använder och skyddar dina personuppgifter i enlighet med dataskyddsförordningen (GDPR).</p>
 
     <hr style="border: 0; border-top: 1px solid #eee; margin: 30px 0;">
 
-    <h2 style="font-size: 20px; color: #1a1a1a; margin-top: 20px;">1. Vilka uppgifter samlar vi in?</h2>
-    <p>När du besöker vår hemsida eller gör ett köp samlar vi in följande uppgifter för att kunna fullfölja vårt avtal med dig:</p>
-    <ul>
+    <h2 style="font-size: 20px; color: #1a1a1a; margin-top: 24px; margin-bottom: 10px;">1. Vilka uppgifter samlar vi in?</h2>
+    <p>När du besöker vår webbplats eller genomför ett köp samlar vi in följande uppgifter:</p>
+    <ul style="margin: 10px 0 10px 20px;">
         <li>Namn och adressuppgifter (för leverans och fakturering)</li>
-        <li>E-postadress och telefonnummer (för orderbekräftelse och leveransavisering)</li>
-        <li>IP-adress och information om din användning av vår webbplats (via cookies)</li>
+        <li>E-postadress och telefonnummer (för orderbekräftelse, kundservice och leveransavisering)</li>
+        <li>Order- och betalningsinformation (hanteras via vår betalningsleverantör; vi lagrar inte fullständiga kortuppgifter på våra egna servrar)</li>
+        <li>IP-adress, enhetsinformation och användningsdata (via cookies och liknande tekniker, i enlighet med dina samtyckesval)</li>
     </ul>
 
-    <h2 style="font-size: 20px; color: #1a1a1a; margin-top: 20px;">2. Varför behandlar vi dina uppgifter?</h2>
-    <p>Vi behandlar dina uppgifter för att:</p>
-    <ul>
-        <li>Kunna hantera och skicka dina beställningar.</li>
-        <li>Kommunicera med dig angående din order och erbjuda kundservice.</li>
-        <li>Följa lagkrav, exempelvis bokföringslagen.</li>
-        <li>Skicka nyhetsbrev om du uttryckligen har gett ditt samtycke till detta.</li>
+    <h2 style="font-size: 20px; color: #1a1a1a; margin-top: 24px; margin-bottom: 10px;">2. Varför behandlar vi dina uppgifter och på vilken rättslig grund?</h2>
+    <p>Vi behandlar dina personuppgifter för följande ändamål:</p>
+    <ul style="margin: 10px 0 10px 20px;">
+        <li><strong>Fullgörande av avtal (GDPR art. 6.1 b):</strong> Hantera, betala och leverera dina beställningar samt hantera returer och reklamationer.</li>
+        <li><strong>Rättslig förpliktelse (GDPR art. 6.1 c):</strong> Uppfylla lagkrav, exempelvis bokföringslagen.</li>
+        <li><strong>Berättigat intresse (GDPR art. 6.1 f):</strong> Förhindra bedrägerier, säkra webbplatsens drift och besvara kundserviceärenden.</li>
+        <li><strong>Samtycke (GDPR art. 6.1 a):</strong> Skicka nyhetsbrev samt använda icke-nödvändiga cookies för analys eller marknadsföring när du aktivt har godkänt detta.</li>
     </ul>
 
-    <h2 style="font-size: 20px; color: #1a1a1a; margin-top: 20px;">3. Hur länge sparar vi dina uppgifter?</h2>
-    <p>Vi sparar endast dina uppgifter så länge det krävs för att fullfölja våra åtaganden mot dig, eller så länge som krävs enligt svensk lag (t.ex. sparas bokföringsmaterial i 7 år enligt bokföringslagen).</p>
-
-    <h2 style="font-size: 20px; color: #1a1a1a; margin-top: 20px;">4. Delning av uppgifter till tredje part</h2>
-    <p>Vi säljer aldrig dina uppgifter vidare till tredje part. Vi delar endast nödvändig information med betrodda samarbetspartners för att genomföra ditt köp och din leverans:</p>
-    <ul>
-        <li><strong>Betaltjänster:</strong> Klarna, VISA, Mastercard för att hantera säkra betalningar.</li>
-        <li><strong>Fraktbolag:</strong> PostNord, DHL, UPS för att leverera dina varor till rätt adress.</li>
+    <h2 style="font-size: 20px; color: #1a1a1a; margin-top: 24px; margin-bottom: 10px;">3. Hur länge sparar vi dina uppgifter?</h2>
+    <p>Vi sparar endast dina personuppgifter så länge det är nödvändigt för ändamålet eller krävs enligt svensk lag:</p>
+    <ul style="margin: 10px 0 10px 20px;">
+        <li><strong>Bokförings- och orderunderlag:</strong> Sparas i 7 år enligt svensk bokföringslag.</li>
+        <li><strong>Kundserviceärenden:</strong> Raderas när ärendet är avslutat, om inte längre lagring krävs för reklamation eller lag.</li>
+        <li><strong>Nyhetsbrev:</strong> Sparas tills du återkallar ditt samtycke eller avregistrerar dig.</li>
     </ul>
 
-    <h2 style="font-size: 20px; color: #1a1a1a; margin-top: 20px;">5. Dina rättigheter</h2>
-    <p>Enligt GDPR har du rätt till följande när som helst:</p>
-    <ul>
-        <li>Att få ett utdrag på vilka personuppgifter vi har sparade om dig.</li>
-        <li>Att begära rättelse eller radering av dina personuppgifter (såvida de inte krävs för att följa andra lagar som bokföringslagen).</li>
-        <li>Att när som helst avbryta prenumerationen på vårt nyhetsbrev.</li>
+    <h2 style="font-size: 20px; color: #1a1a1a; margin-top: 24px; margin-bottom: 10px;">4. Delning av uppgifter till tredje part</h2>
+    <p>Vi säljer aldrig dina personuppgifter vidare. Vi delar endast nödvändig information med betrodda personuppgiftsbiträden och samarbetspartners:</p>
+    <ul style="margin: 10px 0 10px 20px;">
+        <li><strong>Betaltjänster:</strong> Stripe (inklusive kortbetalningar, Klarna och andra betalningsmetoder som erbjuds i kassan).</li>
+        <li><strong>Fraktbolag:</strong> PostNord, DHL, UPS och andra transportörer för leverans av din beställning.</li>
+        <li><strong>Drift, databas och analys:</strong> Leverantörer för webbhotell, databaslagring (Supabase) och webbanalys (Google Analytics när samtycke lämnats).</li>
+    </ul>
+    <p style="margin-top: 10px;">Vissa av våra leverantörer kan behandla uppgifter utanför EU/EES. När så sker säkerställer vi lämpliga skyddsmekanismer, såsom EU-kommissionens standardavtalsklausuler (SCC) eller motsvarande godkända ramverk.</p>
+
+    <h2 style="font-size: 20px; color: #1a1a1a; margin-top: 24px; margin-bottom: 10px;">5. Dina rättigheter enligt GDPR</h2>
+    <p>Du har rätt att när som helst:</p>
+    <ul style="margin: 10px 0 10px 20px;">
+        <li>Begära tillgång till (registerutdrag) de personuppgifter vi behandlar om dig.</li>
+        <li>Begära rättelse av felaktiga uppgifter eller radering (i den mån det inte strider mot lagkrav som bokföringslagen).</li>
+        <li>Begära begränsning av behandlingen eller göra invändningar (särskilt mot direktmarknadsföring).</li>
+        <li>Begära dataportabilitet för uppgifter du själv lämnat med stöd av samtycke eller avtal.</li>
+        <li>Återkalla ett lämnat samtycke (detta påverkar inte lagligheten av behandling som skett före återkallelsen).</li>
+        <li>Lämna klagomål till tillsynsmyndigheten, <strong>Integritetsskyddsmyndigheten (IMY)</strong>, om du anser att vi behandlar dina uppgifter i strid med GDPR.</li>
     </ul>
 
-    <h2 style="font-size: 20px; color: #1a1a1a; margin-top: 20px;">6. Kontaktuppgifter för dataskydd</h2>
-    <p>Om du har frågor om dina personuppgifter eller vill utnyttja dina rättigheter, är du välkommen att kontakta oss på:</p>
-    <p style="background: #f9f9f9; padding: 15px; border-radius: 4px; border-left: 3px solid #1a1a1a;">
-        <strong>Personuppgiftsansvarig:</strong> Hakki Islek<br>
+    <h2 style="font-size: 20px; color: #1a1a1a; margin-top: 24px; margin-bottom: 10px;">6. Kontaktuppgifter för dataskydd</h2>
+    <p>Om du har frågor om denna integritetspolicy eller vill utnyttja dina rättigheter är du välkommen att kontakta oss:</p>
+    <p style="background: #f9f9f9; padding: 15px; border-radius: 4px; border-left: 3px solid #1a1a1a; margin-top: 12px;">
+        <strong>Personuppgiftsansvarig:</strong> Hakki Islek (DEKORIST &amp; Gardiner)<br>
         <strong>E-post:</strong> <a href="mailto:info@dekorist.se">info@dekorist.se</a><br>
         <strong>Adress:</strong> Agnesfridsvägen 3, 212 37 Malmö, Sweden
     </p>
 </main>
 
-   <!-- ========== GOOGLE REVIEWS ========== -->
+<!-- ========== GOOGLE REVIEWS ========== -->
 <section class="google-reviews-section">
     <div class="reviews-container">
         <div class="reviews-header">
@@ -260,7 +269,7 @@ if (window.location.hash && window.location.hash.includes('/produkt/')) {
             <h2 class="reviews-title">Vad våra kunder säger</h2>
         </div>
 
-         <div class="reviews-grid">
+        <div class="reviews-grid">
             <div class="review-card">
                 <div class="review-meta">
                     <span class="reviewer-name">If metall</span>
@@ -311,14 +320,21 @@ if (window.location.hash && window.location.hash.includes('/produkt/')) {
                 <!-- 2. Akordeon Kolonu -->
                 <div class="footer-col acc-col">
                     <h3 class="acc-trigger">
-                        Kundservice & Villkor 
-                        <i class="fas fa-chevron-down"></i>
-                    </h3>
+                      <span class="acc-trigger-label">Kundservice &amp; Villkor</span>
+                      <svg class="acc-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                     <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                   </h3>
+
                     <ul class="acc-content">
-                        <li><a href="/kontakt/">Kontakta Oss</a></li>
-                        <li><a href="/kopvillkor/">Köpvillkor & Retur</a></li>
-                        <li><a href="/integritetspolicy/">Integritetspolicy</a></li> 
-                    </ul>
+                     <li><a href="/kontakt/">Kontakta Oss</a></li>
+                     <li><a href="/kopvillkor/">Köpvillkor &amp; Retur</a></li>
+                     <li><a href="/integritetspolicy/">Integritetspolicy</a></li>
+                     <li>
+                      <button type="button" data-cc="show-preferences" style="background:none;border:none;color:rgba(255,255,255,0.68);font-family:var(--dk-font-body);font-size:0.88rem;cursor:pointer;padding:0;text-align:inherit;">Cookie-inställningar</button>
+                    </li>
+                  </ul>
+
                 </div>
 
                 <!-- 3. Newsletter Kolonu -->
@@ -397,10 +413,10 @@ if (window.location.hash && window.location.hash.includes('/produkt/')) {
     </svg>
 </a>
 
-   <!-- Scripts -->
-    <script src="/assets/js/config.js"></script>
-    <script src="/assets/js/mega-menu.js"></script>
-    <script src="/assets/js/common.js"></script>
-    <script src="/assets/js/index.js"></script>
+<!-- Scripts -->
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/mega-menu.js"></script>
+<script src="/assets/js/common.js"></script>
+<script src="/assets/js/index.js"></script>
 </body>
 </html>
