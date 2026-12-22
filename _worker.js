@@ -142,11 +142,15 @@ async function fetchJson(url, key, timeoutMs = 4500) {
         'Content-Type': 'application/json'
       }
     });
-    if (!res.ok) return { ok: false, data: null };
+    if (!res.ok) return { ok: false, data: null, err: `http_${res.status}` };
     const data = await res.json();
-    return { ok: true, data };
-  } catch (_) {
-    return { ok: false, data: null };
+    return { ok: true, data, err: null };
+  } catch (e) {
+    return {
+      ok: false,
+      data: null,
+      err: e?.name === 'AbortError' ? 'timeout' : 'fetch_err'
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -155,7 +159,7 @@ async function fetchJson(url, key, timeoutMs = 4500) {
 async function fetchActiveRows(env, tableName, selectCols, extraFilters = {}) {
   const { url: supabaseUrl, key: supabaseKey } = getSupabaseConfig(env);
   if (!supabaseUrl || !supabaseKey) {
-    return { ok: false, rows: [] };
+    return { ok: false, rows: [], err: 'missing_config' };
   }
 
   const allRows = [];
@@ -172,9 +176,9 @@ async function fetchActiveRows(env, tableName, selectCols, extraFilters = {}) {
     endpoint.searchParams.set('limit', String(PAGE_SIZE));
     endpoint.searchParams.set('offset', String(offset));
 
-    const { ok, data } = await fetchJson(endpoint.toString(), supabaseKey);
+    const { ok, data, err } = await fetchJson(endpoint.toString(), supabaseKey);
     if (!ok || !Array.isArray(data)) {
-      return { ok: false, rows: allRows };
+      return { ok: false, rows: allRows, err: err || 'not_array' };
     }
 
     allRows.push(...data);
@@ -183,7 +187,7 @@ async function fetchActiveRows(env, tableName, selectCols, extraFilters = {}) {
     }
   }
 
-  return { ok: true, rows: allRows };
+  return { ok: true, rows: allRows, err: null };
 }
 
 async function fetchCategoryBySlug(env, slug) {
@@ -291,7 +295,8 @@ async function buildDynamicSitemap(env) {
       'Content-Type': 'application/xml; charset=utf-8',
       'Cache-Control': allFetchedOk
         ? 'public, max-age=3600, s-maxage=3600'
-        : 'public, max-age=60, s-maxage=60'
+        : 'public, max-age=60, s-maxage=60',
+      'X-Sitemap-Debug': `cat=${categoriesResult.ok ? 'ok' : (categoriesResult.err || 'fail')},sub=${subCategoriesResult.ok ? 'ok' : (subCategoriesResult.err || 'fail')},prod=${productsResult.ok ? 'ok' : (productsResult.err || 'fail')}`
     }
   });
 }
