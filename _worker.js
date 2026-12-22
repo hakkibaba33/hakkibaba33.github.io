@@ -156,7 +156,7 @@ async function fetchJson(url, key, timeoutMs = 4500) {
   }
 }
 
-async function fetchActiveRows(env, tableName, selectCols, extraFilters = {}) {
+async function fetchActiveRows(env, tableName, selectCols, extraFilters = {}, orderBy = 'slug.asc') {
   const { url: supabaseUrl, key: supabaseKey } = getSupabaseConfig(env);
   if (!supabaseUrl || !supabaseKey) {
     return { ok: false, rows: [], err: 'missing_config' };
@@ -172,7 +172,9 @@ async function fetchActiveRows(env, tableName, selectCols, extraFilters = {}) {
     Object.entries(extraFilters).forEach(([k, v]) => {
       endpoint.searchParams.set(k, v);
     });
-    endpoint.searchParams.set('order', 'slug.asc');
+    if (orderBy) {
+      endpoint.searchParams.set('order', orderBy);
+    }
     endpoint.searchParams.set('limit', String(PAGE_SIZE));
     endpoint.searchParams.set('offset', String(offset));
 
@@ -193,7 +195,7 @@ async function fetchActiveRows(env, tableName, selectCols, extraFilters = {}) {
 async function fetchCategoryBySlug(env, slug) {
   const { url: supabaseUrl, key: supabaseKey } = getSupabaseConfig(env);
   const endpoint = new URL(`${supabaseUrl}/rest/v1/categories`);
-  endpoint.searchParams.set('select', 'id,slug,updated_at,active');
+  endpoint.searchParams.set('select', 'id,slug,active');
   endpoint.searchParams.set('active', 'eq.true');
   endpoint.searchParams.set('limit', String(PAGE_SIZE));
 
@@ -244,22 +246,20 @@ async function buildDynamicSitemap(env) {
 
   STATIC_SITEMAP_PATHS.forEach((p) => addUrl(p));
 
-    const [categoriesResult, subCategoriesResult, productsResult] = await Promise.all([
+  const [categoriesResult, subCategoriesResult, productsResult] = await Promise.all([
     fetchActiveRows(env, 'categories', 'id,slug,created_at', {}, 'sort_order.asc'),
     fetchActiveRows(env, 'sub_categories', 'category_id,slug,created_at'),
     fetchActiveRows(env, 'products', 'slug,updated_at')
   ]);
 
-
   const categoryById = new Map();
-    categoriesResult.rows.forEach((cat) => {
+  categoriesResult.rows.forEach((cat) => {
     const slug = String(cat?.slug || '').trim();
     if (slug) {
       if (cat?.id != null) categoryById.set(cat.id, slug);
       addUrl(`/${encodeURIComponent(slug)}/`, cat.created_at);
     }
   });
-
 
   subCategoriesResult.rows.forEach((sub) => {
     const parentSlug = categoryById.get(sub?.category_id);
@@ -297,8 +297,7 @@ async function buildDynamicSitemap(env) {
       'Content-Type': 'application/xml; charset=utf-8',
       'Cache-Control': allFetchedOk
         ? 'public, max-age=3600, s-maxage=3600'
-        : 'public, max-age=60, s-maxage=60',
-      'X-Sitemap-Debug': `cat=${categoriesResult.ok ? 'ok' : (categoriesResult.err || 'fail')},sub=${subCategoriesResult.ok ? 'ok' : (subCategoriesResult.err || 'fail')},prod=${productsResult.ok ? 'ok' : (productsResult.err || 'fail')}`
+        : 'public, max-age=60, s-maxage=60'
     }
   });
 }
@@ -585,7 +584,7 @@ async function handleCategoryRequest(request, env, url, categorySlug) {
     fetchJson(
       (() => {
         const ep = new URL(`${supabaseUrl}/rest/v1/seo_content`);
-        ep.searchParams.set('select', '*');
+        ep.searchParams.set('select', 'page_slug,title,meta_description,canonical_url,og_image,schema_type,active');
         ep.searchParams.set('page_slug', `eq.${categorySlug}`);
         ep.searchParams.set('active', 'eq.true');
         return ep.toString();
