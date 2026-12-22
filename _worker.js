@@ -219,7 +219,6 @@ async function fetchSubCategoryMatch(env, categoryId, normalizedSlug) {
     null
   );
 }
-ss
 
 
 async function buildDynamicSitemap(env) {
