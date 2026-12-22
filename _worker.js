@@ -200,6 +200,27 @@ async function fetchCategoryBySlug(env, slug) {
   );
 }
 
+async function fetchSubCategoryMatch(env, categoryId, normalizedSlug) {
+  if (!categoryId || !normalizedSlug) return null;
+
+  const { url: supabaseUrl, key: supabaseKey } = getSupabaseConfig(env);
+  const endpoint = new URL(`${supabaseUrl}/rest/v1/sub_categories`);
+  endpoint.searchParams.set('select', 'id,category_id,name,slug,active');
+  endpoint.searchParams.set('category_id', `eq.${categoryId}`);
+  endpoint.searchParams.set('active', 'eq.true');
+  endpoint.searchParams.set('limit', String(PAGE_SIZE));
+
+  const { ok, data } = await fetchJson(endpoint.toString(), supabaseKey);
+  if (!ok || !Array.isArray(data)) return null;
+
+  return (
+    data.find((row) => String(row?.slug || '').trim() === normalizedSlug) ||
+    data.find((row) => normalizeSlug(row?.slug) === normalizedSlug) ||
+    null
+  );
+}
+ss
+
 
 async function buildDynamicSitemap(env) {
   const urls = new Map();
