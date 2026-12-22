@@ -244,20 +244,22 @@ async function buildDynamicSitemap(env) {
 
   STATIC_SITEMAP_PATHS.forEach((p) => addUrl(p));
 
-  const [categoriesResult, subCategoriesResult, productsResult] = await Promise.all([
-    fetchActiveRows(env, 'categories', 'id,slug,updated_at'),
+    const [categoriesResult, subCategoriesResult, productsResult] = await Promise.all([
+    fetchActiveRows(env, 'categories', 'id,slug,created_at', {}, 'sort_order.asc'),
     fetchActiveRows(env, 'sub_categories', 'category_id,slug,created_at'),
     fetchActiveRows(env, 'products', 'slug,updated_at')
   ]);
 
+
   const categoryById = new Map();
-  categoriesResult.rows.forEach((cat) => {
+    categoriesResult.rows.forEach((cat) => {
     const slug = String(cat?.slug || '').trim();
     if (slug) {
       if (cat?.id != null) categoryById.set(cat.id, slug);
-      addUrl(`/${encodeURIComponent(slug)}/`, cat.updated_at);
+      addUrl(`/${encodeURIComponent(slug)}/`, cat.created_at);
     }
   });
+
 
   subCategoriesResult.rows.forEach((sub) => {
     const parentSlug = categoryById.get(sub?.category_id);
