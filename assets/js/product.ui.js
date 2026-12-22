@@ -224,7 +224,7 @@ function getVariantDisplayLabel(variant) {
         const excluded = new Set();
         if (!product || !product.id) return excluded;
         try {
-            const raw = localStorage.getItem('dkrug_category_only_imgs_' + product.id);
+            const raw = localStorage.getItem('dekorist_category_only_imgs_' + product.id);
             const list = raw ? JSON.parse(raw) : [];
             if (Array.isArray(list)) {
                 list.forEach(u => {

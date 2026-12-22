@@ -346,7 +346,7 @@ function toggleSeoContent() {
 function getCategoryOnlyUrlsForProduct(productId) {
     if (!productId) return new Set();
     try {
-        const raw = localStorage.getItem('dkrug_category_only_imgs_' + productId);
+        const raw = localStorage.getItem('dekorist_category_only_imgs_' + productId);
         const arr = raw ? JSON.parse(raw) : [];
         return new Set(Array.isArray(arr) ? arr.map(u => String(u).trim()).filter(Boolean) : []);
     } catch (_) {
