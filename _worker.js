@@ -641,7 +641,7 @@ async function handleCategoryRequest(request, env, url, categorySlug) {
     ]
   };
 
-  return injectSeoIntoHtml(assetResponse, {
+  const response = await injectSeoIntoHtml(assetResponse, {
     title,
     description,
     canonical: canonicalUrl,
@@ -649,6 +649,18 @@ async function handleCategoryRequest(request, env, url, categorySlug) {
     ogImage,
     noindex: shouldNoindex,
     jsonLdObjects: [collectionSchema, breadcrumbSchema]
+  });
+
+  const debugHeaders = new Headers(response.headers);
+  debugHeaders.set(
+    'X-Debug-Sub',
+    `catId=${categoryRow?.id ?? 'null'},sub=${subCategoryRow?.slug ?? 'null'},seoOk=${seoResult?.ok ? '1' : '0'}`
+  );
+
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: debugHeaders
   });
 }
 
