@@ -319,7 +319,8 @@ function injectSeoIntoHtml(response, seoPayload, statusOverride = null) {
     ogType = 'website',
     ogImage = '',
     noindex = false,
-    jsonLdObjects = []
+    jsonLdObjects = [],
+    debugHeaders = null
   } = seoPayload;
 
   let hasOgImageTag = false;
@@ -392,6 +393,12 @@ function injectSeoIntoHtml(response, seoPayload, statusOverride = null) {
     headers.set('X-Robots-Tag', 'noindex, nofollow');
   } else {
     headers.delete('X-Robots-Tag');
+  }
+
+  if (debugHeaders) {
+    Object.entries(debugHeaders).forEach(([k, v]) => {
+      headers.set(k, String(v));
+    });
   }
 
   return new Response(transformed.body, {
@@ -632,7 +639,13 @@ async function handleCategoryRequest(request, env, url, categorySlug) {
     ogType: 'website',
     ogImage,
     noindex: shouldNoindex,
-    jsonLdObjects: [collectionSchema, breadcrumbSchema]
+    jsonLdObjects: [collectionSchema, breadcrumbSchema],
+    debugHeaders: {
+      'X-Debug-Cat-Id': String(categoryRow?.id ?? 'null'),
+      'X-Debug-Sub-Slug': String(subCategoryRow?.slug ?? 'null'),
+      'X-Debug-Norm-Sub': String(normalizedSub || 'empty'),
+      'X-Debug-Seo-Noindex': String(seoItem?.noindex ?? 'null')
+    }
   });
 }
 
@@ -700,3 +713,9 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
+```[cite: 2]
+
+Deploy ettikten sonra PowerShell'de şu komutu çalıştırıp çıktıyı buraya yapıştır:
+
+```powershell
+curl.exe -sI "https://www.dekorist.se/gardiner/?kategori=morklaggningsgardiner" | Select-String -Pattern "x-debug-|x-robots-tag" -CaseSensitive:$false
