@@ -115,6 +115,16 @@ function normalizeLastmod(value) {
   return Number.isNaN(parsed.getTime()) ? null : match[1];
 }
 
+function normalizeSlug(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 async function fetchJson(url, key, timeoutMs = 3500) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -138,7 +148,7 @@ async function fetchJson(url, key, timeoutMs = 3500) {
   }
 }
 
-async function fetchActiveRows(env, tableName, selectCols) {
+async function fetchActiveRows(env, tableName, selectCols, extraFilters = {}) {
   const { url: supabaseUrl, key: supabaseKey } = getSupabaseConfig(env);
   if (!supabaseUrl || !supabaseKey) {
     return { ok: false, rows: [] };
@@ -151,6 +161,9 @@ async function fetchActiveRows(env, tableName, selectCols) {
     const endpoint = new URL(`${supabaseUrl}/rest/v1/${tableName}`);
     endpoint.searchParams.set('select', selectCols);
     endpoint.searchParams.set('active', 'eq.true');
+    Object.entries(extraFilters).forEach(([k, v]) => {
+      endpoint.searchParams.set(k, v);
+    });
     endpoint.searchParams.set('order', 'slug.asc');
     endpoint.searchParams.set('limit', String(PAGE_SIZE));
     endpoint.searchParams.set('offset', String(offset));
@@ -169,6 +182,38 @@ async function fetchActiveRows(env, tableName, selectCols) {
   return { ok: true, rows: allRows };
 }
 
+async function fetchCategoryBySlug(env, slug) {
+  const { url: supabaseUrl, key: supabaseKey } = getSupabaseConfig(env);
+  const endpoint = new URL(`${supabaseUrl}/rest/v1/categories`);
+  endpoint.searchParams.set('select', 'id,slug,updated_at');
+  endpoint.searchParams.set('slug', `eq.${slug}`);
+  endpoint.searchParams.set('active', 'eq.true');
+  endpoint.searchParams.set('limit', '1');
+
+  const { data } = await fetchJson(endpoint.toString(), supabaseKey);
+  return Array.isArray(data) && data[0] ? data[0] : null;
+}
+
+async function fetchSubCategoryMatch(env, categoryId, normalizedSlug) {
+  if (!categoryId || !normalizedSlug) return null;
+
+  const { url: supabaseUrl, key: supabaseKey } = getSupabaseConfig(env);
+  const endpoint = new URL(`${supabaseUrl}/rest/v1/sub_categories`);
+  endpoint.searchParams.set('select', 'id,category_id,name,slug,active');
+  endpoint.searchParams.set('category_id', `eq.${categoryId}`);
+  endpoint.searchParams.set('active', 'eq.true');
+  endpoint.searchParams.set('limit', String(PAGE_SIZE));
+
+  const { data } = await fetchJson(endpoint.toString(), supabaseKey);
+  if (!Array.isArray(data)) return null;
+
+  return (
+    data.find((row) => String(row?.slug || '').trim() === normalizedSlug) ||
+    data.find((row) => normalizeSlug(row?.slug) === normalizedSlug) ||
+    null
+  );
+}
+
 async function buildDynamicSitemap(env) {
   const urls = new Map();
   const addUrl = (loc, lastmod = null) => {
@@ -185,15 +230,29 @@ async function buildDynamicSitemap(env) {
 
   STATIC_SITEMAP_PATHS.forEach((p) => addUrl(p));
 
-  const [categoriesResult, productsResult] = await Promise.all([
-    fetchActiveRows(env, 'categories', 'slug,updated_at'),
+  const [categoriesResult, subCategoriesResult, productsResult] = await Promise.all([
+    fetchActiveRows(env, 'categories', 'id,slug,updated_at'),
+    fetchActiveRows(env, 'sub_categories', 'category_id,slug,created_at'),
     fetchActiveRows(env, 'products', 'slug,updated_at')
   ]);
 
+  const categoryById = new Map();
   categoriesResult.rows.forEach((cat) => {
     const slug = String(cat?.slug || '').trim();
     if (slug) {
+      if (cat?.id != null) categoryById.set(cat.id, slug);
       addUrl(`/${encodeURIComponent(slug)}/`, cat.updated_at);
+    }
+  });
+
+  subCategoriesResult.rows.forEach((sub) => {
+    const parentSlug = categoryById.get(sub?.category_id);
+    const subSlug = normalizeSlug(sub?.slug);
+    if (parentSlug && subSlug) {
+      addUrl(
+        `/${encodeURIComponent(parentSlug)}/?kategori=${encodeURIComponent(subSlug)}`,
+        sub.created_at
+      );
     }
   });
 
@@ -204,7 +263,7 @@ async function buildDynamicSitemap(env) {
     }
   });
 
-  const allFetchedOk = categoriesResult.ok && productsResult.ok;
+  const allFetchedOk = categoriesResult.ok && subCategoriesResult.ok && productsResult.ok;
 
   const body = [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -292,7 +351,7 @@ function injectSeoIntoHtml(response, seoPayload, statusOverride = null) {
     })
     .on('meta[property="og:type"]', {
       element(el) {
-        el.setAttribute('content', ogType);
+        if (ogType) el.setAttribute('content', ogType);
       }
     })
     .on('meta[property="og:title"]', {
@@ -331,6 +390,8 @@ function injectSeoIntoHtml(response, seoPayload, statusOverride = null) {
   const headers = new Headers(transformed.headers);
   if (noindex) {
     headers.set('X-Robots-Tag', 'noindex, nofollow');
+  } else {
+    headers.delete('X-Robots-Tag');
   }
 
   return new Response(transformed.body, {
@@ -483,39 +544,76 @@ async function handleProductRequest(request, env, path) {
 }
 
 async function handleCategoryRequest(request, env, url, categorySlug) {
-  const assetResponse = await resolveCategoryAsset(request, env, categorySlug);
-  const subCategory = url.searchParams.get('kategori');
+  const rawSubCategory = url.searchParams.get('kategori');
+  const normalizedSub = rawSubCategory ? normalizeSlug(rawSubCategory) : '';
   const hasFilterParams = Array.from(url.searchParams.keys()).some((k) => k !== 'kategori');
 
-  const { url: supabaseUrl, key: supabaseKey } = getSupabaseConfig(env);
-  const seoEndpoint = new URL(`${supabaseUrl}/rest/v1/seo_content`);
-  seoEndpoint.searchParams.set('select', '*');
-  seoEndpoint.searchParams.set('page_slug', `eq.${categorySlug}`);
-  seoEndpoint.searchParams.set('active', 'eq.true');
+  // Çakışan kısayol: /alla-produkter/?kategori=erbjudande -> /erbjudande/
+  if (categorySlug === 'alla-produkter' && normalizedSub === 'erbjudande' && !hasFilterParams) {
+    return Response.redirect(`${BASE_URL}/erbjudande/`, 301);
+  }
 
-  const { data: seoRows } = await fetchJson(seoEndpoint.toString(), supabaseKey);
-  const seoItem = Array.isArray(seoRows) && seoRows[0] ? seoRows[0] : null;
+  // Büyük harf / aksan varyantlarını 301 ile tekilleştir
+  if (rawSubCategory && normalizedSub && rawSubCategory !== normalizedSub && !hasFilterParams) {
+    const target = new URL(`${BASE_URL}/${encodeURIComponent(categorySlug)}/`);
+    target.searchParams.set('kategori', normalizedSub);
+    return Response.redirect(target.toString(), 301);
+  }
+
+  const assetResponse = await resolveCategoryAsset(request, env, categorySlug);
+  const { url: supabaseUrl, key: supabaseKey } = getSupabaseConfig(env);
+
+  const [categoryRow, seoResult] = await Promise.all([
+    fetchCategoryBySlug(env, categorySlug),
+    fetchJson(
+      (() => {
+        const ep = new URL(`${supabaseUrl}/rest/v1/seo_content`);
+        ep.searchParams.set('select', '*');
+        ep.searchParams.set('page_slug', `eq.${categorySlug}`);
+        ep.searchParams.set('active', 'eq.true');
+        return ep.toString();
+      })(),
+      supabaseKey
+    )
+  ]);
+
+  const seoItem = Array.isArray(seoResult?.data) && seoResult.data[0] ? seoResult.data[0] : null;
+  const subCategoryRow = normalizedSub
+    ? await fetchSubCategoryMatch(env, categoryRow?.id, normalizedSub)
+    : null;
 
   const fallbackMeta = DEFAULT_CATEGORY_META[categorySlug] || {
     title: `${categorySlug.replace(/-/g, ' ')} | ${SITE_NAME}`,
     description: `Köp ${categorySlug.replace(/-/g, ' ')} online hos ${SITE_NAME}.`
   };
 
-  const baseCanonical = seoItem?.canonical_url
-    ? String(seoItem.canonical_url).trim()
-    : `${BASE_URL}/${encodeURIComponent(categorySlug)}/`;
+  const isValidSubIndex = Boolean(rawSubCategory && subCategoryRow && !hasFilterParams);
 
-  const title = seoItem?.title || fallbackMeta.title;
+  const canonicalUrl = isValidSubIndex
+    ? `${BASE_URL}/${encodeURIComponent(categorySlug)}/?kategori=${encodeURIComponent(normalizeSlug(subCategoryRow.slug))}`
+    : seoItem?.canonical_url
+      ? String(seoItem.canonical_url).trim()
+      : `${BASE_URL}/${encodeURIComponent(categorySlug)}/`;
+
+  const title = isValidSubIndex
+    ? `${subCategoryRow.name} | ${SITE_NAME}`
+    : seoItem?.title || fallbackMeta.title;
+
   const description = seoItem?.meta_description || fallbackMeta.description;
   const ogImage = seoItem?.og_image || '';
-  const shouldNoindex = Boolean(seoItem?.noindex || hasFilterParams || subCategory);
+
+  const shouldNoindex = Boolean(
+    seoItem?.noindex ||
+    hasFilterParams ||
+    (rawSubCategory && !subCategoryRow)
+  );
 
   const collectionSchema = {
     '@context': 'https://schema.org',
     '@type': seoItem?.schema_type || 'CollectionPage',
     name: title,
     description,
-    url: baseCanonical
+    url: canonicalUrl
   };
 
   const breadcrumbSchema = {
@@ -523,14 +621,14 @@ async function handleCategoryRequest(request, env, url, categorySlug) {
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Hem', item: `${BASE_URL}/` },
-      { '@type': 'ListItem', position: 2, name: title, item: baseCanonical }
+      { '@type': 'ListItem', position: 2, name: title, item: canonicalUrl }
     ]
   };
 
   return injectSeoIntoHtml(assetResponse, {
     title,
     description,
-    canonical: baseCanonical,
+    canonical: canonicalUrl,
     ogType: 'website',
     ogImage,
     noindex: shouldNoindex,
