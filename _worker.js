@@ -641,7 +641,7 @@ async function handleCategoryRequest(request, env, url, categorySlug) {
     ]
   };
 
-  const response = await injectSeoIntoHtml(assetResponse, {
+  return injectSeoIntoHtml(assetResponse, {
     title,
     description,
     canonical: canonicalUrl,
@@ -650,77 +650,79 @@ async function handleCategoryRequest(request, env, url, categorySlug) {
     noindex: shouldNoindex,
     jsonLdObjects: [collectionSchema, breadcrumbSchema]
   });
-
-
-
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers: debugHeaders
-  });
 }
 
 export default {
   async fetch(request, env, ctx) {
-    const url = new URL(request.url);
-    const path = url.pathname;
+    try {
+      const url = new URL(request.url);
+      const path = url.pathname;
 
-    if (url.hostname === 'dekorist.se' || url.protocol === 'http:') {
-      url.hostname = PRIMARY_HOST;
-      url.protocol = 'https:';
-      return Response.redirect(url.toString(), 301);
-    }
+      if (url.hostname === 'dekorist.se' || url.protocol === 'http:') {
+        url.hostname = PRIMARY_HOST;
+        url.protocol = 'https:';
+        return Response.redirect(url.toString(), 301);
+      }
 
-    if (Object.prototype.hasOwnProperty.call(LEGACY_REDIRECTS, path)) {
-      const target = LEGACY_REDIRECTS[path];
-      const targetUrl = target.startsWith('http') ? target : `${BASE_URL}${target}`;
-      return Response.redirect(targetUrl, 301);
-    }
+      if (Object.prototype.hasOwnProperty.call(LEGACY_REDIRECTS, path)) {
+        const target = LEGACY_REDIRECTS[path];
+        const targetUrl = target.startsWith('http') ? target : `${BASE_URL}${target}`;
+        return Response.redirect(targetUrl, 301);
+      }
 
-    if (path === '/robots.txt') {
-      return new Response(getRobotsTxt(), {
-        status: 200,
-        headers: {
-          'Content-Type': 'text/plain; charset=utf-8',
-          'Cache-Control': 'public, max-age=3600'
-        }
-      });
-    }
+      if (path === '/robots.txt') {
+        return new Response(getRobotsTxt(), {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'public, max-age=3600'
+          }
+        });
+      }
 
-    if (path === '/sitemap.xml') {
-      return buildDynamicSitemap(env);
-    }
+      if (path === '/sitemap.xml') {
+        return buildDynamicSitemap(env);
+      }
 
-    if (path.match(/\.(css|js|png|jpg|jpeg|webp|gif|svg|ico|woff|woff2|ttf|eot|xml|txt|json)$/i)) {
-      return env.ASSETS.fetch(request);
-    }
+      if (path.match(/\.(css|js|png|jpg|jpeg|webp|gif|svg|ico|woff|woff2|ttf|eot|xml|txt|json)$/i)) {
+        return env.ASSETS.fetch(request);
+      }
 
-    if (STATIC_TRAILING_SLASH_PATHS.includes(path)) {
-      url.pathname = `${path}/`;
-      return Response.redirect(url.toString(), 301);
-    }
-
-    if (isNoindexPath(path)) {
-      const res = await env.ASSETS.fetch(request);
-      const headers = new Headers(res.headers);
-      headers.set('X-Robots-Tag', 'noindex, nofollow');
-      return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
-    }
-
-    if (path.startsWith('/produkt/') && path !== '/produkt/' && path !== '/produkt/index.html') {
-      return handleProductRequest(request, env, path);
-    }
-
-    const cleanParts = path.split('/').filter(Boolean);
-    const firstSegment = cleanParts[0] || '';
-    if (firstSegment && MAIN_CATEGORY_SLUGS.includes(firstSegment)) {
-      if (cleanParts.length === 1 && !path.endsWith('/')) {
+      if (STATIC_TRAILING_SLASH_PATHS.includes(path)) {
         url.pathname = `${path}/`;
         return Response.redirect(url.toString(), 301);
       }
-      return handleCategoryRequest(request, env, url, firstSegment);
-    }
 
-    return env.ASSETS.fetch(request);
+      if (isNoindexPath(path)) {
+        const res = await env.ASSETS.fetch(request);
+        const headers = new Headers(res.headers);
+        headers.set('X-Robots-Tag', 'noindex, nofollow');
+        return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+      }
+
+      if (path.startsWith('/produkt/') && path !== '/produkt/' && path !== '/produkt/index.html') {
+        return handleProductRequest(request, env, path);
+      }
+
+      const cleanParts = path.split('/').filter(Boolean);
+      const firstSegment = cleanParts[0] || '';
+      if (firstSegment && MAIN_CATEGORY_SLUGS.includes(firstSegment)) {
+        if (cleanParts.length === 1 && !path.endsWith('/')) {
+          url.pathname = `${path}/`;
+          return Response.redirect(url.toString(), 301);
+        }
+        return handleCategoryRequest(request, env, url, firstSegment);
+      }
+
+      return env.ASSETS.fetch(request);
+    } catch (err) {
+      return new Response('Internal Server Error', {
+        status: 500,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'X-Worker-Err': String(err?.message || err || 'unknown').slice(0, 120)
+        }
+      });
+    }
   }
 };
