@@ -713,9 +713,4 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
-```[cite: 2]
 
-Deploy ettikten sonra PowerShell'de şu komutu çalıştırıp çıktıyı buraya yapıştır:
-
-```powershell
-curl.exe -sI "https://www.dekorist.se/gardiner/?kategori=morklaggningsgardiner" | Select-String -Pattern "x-debug-|x-robots-tag" -CaseSensitive:$false
