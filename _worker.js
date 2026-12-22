@@ -76,10 +76,14 @@ const PAGE_SIZE = 1000;
 const MAX_PAGES = 20;
 
 function getSupabaseConfig(env) {
-  return {
-    url: (env?.SUPABASE_URL || DEFAULT_SUPABASE_URL).replace(/\/+$/, ''),
-    key: env?.SUPABASE_ANON_KEY || DEFAULT_SUPABASE_ANON_KEY
-  };
+  const rawUrl = String(env?.SUPABASE_URL || DEFAULT_SUPABASE_URL).trim().replace(/\/+$/, '');
+  const cleanUrl = rawUrl.replace(/\/rest\/v1$/i, '');
+  const rawKey = String(env?.SUPABASE_ANON_KEY || '').trim();
+  const key = rawKey.startsWith('sb_publishable_') || rawKey.startsWith('eyJ')
+    ? rawKey
+    : DEFAULT_SUPABASE_ANON_KEY;
+
+  return { url: cleanUrl, key };
 }
 
 function escapeXml(value) {
@@ -125,7 +129,7 @@ function normalizeSlug(value) {
     .replace(/^-+|-+$/g, '');
 }
 
-async function fetchJson(url, key, timeoutMs = 3500) {
+async function fetchJson(url, key, timeoutMs = 4500) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -219,7 +223,6 @@ async function fetchSubCategoryMatch(env, categoryId, normalizedSlug) {
     null
   );
 }
-
 
 async function buildDynamicSitemap(env) {
   const urls = new Map();
@@ -326,8 +329,7 @@ function injectSeoIntoHtml(response, seoPayload, statusOverride = null) {
     ogType = 'website',
     ogImage = '',
     noindex = false,
-    jsonLdObjects = [],
-    debugHeaders = null
+    jsonLdObjects = []
   } = seoPayload;
 
   let hasOgImageTag = false;
@@ -400,12 +402,6 @@ function injectSeoIntoHtml(response, seoPayload, statusOverride = null) {
     headers.set('X-Robots-Tag', 'noindex, nofollow');
   } else {
     headers.delete('X-Robots-Tag');
-  }
-
-  if (debugHeaders) {
-    Object.entries(debugHeaders).forEach(([k, v]) => {
-      headers.set(k, String(v));
-    });
   }
 
   return new Response(transformed.body, {
@@ -646,13 +642,7 @@ async function handleCategoryRequest(request, env, url, categorySlug) {
     ogType: 'website',
     ogImage,
     noindex: shouldNoindex,
-    jsonLdObjects: [collectionSchema, breadcrumbSchema],
-    debugHeaders: {
-      'X-Debug-Cat-Id': String(categoryRow?.id ?? 'null'),
-      'X-Debug-Sub-Slug': String(subCategoryRow?.slug ?? 'null'),
-      'X-Debug-Norm-Sub': String(normalizedSub || 'empty'),
-      'X-Debug-Seo-Noindex': String(seoItem?.noindex ?? 'null')
-    }
+    jsonLdObjects: [collectionSchema, breadcrumbSchema]
   });
 }
 
@@ -720,4 +710,3 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
-
