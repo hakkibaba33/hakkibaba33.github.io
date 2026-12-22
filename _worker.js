@@ -185,34 +185,21 @@ async function fetchActiveRows(env, tableName, selectCols, extraFilters = {}) {
 async function fetchCategoryBySlug(env, slug) {
   const { url: supabaseUrl, key: supabaseKey } = getSupabaseConfig(env);
   const endpoint = new URL(`${supabaseUrl}/rest/v1/categories`);
-  endpoint.searchParams.set('select', 'id,slug,updated_at');
-  endpoint.searchParams.set('slug', `eq.${slug}`);
-  endpoint.searchParams.set('active', 'eq.true');
-  endpoint.searchParams.set('limit', '1');
-
-  const { data } = await fetchJson(endpoint.toString(), supabaseKey);
-  return Array.isArray(data) && data[0] ? data[0] : null;
-}
-
-async function fetchSubCategoryMatch(env, categoryId, normalizedSlug) {
-  if (!categoryId || !normalizedSlug) return null;
-
-  const { url: supabaseUrl, key: supabaseKey } = getSupabaseConfig(env);
-  const endpoint = new URL(`${supabaseUrl}/rest/v1/sub_categories`);
-  endpoint.searchParams.set('select', 'id,category_id,name,slug,active');
-  endpoint.searchParams.set('category_id', `eq.${categoryId}`);
+  endpoint.searchParams.set('select', 'id,slug,updated_at,active');
   endpoint.searchParams.set('active', 'eq.true');
   endpoint.searchParams.set('limit', String(PAGE_SIZE));
 
-  const { data } = await fetchJson(endpoint.toString(), supabaseKey);
-  if (!Array.isArray(data)) return null;
+  const { ok, data } = await fetchJson(endpoint.toString(), supabaseKey);
+  if (!ok || !Array.isArray(data)) return null;
 
+  const target = normalizeSlug(slug);
   return (
-    data.find((row) => String(row?.slug || '').trim() === normalizedSlug) ||
-    data.find((row) => normalizeSlug(row?.slug) === normalizedSlug) ||
+    data.find((row) => String(row?.slug || '').trim() === slug) ||
+    data.find((row) => normalizeSlug(row?.slug) === target) ||
     null
   );
 }
+
 
 async function buildDynamicSitemap(env) {
   const urls = new Map();
