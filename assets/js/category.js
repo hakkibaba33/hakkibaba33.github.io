@@ -145,13 +145,27 @@ function upsertMetaTag(attrName, attrValue, content) {
     tag.setAttribute('content', content || '');
 }
 
-function normalizeStoreCanonicalUrl(rawCanonical, pathSlug) {
+function normalizeStoreCanonicalUrl(rawCanonical, pathSlug, subCategory = '', hasQueryFilters = false) {
     const cleanPathSlug = String(pathSlug || '').replace(/^\/+|\/+$/g, '');
     const basePath = cleanPathSlug ? `/${encodeURIComponent(cleanPathSlug)}/` : '/';
     const fallbackUrl = `https://www.dekorist.se${basePath}`;
 
+    const appendSubCategoryIfClean = (baseHref) => {
+        const cleanSub = String(subCategory || '').trim();
+        if (!cleanSub || hasQueryFilters) return baseHref;
+        try {
+            const u = new URL(baseHref);
+            if (!u.searchParams.has('kategori')) {
+                u.searchParams.set('kategori', cleanSub);
+            }
+            return u.toString();
+        } catch (_) {
+            return baseHref;
+        }
+    };
+
     if (!rawCanonical || !String(rawCanonical).trim()) {
-        return fallbackUrl;
+        return appendSubCategoryIfClean(fallbackUrl);
     }
 
     const trimmed = String(rawCanonical).trim();
@@ -168,9 +182,9 @@ function normalizeStoreCanonicalUrl(rawCanonical, pathSlug) {
         if (!cleanPathname.endsWith('/') && !cleanPathname.includes('.')) {
             cleanPathname += '/';
         }
-        return `${parsed.origin}${cleanPathname}`;
+        return appendSubCategoryIfClean(`${parsed.origin}${cleanPathname}`);
     } catch (e) {
-        return fallbackUrl;
+        return appendSubCategoryIfClean(fallbackUrl);
     }
 }
 
@@ -185,14 +199,15 @@ function updateCategoryMetaTags(seoData) {
     const metaDescText = String(seoData.meta_description || '').trim();
     const canonicalUrl = normalizeStoreCanonicalUrl(
         seoData.canonical_url,
-        currentCategory
+        currentCategory,
+        currentSubCategory,
+        hasQueryFilters
     );
     const ogImage = String(seoData.og_image || '').trim();
     const isNoindex = Boolean(
         seoData.noindex === true ||
         String(seoData.noindex || '').toLowerCase() === 'true' ||
         String(seoData.robots || '').toLowerCase().includes('noindex') ||
-        Boolean(currentSubCategory) ||
         hasQueryFilters
     );
 
@@ -200,6 +215,7 @@ function updateCategoryMetaTags(seoData) {
 
     upsertMetaTag('name', 'description', metaDescText);
     upsertMetaTag('name', 'robots', isNoindex ? 'noindex, nofollow' : 'index, follow');
+
 
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) {
